@@ -1,11 +1,5 @@
 [
   {
-    "quote": "No man was ever wise by chance.",
-    "author": "Seneca the Younger",
-    "channel": "stoic",
-    "timestamp": "2026-10-20T13:08:30.291Z"
-  },
-  {
     "quote": "Do not leave your reputation to chance; it is your life’s artwork, craft it with ruthless discipline.",
     "author": "Robert Greene",
     "credentials": "Author of The 48 Laws of Power & Laws of Human Nature",
@@ -1187,5 +1181,18 @@
     "author": "Arthur Schopenhauer",
     "channel": "stoic",
     "timestamp": "2026-11-28T15:14:11.730Z"
+  },
+  {
+    "quote": "I am a cage, in search of a bird.",
+    "author": "Franz Kafka",
+    "credentials": "Author of The Trial & The Metamorphosis",
+    "theme": "introspection",
+    "usedAt": "2026-11-29T02:55:28.797Z"
+  },
+  {
+    "quote": "I am a cage, in search of a bird.",
+    "author": "Franz Kafka",
+    "channel": "stoic",
+    "timestamp": "2026-11-29T02:55:28.797Z"
   }
 ]

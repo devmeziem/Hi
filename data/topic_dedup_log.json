@@ -1,26 +1,8 @@
 {
   "version": 1,
   "retentionDays": 30,
-  "lastPurgedAt": "2026-11-28T15:13:46.247Z",
+  "lastPurgedAt": "2026-11-29T02:53:54.411Z",
   "entries": [
-    {
-      "hash": "0bec444ca457",
-      "channel": "stoic",
-      "topic": "The man who has a conscience suffers whilst acknowledging his sin. That is his punishment.",
-      "timestamp": "2026-10-29T19:27:53.542Z"
-    },
-    {
-      "hash": "197dc38f80ba",
-      "channel": "financial_story_doc",
-      "topic": "The Barings Bank Meltdown",
-      "timestamp": "2026-10-29T20:12:41.387Z"
-    },
-    {
-      "hash": "44dbde84e901",
-      "channel": "stoic",
-      "topic": "Between stimulus and response there is a space. In that space is our power to choose our response.",
-      "timestamp": "2026-10-30T01:41:36.347Z"
-    },
     {
       "hash": "a1347da1c151",
       "channel": "stoic",
@@ -164,6 +146,12 @@
       "channel": "stoic",
       "topic": "Talent hits a target no one else can hit; Genius hits a target no one else can see.",
       "timestamp": "2026-11-28T03:48:29.427Z"
+    },
+    {
+      "hash": "e3cb3c4d2ca9",
+      "channel": "stoic",
+      "topic": "I am a cage, in search of a bird.",
+      "timestamp": "2026-11-29T02:55:28.799Z"
     }
   ]
 }
