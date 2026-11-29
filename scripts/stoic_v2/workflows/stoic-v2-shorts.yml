@@ -1,0 +1,101 @@
+name: Stoic v2 Shorts (2 cards + 1 narrated per day)
+
+# 06:17 UTC  5-second modern quote card
+# 14:17 UTC  ~25s narrated short (hook -> sourced quote -> "your move")
+# 22:17 UTC  5-second modern quote card
+on:
+  schedule:
+    - cron: '17 6 * * *'
+    - cron: '17 14 * * *'
+    - cron: '17 22 * * *'
+  workflow_dispatch:
+    inputs:
+      format:
+        description: 'What to make'
+        required: true
+        default: 'card'
+        type: choice
+        options: [card, narrated, both]
+      dry_run:
+        description: 'Dry run (render only, no upload)'
+        required: true
+        default: true
+        type: boolean
+  # Pushes to the revamp branch run a DRY RUN of both formats so you can preview the videos.
+  push:
+    branches: [stoic-revamp]
+    paths:
+      - 'scripts/stoic_v2/**'
+      - '.github/workflows/stoic-v2-shorts.yml'
+
+concurrency:
+  group: stoic-v2
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  shorts:
+    name: Make and publish the Stoic Short
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      FORMAT: ${{ github.event_name == 'push' && 'both' || (github.event_name == 'workflow_dispatch' && github.event.inputs.format || 'auto') }}
+      DRY_RUN: ${{ github.event_name == 'push' || github.event.inputs.dry_run == 'true' }}
+      SCHEDULE: ${{ github.event.schedule }}
+      # Uploads are cancelled if the OAuth token belongs to any other channel.
+      EXPECTED_YT_HANDLE: '@mindwakers'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install ffmpeg and fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core fonts-liberation
+      - name: Install Edge TTS (free voice-over)
+        run: pip install -q edge-tts
+      - name: Generate and publish
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY || secrets.UNSPLASH_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          YOUTUBE_CLIENT_ID_CH2: ${{ secrets.YOUTUBE_CLIENT_ID_CH2 || secrets.YOUTUBE_CLIENT_ID_STOIC }}
+          YOUTUBE_CLIENT_SECRET_CH2: ${{ secrets.YOUTUBE_CLIENT_SECRET_CH2 || secrets.YOUTUBE_CLIENT_SECRET_STOIC }}
+          YOUTUBE_REFRESH_TOKEN_CH2: ${{ secrets.YOUTUBE_REFRESH_TOKEN_CH2 || secrets.YOUTUBE_REFRESH_TOKEN_STOIC || secrets.YOUTUBE_REFRESH_TOKEN_2 }}
+        run: node scripts/stoic_v2/run_short.cjs
+      - name: Keep the rendered videos (7 days)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stoic-v2-${{ github.run_id }}
+          path: |
+            rendered_videos/stoic_card_*.mp4
+            rendered_videos/stoic_narrated_*.mp4
+            rendered_videos/stoic_v2_last.json
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Save permanent quote history
+        if: always() && env.DRY_RUN != 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/stoic_used.json data/stoic_titles.json 2>/dev/null || true
+          if git diff --staged --quiet; then echo "No history changes"; exit 0; fi
+          git commit -m "chore(stoic-v2): update permanent quote history [skip ci]"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"; then exit 0; fi
+            sleep $((i * 4))
+          done
+          echo "::error::Could not push the quote history. Quotes from this run may repeat."
+          exit 1
