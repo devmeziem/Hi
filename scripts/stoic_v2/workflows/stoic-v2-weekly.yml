@@ -1,0 +1,95 @@
+name: Stoic v2 Weekly Long-Form (6-8 min)
+
+# Sundays 15:07 UTC. A push to the revamp branch whose commit message contains [test-weekly]
+# runs a DRY RUN so you can preview the video from the run's artifacts.
+on:
+  schedule:
+    - cron: '7 15 * * 0'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (render only, no upload)'
+        required: true
+        default: true
+        type: boolean
+      topic_id:
+        description: 'Optional topic id (e.g. control, memento, anger); blank = automatic'
+        required: false
+        default: ''
+        type: string
+  push:
+    branches: [stoic-revamp]
+    paths:
+      - 'scripts/stoic_v2/**'
+      - '.github/workflows/stoic-v2-weekly.yml'
+
+concurrency:
+  group: stoic-v2
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  weekly:
+    name: Make and publish the weekly Stoic long-form
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[test-weekly]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      DRY_RUN: ${{ github.event_name == 'push' || github.event.inputs.dry_run == 'true' }}
+      TOPIC_ID: ${{ github.event.inputs.topic_id }}
+      EXPECTED_YT_HANDLE: '@mindwakers'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install ffmpeg and fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core fonts-liberation
+      - name: Install Edge TTS (free voice-over)
+        run: pip install -q edge-tts
+      - name: Generate and publish
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY || secrets.UNSPLASH_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          YOUTUBE_CLIENT_ID_CH2: ${{ secrets.YOUTUBE_CLIENT_ID_CH2 || secrets.YOUTUBE_CLIENT_ID_STOIC }}
+          YOUTUBE_CLIENT_SECRET_CH2: ${{ secrets.YOUTUBE_CLIENT_SECRET_CH2 || secrets.YOUTUBE_CLIENT_SECRET_STOIC }}
+          YOUTUBE_REFRESH_TOKEN_CH2: ${{ secrets.YOUTUBE_REFRESH_TOKEN_CH2 || secrets.YOUTUBE_REFRESH_TOKEN_STOIC || secrets.YOUTUBE_REFRESH_TOKEN_2 }}
+        run: node scripts/stoic_v2/run_weekly.cjs
+      - name: Keep the video and thumbnail (7 days)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stoic-v2-weekly-${{ github.run_id }}
+          path: |
+            rendered_videos/stoic_weekly_*.mp4
+            rendered_videos/stoic_weekly_*_thumb.jpg
+            rendered_videos/stoic_v2_weekly_last.json
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Save permanent history
+        if: always() && env.DRY_RUN != 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/stoic_used.json data/stoic_titles.json data/stoic_weekly_topics.json 2>/dev/null || true
+          if git diff --staged --quiet; then echo "No history changes"; exit 0; fi
+          git commit -m "chore(stoic-v2): update permanent history [skip ci]"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"; then exit 0; fi
+            sleep $((i * 4))
+          done
+          echo "::error::Could not push the history. Topics or quotes may repeat."
+          exit 1
