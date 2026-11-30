@@ -1,8 +1,6 @@
-name: Stoic 5-Second Quote Reel Pipeline
+name: Stoic 5-Second Quote Reel Pipeline (OLD - schedule disabled, manual only)
 
 on:
-  schedule:
-    - cron: '0 6,14,22 * * *'
   workflow_dispatch:
     inputs:
       dry_run:

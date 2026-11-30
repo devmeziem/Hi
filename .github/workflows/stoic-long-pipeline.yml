@@ -1,10 +1,6 @@
-name: Stoic Long-Form Emotional Essay Pipeline
+name: Stoic Long-Form Emotional Essay Pipeline (OLD - schedule disabled, manual only)
 
 on:
-  schedule:
-    # Once daily prime-time slot: 15:00 UTC
-    # User mandate: Once daily release for premium long-form emotional essay (45-75s+)
-    - cron: '0 15 * * *'
   workflow_dispatch:
     inputs:
       philosopher:
