@@ -1,11 +1,5 @@
 [
   {
-    "quote": "Do not leave your reputation to chance; it is your life’s artwork, craft it with ruthless discipline.",
-    "author": "Robert Greene",
-    "channel": "stoic",
-    "timestamp": "2026-10-20T18:25:07.518Z"
-  },
-  {
     "quote": "He who blinds himself to how men really live in order to follow how they ought to live will learn his ruin rather than his preservation.",
     "author": "Niccolò Machiavelli",
     "credentials": "Author of The Prince • Diplomat & Political Philosopher",
@@ -1200,5 +1194,18 @@
     "author": "Arthur Schopenhauer",
     "channel": "stoic",
     "timestamp": "2026-11-29T15:18:01.422Z"
+  },
+  {
+    "quote": "The lion cannot protect himself from traps, and the fox cannot defend himself from wolves. One must be a fox to recognize traps, and a lion to frighten wolves.",
+    "author": "Niccolò Machiavelli",
+    "credentials": "Author of The Prince • Diplomat & Political Philosopher",
+    "theme": "strategy",
+    "usedAt": "2026-11-30T03:14:48.336Z"
+  },
+  {
+    "quote": "The lion cannot protect himself from traps, and the fox cannot defend himself from wolves. One must be a fox to recognize traps, and a lion to frighten wolves.",
+    "author": "Niccolò Machiavelli",
+    "channel": "stoic",
+    "timestamp": "2026-11-30T03:14:48.338Z"
   }
 ]

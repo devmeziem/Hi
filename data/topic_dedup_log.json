@@ -1,14 +1,8 @@
 {
   "version": 1,
   "retentionDays": 30,
-  "lastPurgedAt": "2026-11-29T15:16:07.073Z",
+  "lastPurgedAt": "2026-11-30T03:12:36.356Z",
   "entries": [
-    {
-      "hash": "4c9cf24bba42",
-      "channel": "stoic",
-      "topic": "No man is free who is not master of himself.",
-      "timestamp": "2026-10-31T01:27:44.486Z"
-    },
     {
       "hash": "b5cca70bd27d",
       "channel": "stoic",
@@ -146,6 +140,12 @@
       "channel": "stoic",
       "topic": "I am a cage, in search of a bird.",
       "timestamp": "2026-11-29T02:55:28.799Z"
+    },
+    {
+      "hash": "2cd6f2b9df2d",
+      "channel": "stoic",
+      "topic": "The lion cannot protect himself from traps, and the fox cannot defend himself from wolves. One must ",
+      "timestamp": "2026-11-30T03:14:48.339Z"
     }
   ]
 }
