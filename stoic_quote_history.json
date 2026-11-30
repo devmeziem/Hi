@@ -2,13 +2,6 @@
   {
     "quote": "He who blinds himself to how men really live in order to follow how they ought to live will learn his ruin rather than his preservation.",
     "author": "Niccolò Machiavelli",
-    "credentials": "Author of The Prince • Diplomat & Political Philosopher",
-    "theme": "defense",
-    "usedAt": "2026-10-21T00:27:03.868Z"
-  },
-  {
-    "quote": "He who blinds himself to how men really live in order to follow how they ought to live will learn his ruin rather than his preservation.",
-    "author": "Niccolò Machiavelli",
     "channel": "stoic",
     "timestamp": "2026-10-21T00:27:03.869Z"
   },
@@ -1207,5 +1200,18 @@
     "author": "Niccolò Machiavelli",
     "channel": "stoic",
     "timestamp": "2026-11-30T03:14:48.338Z"
+  },
+  {
+    "quote": "He will win who knows when to fight and when not to fight.",
+    "author": "Sun Tzu",
+    "credentials": "General, Strategist & Philosopher • The Art of War",
+    "theme": "strategy",
+    "usedAt": "2026-11-30T18:43:09.910Z"
+  },
+  {
+    "quote": "He will win who knows when to fight and when not to fight.",
+    "author": "Sun Tzu",
+    "channel": "stoic",
+    "timestamp": "2026-11-30T18:43:09.911Z"
   }
 ]
