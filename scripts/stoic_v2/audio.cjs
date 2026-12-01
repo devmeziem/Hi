@@ -61,7 +61,7 @@ function makeBed(out, seconds, presetIdx, opts) {
   // deep sub hit with a falling pitch
   if (opts.impact !== false) {
     const imp = add('aevalsrc=0.9*sin(2*PI*(58-20*t)*t)*exp(-2.6*t):d=2.4:s=44100');
-    chains.push(`[${imp}]adelay=350:all=1,lowpass=f=140,volume=1.6[imp]`);
+    chains.push(`[${imp}]adelay=350:all=1,lowpass=f=140,volume=0.8[imp]`);
     labels.push('[imp]');
   }
 
