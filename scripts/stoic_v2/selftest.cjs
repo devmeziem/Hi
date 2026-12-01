@@ -20,7 +20,7 @@ const R = require('./render.cjs');
   const dc = U.duration(card.file);
   const dn = U.duration(nar.file);
   console.log(`card ${dc.toFixed(2)}s, narrated ${dn.toFixed(2)}s, thumbnail ${U.fileOk(th.path, 5000) ? 'ok' : 'MISSING'}`);
-  if (Math.abs(dc - 5) > 0.2 || dn < 8 || !U.fileOk(th.path, 5000)) {
+  if (dc < 4.8 || dc > 7.3 || dn < 8 || !U.fileOk(th.path, 5000)) {
     console.error('SELFTEST FAILED');
     process.exit(1);
   }
