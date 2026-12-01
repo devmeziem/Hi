@@ -16,29 +16,22 @@ const UA = 'DeadsetStoicBot/2.0 (YouTube Shorts; https://github.com/devmeziem)';
 
 // page = Wikiquote title, name = on-screen name, cred = small line under the name, w = pick weight
 const AUTHORS = [
-  { page: 'Marcus_Aurelius', name: 'Marcus Aurelius', cred: 'Roman Emperor · Stoic', w: 5 },
-  { page: 'Seneca_the_Younger', name: 'Seneca', cred: 'Stoic Philosopher · Rome', w: 5 },
-  { page: 'Epictetus', name: 'Epictetus', cred: 'Stoic Philosopher · Former Slave', w: 5 },
-  { page: 'Musonius_Rufus', name: 'Musonius Rufus', cred: 'Stoic Teacher · Rome', w: 2 },
-  { page: 'Zeno_of_Citium', name: 'Zeno of Citium', cred: 'Founder of Stoicism', w: 1 },
-  { page: 'Cleanthes', name: 'Cleanthes', cred: 'Stoic Philosopher', w: 1 },
-  { page: 'Cato_the_Younger', name: 'Cato the Younger', cred: 'Roman Statesman · Stoic', w: 1 },
+  { page: 'Marcus_Aurelius', name: 'Marcus Aurelius', cred: 'Roman Emperor · Stoic', w: 6, stoic: true },
+  { page: 'Seneca_the_Younger', name: 'Seneca', cred: 'Stoic Philosopher · Rome', w: 6, stoic: true },
+  { page: 'Epictetus', name: 'Epictetus', cred: 'Stoic Philosopher · Former Slave', w: 6, stoic: true },
+  { page: 'Musonius_Rufus', name: 'Musonius Rufus', cred: 'Stoic Teacher · Rome', w: 2, stoic: true },
+  { page: 'Zeno_of_Citium', name: 'Zeno of Citium', cred: 'Founder of Stoicism', w: 1, stoic: true },
+  { page: 'Cleanthes', name: 'Cleanthes', cred: 'Stoic Philosopher', w: 1, stoic: true },
+  { page: 'Cato_the_Younger', name: 'Cato the Younger', cred: 'Roman Statesman · Stoic', w: 1, stoic: true },
   { page: 'Epicurus', name: 'Epicurus', cred: 'Greek Philosopher', w: 1 },
   { page: 'Heraclitus', name: 'Heraclitus', cred: 'Greek Philosopher', w: 1 },
-  { page: 'Diogenes', name: 'Diogenes', cred: 'Cynic Philosopher', w: 1 },
   { page: 'Socrates', name: 'Socrates', cred: 'Greek Philosopher', w: 1 },
   { page: 'Aristotle', name: 'Aristotle', cred: 'Greek Philosopher', w: 1 },
   { page: 'Plutarch', name: 'Plutarch', cred: 'Greek Historian & Essayist', w: 1 },
   { page: 'Cicero', name: 'Cicero', cred: 'Roman Statesman & Orator', w: 1 },
-  { page: 'Lao_Tzu', name: 'Lao Tzu', cred: 'Taoist Philosopher', w: 1 },
-  { page: 'Confucius', name: 'Confucius', cred: 'Chinese Philosopher', w: 1 },
-  { page: 'Sun_Tzu', name: 'Sun Tzu', cred: 'Military Strategist', w: 1 },
   { page: 'Michel_de_Montaigne', name: 'Montaigne', cred: 'French Essayist', w: 1 },
   { page: 'Ralph_Waldo_Emerson', name: 'Ralph Waldo Emerson', cred: 'American Essayist', w: 1 },
-  { page: 'Henry_David_Thoreau', name: 'Henry David Thoreau', cred: 'American Philosopher', w: 1 },
-  { page: 'Friedrich_Nietzsche', name: 'Friedrich Nietzsche', cred: 'German Philosopher', w: 1 },
-  { page: 'Arthur_Schopenhauer', name: 'Arthur Schopenhauer', cred: 'German Philosopher', w: 1 },
-  { page: 'Blaise_Pascal', name: 'Blaise Pascal', cred: 'French Mathematician & Philosopher', w: 1 }
+  { page: 'Henry_David_Thoreau', name: 'Henry David Thoreau', cred: 'American Philosopher', w: 1 }
 ];
 const CORE_PAGES = ['Marcus_Aurelius', 'Seneca_the_Younger', 'Epictetus', 'Musonius_Rufus'];
 
@@ -70,10 +63,19 @@ function cleanQuote(raw) {
   return q;
 }
 
+// Plain-English, on-brand filter: no foreign-language lines, no archaic wording, no politics/religion/sex/gender topics.
+const EN_WORDS = new Set('the a an and or but of to in on at for with without is are was were be been being it its this that these those you your yours i me my we our they their he she his her him not no do does did have has had as if than then so what which who when where why how all any each every one more most much many can could will would shall should may might must from by about into over under out up down only just own same such too very there here nothing something anything everything never always often way time life mind man good things thing people world now today whatever others other yourself himself itself themselves because through between against before after also even like make makes made take get let see how then'.split(' '));
+const ARCHAIC = /\b(lieth|saith|hath|doth|dost|thou|thee|thy|thine|ye|unto|wherefore|whilst|shalt|wilt|thereof|whence|hither|verily|methinks|ere|nay|yea|hast|didst|wouldst|couldst)\b/i;
+const OFFBRAND = /\b(state|states|government|governments|politic\w*|propaganda|tax\w*|vote\w*|election\w*|nation\w*|party|parties|church|priests?|sex\w*|lust|whore\w*|christ\w*|islam\w*|muslim\w*|jew\w*|bible|prayer|woman|women|wife|wives)\b/i;
+
 function goodQuote(q) {
   if (!q || q.length < 35 || q.length > 230) return false;
   if (/https?:|www\.|\.com|isbn|doi:|\bquoted in\b|\binterview\b/i.test(q)) return false;
   if (/[Ͱ-ϿЀ-ӿ一-鿿]/.test(q)) return false; // original-language lines
+  if (/[À-ɏ]/.test(q)) return false; // accented letters: not plain English
+  if (ARCHAIC.test(q) || OFFBRAND.test(q)) return false;
+  const wsl = q.toLowerCase().match(/[a-z']+/g) || [];
+  if (wsl.length < 6 || wsl.filter((w) => EN_WORDS.has(w)).length / wsl.length < 0.28) return false;
   const letters = (q.match(/[a-zA-Z]/g) || []).length;
   if (letters / q.length < 0.6) return false;
   if ((q.match(/\s+/g) || []).length < 5) return false;
@@ -262,7 +264,7 @@ async function pickQuote(opts) {
     if (fresh.length) {
       const c = fresh[0];
       session.add(U.sha(c.quote));
-      return { quote: c.quote, source: c.source, authorName: a.name, cred: a.cred, page: a.page };
+      return { quote: c.quote, source: c.source, authorName: a.name, cred: a.cred, page: a.page, stoic: !!a.stoic };
     }
   }
   throw new Error('No unused sourced quote found (Wikiquote unreachable or pool exhausted)');
@@ -276,7 +278,7 @@ async function quotesForTopic(pages, keywords, count) {
     const a = AUTHORS.find((x) => x.page === p);
     if (!a) continue;
     try {
-      (await fetchPage(p)).forEach((x) => all.push(Object.assign({ authorName: a.name, page: p }, x)));
+      (await fetchPage(p)).forEach((x) => all.push(Object.assign({ authorName: a.name, page: p, stoic: !!a.stoic }, x)));
     } catch (e) {
       U.log(`wikiquote ${p} skipped: ${e.message}`);
     }
