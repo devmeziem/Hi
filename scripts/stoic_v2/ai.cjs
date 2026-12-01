@@ -174,7 +174,7 @@ async function llmJson(system, user, opts) {
 /* ----------------------------- image providers ----------------------------- */
 
 const STYLE_SUFFIX =
-  ', cinematic photograph, dramatic lighting, shallow depth of field, fine film grain, dark moody colour palette, high detail, no text, no letters, no words, no watermark, no logo';
+  ', cinematic photograph, soft directional light, well exposed, clear bright subject, rich contrast, shallow depth of field, fine film grain, high detail, no text, no letters, no words, no watermark, no logo';
 
 async function cfImage(prompt, out, w, h) {
   const models = [process.env.CF_IMAGE_MODEL, '@cf/black-forest-labs/flux-1-schnell', '@cf/bytedance/stable-diffusion-xl-lightning', '@cf/stabilityai/stable-diffusion-xl-base-1.0'].filter(Boolean);
