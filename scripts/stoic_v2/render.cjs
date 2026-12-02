@@ -55,13 +55,14 @@ function pngRGBA(w, h, fn) {
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
 
-/** Vertical scrim: darker in the middle (where text sits), light at the edges. 4px wide, scaled by ffmpeg. */
-function scrimPng(out, h) {
+/** Vertical scrim: gentle darkening around the text band (centre = fraction of the height). Light at the edges. */
+function scrimPng(out, h, center) {
+  const c = center || 0.5;
   const buf = pngRGBA(4, h, (_x, y) => {
     const t = y / (h - 1);
-    const bell = Math.exp(-Math.pow((t - 0.5) / 0.24, 2));
-    const edge = 0.16 + 0.24 * Math.pow(Math.abs(t - 0.5) * 2, 2);
-    return [0, 0, 0, Math.round(255 * Math.min(0.8, edge + 0.48 * bell))];
+    const bell = Math.exp(-Math.pow((t - c) / 0.2, 2));
+    const edge = 0.08 + 0.16 * Math.min(1, Math.pow(Math.abs(t - c) * 2, 2));
+    return [0, 0, 0, Math.round(255 * Math.min(0.62, edge + 0.36 * bell))];
   });
   fs.writeFileSync(out, buf);
   return out;
@@ -147,60 +148,81 @@ function highlightSet(text, emphasis) {
   return set;
 }
 
-function paint(line, hl) {
+function paint(line, hl, accent) {
+  const acc = accent || GOLD;
   return line
     .split(' ')
-    .map((w) => (hl.has(plain(w)) && plain(w) ? `{\\c${GOLD}}${esc(w)}{\\c${WHITE}}` : esc(w)))
+    .map((w) => (hl.has(plain(w)) && plain(w) ? `{\\c${acc}}${esc(w)}{\\c${WHITE}}` : esc(w)))
     .join(' ');
 }
 
 /**
  * The hero quote block (big serif lines revealing one by one + divider + author + source).
- * o: {quote, authorName, source, cred, emphasis, start, end, reveal, authorAt, W, H, centerY}
+ * Text is SOLID (no opacity fades): lines slide up into place and stay until `end`.
+ * o: {quote, authorName, source, cred, emphasis, start, end, reveal, authorAt, W, H, centerY, align:'center'|'left', accent}
  */
 function heroEvents(o) {
   const W = o.W || 1080;
   const H = o.H || 1920;
+  const acc = o.accent || GOLD;
+  const left = o.align === 'left';
+  const x = left ? 96 : W / 2;
+  const an = left ? 4 : 5;
   const len = o.quote.length;
-  const fsz = len <= 60 ? 80 : len <= 90 ? 70 : len <= 115 ? 62 : 56;
-  const lines = wrap(o.quote, Math.floor(880 / (fsz * 0.6)));
+  const fsz = len <= 60 ? 80 : len <= 90 ? 70 : len <= 115 ? 62 : len <= 150 ? 54 : 48;
+  const usable = W - (left ? 220 : 220);
+  const lines = wrap(o.quote, Math.floor(usable / (fsz * 0.62)));
   const lh = Math.round(fsz * 1.3);
   const block = lines.length * lh;
   const top = Math.round((o.centerY || H * 0.47) - block / 2);
   const hl = highlightSet(o.quote, o.emphasis);
   const ev = [];
   const gap = Math.max(0.25, (o.reveal || 0.4 * lines.length) / lines.length);
-  ev.push({ t0: o.start, t1: o.end, style: 'Q', text: `{\\an5\\pos(${W / 2},${top - Math.round(fsz * 0.95)})\\fs${Math.round(fsz * 2.4)}\\c${GOLD}\\fad(400,300)}“` });
+  ev.push({ t0: o.start, t1: o.end, style: 'Q', text: `{\\an${an}\\pos(${x},${top - Math.round(fsz * 0.95)})\\fs${Math.round(fsz * 2.4)}\\c${acc}}“` });
   lines.forEach((l, i) => {
     const y = top + lh * i + Math.round(lh / 2);
-    ev.push({ t0: o.start + 0.25 + i * gap, t1: o.end, style: 'Q', text: `{\\an5\\move(${W / 2},${y + 34},${W / 2},${y},0,450)\\fad(400,300)\\fs${fsz}}${paint(l, hl)}` });
+    ev.push({ t0: o.start + 0.25 + i * gap, t1: o.end, style: 'Q', text: `{\\an${an}\\move(${x},${y + 34},${x},${y},0,320)\\fs${fsz}}${paint(l, hl, acc)}` });
   });
   const tAuth = Math.min(o.authorAt !== undefined ? o.authorAt : o.start + 0.25 + lines.length * gap + 0.15, o.end - 1.0);
   const dy = top + block + Math.round(fsz * 0.45);
-  ev.push({ t0: tAuth, t1: o.end, style: 'Q', layer: 1, text: `{\\an7\\pos(0,0)\\p1\\bord0\\shad0\\c${GOLD}\\fad(350,300)}m ${W / 2 - 90} ${dy} l ${W / 2 + 90} ${dy} l ${W / 2 + 90} ${dy + 3} l ${W / 2 - 90} ${dy + 3}` });
-  ev.push({ t0: tAuth + 0.1, t1: o.end, style: 'A', text: `{\\an5\\pos(${W / 2},${dy + 62})\\fad(350,300)\\c${GOLD}}${esc(String(o.authorName).toUpperCase())}` });
+  const dx0 = left ? x : x - 90;
+  ev.push({ t0: tAuth, t1: o.end, style: 'Q', layer: 1, text: `{\\an7\\pos(0,0)\\p1\\bord0\\shad0\\c${acc}}m ${dx0} ${dy} l ${dx0 + 180} ${dy} l ${dx0 + 180} ${dy + 3} l ${dx0} ${dy + 3}` });
+  ev.push({ t0: tAuth + 0.1, t1: o.end, style: 'A', text: `{\\an${an}\\pos(${x},${dy + 62})\\c${acc}}${esc(String(o.authorName).toUpperCase())}` });
   const sub = o.source || o.cred || '';
-  if (sub) ev.push({ t0: tAuth + 0.25, t1: o.end, style: 'S', text: `{\\an5\\pos(${W / 2},${dy + 112})\\fad(350,300)}${esc(sub)}` });
+  if (sub) ev.push({ t0: tAuth + 0.25, t1: o.end, style: 'S', text: `{\\an${an}\\pos(${x},${dy + 112})}${esc(sub)}` });
   return ev;
 }
 
-/** Spoken-caption chunks (<= maxWords each) shown across [t0,t1], timed by text length. */
+/** Spoken-caption chunks shown across [t0,t1], timed by text length. Font size auto-fits the width; no fades. */
 function captionEvents(text, t0, t1, o) {
   o = o || {};
   const ws = String(text).split(/\s+/).filter(Boolean);
   const per = o.maxWords || 4;
+  const maxChars = o.maxChars || 999;
   const chunks = [];
-  for (let i = 0; i < ws.length; i += per) chunks.push(ws.slice(i, i + per).join(' '));
+  let cur = [];
+  ws.forEach((w) => {
+    if (cur.length && (cur.length >= per || (cur.join(' ') + ' ' + w).length > maxChars)) {
+      chunks.push(cur.join(' '));
+      cur = [];
+    }
+    cur.push(w);
+  });
+  if (cur.length) chunks.push(cur.join(' '));
   const total = chunks.reduce((n, c) => n + c.length + 4, 0);
   let t = t0;
   const hl = highlightSet(text, o.emphasis);
+  const maxW = o.maxW || 940;
   return chunks.map((c) => {
+    const shown = o.upper ? c.toUpperCase() : c;
+    const k = o.upper ? 0.74 : 0.66;
+    const fsz = Math.max(34, Math.min(o.fs || 66, Math.floor(maxW / (shown.length * k))));
     const dur = ((c.length + 4) / total) * (t1 - t0);
     const e = {
       t0: t,
       t1: t + dur,
       style: 'C',
-      text: `{\\an${o.an || 2}\\pos(${o.x || 540},${o.y || 1400})\\fad(90,90)\\fs${o.fs || 66}}${paint(o.upper ? c.toUpperCase() : c, hl)}`
+      text: `{\\an${o.an || 2}\\pos(${o.x || 540},${o.y || 1400})\\fs${fsz}}${paint(shown, hl, o.accent)}`
     };
     t += dur;
     return e;
@@ -210,10 +232,10 @@ function captionEvents(text, t0, t1, o) {
 /* ------------------------------ video building blocks ------------------------------ */
 
 const GRADES = [
-  'eq=contrast=1.12:saturation=0.85:brightness=-0.05,colorbalance=rs=0.03:bs=-0.03',
-  'hue=s=0,eq=contrast=1.28:brightness=-0.04',
-  'colorbalance=rs=-0.05:bs=0.09:gs=-0.02,eq=contrast=1.15:saturation=0.9:brightness=-0.05',
-  'eq=contrast=1.14:saturation=0.7:brightness=-0.03,colorbalance=rs=0.05:gs=0.02:bs=-0.05'
+  'eq=contrast=1.1:saturation=0.9:brightness=0.03:gamma=1.15,colorbalance=rs=0.03:bs=-0.03',
+  'hue=s=0,eq=contrast=1.25:brightness=0.03:gamma=1.2',
+  'colorbalance=rs=-0.04:bs=0.08:gs=-0.02,eq=contrast=1.12:saturation=0.95:brightness=0.03:gamma=1.15',
+  'eq=contrast=1.12:saturation=0.8:brightness=0.04:gamma=1.15,colorbalance=rs=0.05:gs=0.02:bs=-0.05'
 ];
 const MOTIONS = ['push', 'pull', 'left', 'right'];
 
@@ -226,7 +248,7 @@ function kenBurns(w, h, frames, motion, grade, big) {
   if (motion === 'pull') z = `1.13-0.13*on/${frames}`;
   if (motion === 'left') { z = '1.12'; x = `(iw-iw/zoom)*(1-on/${frames})`; }
   if (motion === 'right') { z = '1.12'; x = `(iw-iw/zoom)*(on/${frames})`; }
-  return `scale=${bw}:${bh}:force_original_aspect_ratio=increase,crop=${bw}:${bh},zoompan=z='${z}':x='${x}':y='${y}':d=${frames}:s=${w}x${h}:fps=30,${GRADES[Math.abs(grade || 0) % GRADES.length]},noise=alls=8:allf=t+u,format=yuv420p`;
+  return `crop=iw-16:ih-16,scale=${bw}:${bh}:force_original_aspect_ratio=increase,crop=${bw}:${bh},zoompan=z='${z}':x='${x}':y='${y}':d=${frames}:s=${w}x${h}:fps=30,${GRADES[Math.abs(grade || 0) % GRADES.length]},noise=alls=8:allf=t+u,format=yuv420p`;
 }
 
 const ENC = ['-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-r', '30'];
@@ -234,13 +256,13 @@ const ENC = ['-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-
 /** 5-second card (also used for any short single-scene video). */
 function renderCard(o) {
   const frames = Math.round(o.dur * 30);
-  const scrim = scrimPng(path.join(U.WORK_DIR, 'scrim_p.png'), 1920);
+  const scrim = scrimPng(path.join(U.WORK_DIR, 'scrim_p.png'), 1920, o.centerFrac);
   const fc = [
     `[0:v]${kenBurns(1080, 1920, frames, o.motion, o.grade)}[bg]`,
     '[1:v]scale=1080:1920,format=rgba[sc]',
-    `[bg][sc]overlay=0:0:format=auto,vignette=PI/5,subtitles=filename='${U.filterPath(o.ass)}',fade=t=in:st=0:d=0.3,fade=t=out:st=${(o.dur - 0.4).toFixed(2)}:d=0.4,format=yuv420p[v]`
+    `[bg][sc]overlay=0:0:format=auto,vignette=PI/3.5,fade=t=in:st=0:d=0.3,fade=t=out:st=${(o.dur - 0.4).toFixed(2)}:d=0.4,subtitles=filename='${U.filterPath(o.ass)}',format=yuv420p[v]`
   ].join(';');
-  U.ffmpeg(['-i', o.img, '-loop', '1', '-framerate', '30', '-t', String(o.dur), '-i', scrim, '-i', o.bed, '-filter_complex', fc, '-map', '[v]', '-map', '2:a', '-af', 'volume=1.7,alimiter=limit=0.95']
+  U.ffmpeg(['-i', o.img, '-loop', '1', '-framerate', '30', '-t', String(o.dur), '-i', scrim, '-i', o.bed, '-filter_complex', fc, '-map', '[v]', '-map', '2:a', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=7,aresample=44100']
     .concat(ENC, ['-crf', '19', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', String(o.dur), o.out]));
   return o.out;
 }
@@ -262,9 +284,9 @@ function renderNarrated(o) {
     `[0:v][1:v]xfade=transition=fade:duration=${T}:offset=${P[0].toFixed(2)}[x1]`,
     `[x1][2:v]xfade=transition=fade:duration=${T}:offset=${(P[0] + P[1]).toFixed(2)}[x2]`,
     '[3:v]scale=1080:1920,format=rgba[sc]',
-    `[x2][sc]overlay=0:0:format=auto,vignette=PI/5,subtitles=filename='${U.filterPath(o.ass)}',fade=t=in:st=0:d=0.25,fade=t=out:st=${(total - 0.5).toFixed(2)}:d=0.5,format=yuv420p[v]`
+    `[x2][sc]overlay=0:0:format=auto,vignette=PI/3.5,fade=t=in:st=0:d=0.25,fade=t=out:st=${(total - 0.5).toFixed(2)}:d=0.5,subtitles=filename='${U.filterPath(o.ass)}',format=yuv420p[v]`
   ].join(';');
-  U.ffmpeg(['-i', clips[0], '-i', clips[1], '-i', clips[2], '-loop', '1', '-framerate', '30', '-t', String(total), '-i', scrim, '-i', o.audio, '-filter_complex', fc, '-map', '[v]', '-map', '4:a']
+  U.ffmpeg(['-i', clips[0], '-i', clips[1], '-i', clips[2], '-loop', '1', '-framerate', '30', '-t', String(total), '-i', scrim, '-i', o.audio, '-filter_complex', fc, '-map', '[v]', '-map', '4:a', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=7,aresample=44100']
     .concat(ENC, ['-crf', '19', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', String(total), o.out]));
   return o.out;
 }
@@ -276,7 +298,7 @@ function renderLongClip(o) {
   const fc = [
     `[0:v]${kenBurns(1920, 1080, frames, o.motion, o.grade, 1.4)}[bg]`,
     '[1:v]scale=1920:1080,format=rgba[sc]',
-    `[bg][sc]overlay=0:0:format=auto,vignette=PI/5,subtitles=filename='${U.filterPath(o.ass)}',format=yuv420p[v]`
+    `[bg][sc]overlay=0:0:format=auto,vignette=PI/3.5,subtitles=filename='${U.filterPath(o.ass)}',format=yuv420p[v]`
   ].join(';');
   U.ffmpeg(['-i', o.img, '-loop', '1', '-framerate', '30', '-t', String(o.dur), '-i', scrim, '-filter_complex', fc, '-map', '[v]', '-t', String(o.dur), '-an']
     .concat(ENC, ['-crf', '20', o.out]));
