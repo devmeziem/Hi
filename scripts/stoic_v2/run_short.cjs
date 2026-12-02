@@ -75,10 +75,10 @@ async function planCopy(q, kind) {
   const user = `Verified quote: "${q.quote}" — ${q.authorName}${q.source ? ' (' + q.source + ')' : ''}
 Return JSON only:
 {
- "hook": "<= 11 words, a pattern-interrupt about a specific real situation (not a question about the quote), no quote marks",
- "take": "<= 24 words, a concrete action the viewer can do today, second person, plain words",
+ "hook": "<= 11 words, a pattern-interrupt about a real everyday situation (work, money, family pressure, procrastination, anxiety, comparison) where THIS quote's idea applies; it must be about the same idea as the quote; never politics, government, religion or news; no quote marks",
+ "take": "<= 36 words, two short sentences: first reframes the quote in the viewer's real situation, second is one concrete action to do today; second person, plain words",
  "emphasis": ["1-3 words that appear in the quote and deserve highlighting"],
- "imagePrompts": ["3 vivid, different scene descriptions (<= 26 words each) that match the hook, the quote and the take; photographic, dark and cinematic; no text, no logos, no real people, no faces in close-up"],
+ "imagePrompts": ["3 vivid, different scene descriptions (<= 26 words each) that match the hook, the quote and the take; photographic, cinematic, well lit and bright enough to read on a phone; no text, no logos, no real people, no faces in close-up"],
  "theme": "1-2 words"
 }
 Avoid hooks similar to: ${recent || '(none)'}`;
@@ -89,7 +89,7 @@ Avoid hooks similar to: ${recent || '(none)'}`;
   while (prompts.length < 3) prompts.push(U.pick(IMAGE_BANK));
   return {
     hook: cut(j.hook, 12) || fallback.hook,
-    take: cut(j.take, 26) || fallback.take,
+    take: cut(j.take, 40) || fallback.take,
     emphasis: Array.isArray(j.emphasis) ? j.emphasis.map(String).slice(0, 3) : [],
     imagePrompts: prompts.slice(0, 3),
     theme: String(j.theme || '').slice(0, 30)
@@ -109,19 +109,30 @@ async function image(prompt, tag, seed) {
 
 /* ------------------------------ 5s card ------------------------------ */
 
+const LAYOUTS = [
+  { centerY: 0.47, align: 'center' },
+  { centerY: 0.62, align: 'center' },
+  { centerY: 0.36, align: 'center' },
+  { centerY: 0.5, align: 'left' },
+  { centerY: 0.62, align: 'left' }
+];
+const ACCENTS = ['&H42B9F5&', '&HFFD38F&', '&H4F8AFF&', '&HC1F57D&']; // gold, ice, ember, mint (BGR)
+
 async function makeCard(q) {
   const id = Date.now();
-  const dur = 5;
+  const dur = U.pick([5, 5, 6, 7]);
+  const layout = U.pick(LAYOUTS);
+  const accent = U.pick(ACCENTS);
   const plan = await planCopy(q, 'card');
   const img = await image(plan.imagePrompts[0], `card_${id}`, id);
-  const ev = R.heroEvents({ quote: q.quote, authorName: q.authorName, source: q.source, cred: q.cred, emphasis: plan.emphasis, start: 0.2, end: dur - 0.35, reveal: 0.42 * Math.ceil(q.quote.length / 24) });
+  const ev = R.heroEvents({ quote: q.quote, authorName: q.authorName, source: q.source, cred: q.cred, emphasis: plan.emphasis, start: 0.2, end: dur, reveal: 0.42 * Math.ceil(q.quote.length / 24), centerY: Math.round(1920 * layout.centerY), align: layout.align, accent });
   const ass = path.join(U.WORK_DIR, `card_${id}.ass`);
   fs.writeFileSync(ass, R.assDoc(1080, 1920, ev));
   const preset = Math.floor(Math.random() * A.PRESETS.length);
   const bed = A.makeBed(path.join(U.WORK_DIR, `card_${id}.wav`), dur, preset);
   const out = path.join(U.OUT_DIR, `stoic_card_${id}.mp4`);
-  R.renderCard({ img: img.path, ass, bed: bed.path, out, dur, motion: U.pick(R.MOTIONS), grade: Math.floor(Math.random() * R.GRADES.length) });
-  return { file: out, kind: 'card', plan, image: img.source, sound: bed.name, meta: { kind: 'card', quote: q.quote, authorName: q.authorName, source: q.source } };
+  R.renderCard({ img: img.path, ass, bed: bed.path, out, dur, centerFrac: layout.centerY, motion: U.pick(R.MOTIONS), grade: Math.floor(Math.random() * R.GRADES.length) });
+  return { file: out, kind: 'card', plan, image: img.source, sound: bed.name, layout: `${layout.align}@${layout.centerY}`, meta: { kind: 'card', quote: q.quote, authorName: q.authorName, source: q.source, stoic: q.stoic } };
 }
 
 /* ------------------------------ narrated short ------------------------------ */
@@ -158,15 +169,15 @@ async function makeNarrated(q) {
   for (let i = 0; i < 3; i++) imgs.push((await image(plan.imagePrompts[i], `nar_${id}_img${i}`, id + i)).path);
 
   const ev = []
-    .concat(R.captionEvents(plan.hook, 0.25, P0 - 0.1, { upper: true, maxWords: 3, an: 5, y: 960, fs: 84 }))
-    .concat(R.heroEvents({ quote: q.quote, authorName: q.authorName, source: q.source, cred: q.cred, emphasis: plan.emphasis, start: P0, end: P0 + P1 + 0.1, reveal: segs[1].d * 0.6, authorAt: P0 + segs[1].d * 0.8 }))
-    .concat(R.captionEvents(plan.take, P0 + P1 + 0.1, P0 + P1 + segs[2].d + 0.1, { maxWords: 4, y: 1330, fs: 66 }));
+    .concat(R.captionEvents(plan.hook, 0.25, P0 - 0.1, { upper: true, maxWords: 3, maxChars: 16, an: 5, y: 960, fs: 84 }))
+    .concat(R.heroEvents({ quote: q.quote, authorName: q.authorName, source: q.source, cred: q.cred, emphasis: plan.emphasis, start: P0, end: P0 + P1 + 0.1, reveal: segs[1].d * 0.6, authorAt: P0 + segs[1].d * 0.8, accent: ACCENTS[id % ACCENTS.length] }))
+    .concat(R.captionEvents(plan.take, P0 + P1 + 0.1, P0 + P1 + segs[2].d + 0.1, { maxWords: 4, maxChars: 26, y: 1330, fs: 66, accent: ACCENTS[id % ACCENTS.length] }));
   const ass = path.join(U.WORK_DIR, `nar_${id}.ass`);
   fs.writeFileSync(ass, R.assDoc(1080, 1920, ev));
   const out = path.join(U.OUT_DIR, `stoic_narrated_${id}.mp4`);
   const g = Math.floor(Math.random() * R.GRADES.length);
   R.renderNarrated({ imgs, segs: [P0, P1, P2], ass, audio: mix, out, motions: U.shuffle(R.MOTIONS).slice(0, 3), grades: [g, g, g] });
-  return { file: out, kind: 'narrated', plan, sound: bed.name, meta: { kind: 'narrated', quote: q.quote, authorName: q.authorName, source: q.source, hook: plan.hook, take: plan.take } };
+  return { file: out, kind: 'narrated', plan, sound: bed.name, meta: { kind: 'narrated', quote: q.quote, authorName: q.authorName, source: q.source, hook: plan.hook, take: plan.take, stoic: q.stoic } };
 }
 
 /* ------------------------------ main ------------------------------ */
@@ -174,7 +185,7 @@ async function makeNarrated(q) {
 async function produce(kind) {
   U.ensureDir(U.WORK_DIR);
   U.ensureDir(U.OUT_DIR);
-  const q = await Q.pickQuote(kind === 'narrated' ? { minLen: 45, maxLen: 190 } : { minLen: 35, maxLen: 118 });
+  const q = await Q.pickQuote(kind === 'narrated' ? { minLen: 70, maxLen: 190 } : { minLen: 35, maxLen: 118 });
   U.log(`${kind}: "${q.quote}" — ${q.authorName}${q.source ? ' (' + q.source + ')' : ''}`);
   let built;
   if (kind === 'narrated') {
@@ -202,7 +213,7 @@ async function main() {
   for (const kind of kinds) {
     try {
       const { q, built } = await produce(kind);
-      const rec = { kind: built.kind, file: built.file, title: built.title, description: built.description, tags: built.tags, quote: q.quote, author: q.authorName, source: q.source, image: built.image, sound: built.sound, dry };
+      const rec = { kind: built.kind, file: built.file, title: built.title, description: built.description, tags: built.tags, quote: q.quote, author: q.authorName, source: q.source, image: built.image, sound: built.sound, layout: built.layout, dry };
       if (dry || !P.haveCreds()) {
         U.log(dry ? 'DRY RUN: not uploading' : 'No YouTube credentials in env: not uploading');
         rec.uploaded = false;
