@@ -170,15 +170,15 @@ async function main() {
   const bed = A.makeLongBed(path.join(U.WORK_DIR, `wk_${id}_bed.wav`), length + 1, Math.floor(Math.random() * A.PRESETS.length));
   const mix = path.join(U.WORK_DIR, `wk_${id}_mix.wav`);
   U.ffmpeg(['-i', voice, '-i', bed.path, '-filter_complex',
-    '[0:a]acompressor=threshold=-18dB:ratio=3,volume=1.1[v];[1:a]volume=0.15[b];[v][b]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[m]',
+    '[0:a]acompressor=threshold=-18dB:ratio=3,volume=1.1[v];[1:a]volume=0.15[b];[v][b]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95,loudnorm=I=-16:TP=-1.5:LRA=9,aresample=44100[m]',
     '-map', '[m]', '-c:a', 'pcm_s16le', mix]);
 
   // 2. captions + chapter cards (absolute times)
   const events = [];
   scenes.forEach((s, i) => {
     const t0 = starts[i] + (i === 0 ? 0.5 : 0);
-    events.push({ t0: starts[i] + 0.3, t1: starts[i] + 3.4, style: 'A', text: `{\\an8\\pos(960,86)\\fad(400,500)\\fs34\\c&H42B9F5&}${String(i + 1).padStart(2, '0')}  ·  ${String(s.heading).toUpperCase().replace(/[{}\\]/g, '')}` });
-    R.captionEvents(s.narration, t0, t0 + vo[i].d, { maxWords: 7, an: 2, x: 960, y: 985, fs: 46 }).forEach((e) => events.push(e));
+    events.push({ t0: starts[i] + 0.3, t1: starts[i] + 3.4, style: 'A', text: `{\\an8\\pos(960,86)\\fs34\\c&H42B9F5&}${String(i + 1).padStart(2, '0')}  ·  ${String(s.heading).toUpperCase().replace(/[{}\\]/g, '')}` });
+    R.captionEvents(s.narration, t0, t0 + vo[i].d, { maxWords: 7, an: 2, x: 960, y: 985, fs: 46, maxW: 1700 }).forEach((e) => events.push(e));
   });
 
   // 3. clips: two images per scene, Ken Burns, captions burned per clip
@@ -213,7 +213,7 @@ async function main() {
   const chapters = 'Chapters\n' + scenes.map((s, i) => `${mmss(starts[i])} ${s.heading}`).join('\n');
   const used = anchors.filter((a) => scenes.some((s) => U.jaccard(a.quote, s.narration) > 0.12 && s.narration.includes(a.quote.slice(0, 25))));
   const summary = `${script.summary || ''} Quotes used (verbatim): ${used.map((a) => `“${a.quote}” — ${a.authorName}${a.source ? ' (' + a.source + ')' : ''}`).join('; ') || 'none'}`;
-  const meta = await M.generateMeta({ kind: 'long', topic: topic.title, summary, chapters, quote: used[0] && used[0].quote, authorName: used[0] && used[0].authorName, source: used[0] && used[0].source });
+  const meta = await M.generateMeta({ kind: 'long', topic: topic.title, summary, chapters, quote: used[0] && used[0].quote, authorName: used[0] && used[0].authorName, source: used[0] && used[0].source, stoic: true });
 
   const rec = { kind: 'weekly', topic: topic.title, file: finalFile, thumbnail: thumb.path, thumbSource: thumb.source, seconds: Math.round(length), title: meta.title, description: meta.description, tags: meta.tags, uploaded: false };
   let failed = false;
