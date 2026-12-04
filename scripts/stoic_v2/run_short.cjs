@@ -2,7 +2,7 @@
 'use strict';
 /**
  * Stoic v2 Shorts runner.
- *   FORMAT=card      -> 5-second modern quote card (AI image, kinetic text, original sound design)
+ *   FORMAT=card      -> 5-7 second classic quote card (public-domain art, bold white caption, original sound design)
  *   FORMAT=narrated  -> ~25s: hook -> sourced quote -> "your move" take, with voice-over
  *   FORMAT=both      -> render both (used for dry-run tests)
  *   FORMAT=auto      -> narrated for the 14:xx UTC schedule, card otherwise
@@ -17,6 +17,7 @@ const R = require('./render.cjs');
 const A = require('./audio.cjs');
 const M = require('./meta.cjs');
 const P = require('./publish.cjs');
+const Stock = require('./stock.cjs');
 
 const IMAGE_BANK = [
   'a lone figure in a long dark coat walking toward misty mountains at dawn, seen from behind',
@@ -99,6 +100,12 @@ Avoid hooks similar to: ${recent || '(none)'}`;
 async function image(prompt, tag, seed) {
   const out = path.join(U.WORK_DIR, `${tag}.jpg`);
   try {
+    const a = await Stock.fetchArt({ out, orientation: 'portrait' });
+    return { path: a.path, source: a.source };
+  } catch (e) {
+    U.log(`public-domain art unavailable (${String(e.message).slice(0, 80)}); using AI image`);
+  }
+  try {
     const r = await AI.generateImage(prompt, out, 'portrait', 'stoic statue dramatic dark');
     return { path: r.path, source: r.source };
   } catch (e) {
@@ -107,32 +114,24 @@ async function image(prompt, tag, seed) {
   }
 }
 
-/* ------------------------------ 5s card ------------------------------ */
+/* ------------------------------ 5-7s card ------------------------------ */
 
-const LAYOUTS = [
-  { centerY: 0.47, align: 'center' },
-  { centerY: 0.62, align: 'center' },
-  { centerY: 0.36, align: 'center' },
-  { centerY: 0.5, align: 'left' },
-  { centerY: 0.62, align: 'left' }
-];
-const ACCENTS = ['&H42B9F5&', '&HFFD38F&', '&H4F8AFF&', '&HC1F57D&']; // gold, ice, ember, mint (BGR)
+const CENTERS = [0.46, 0.5, 0.54, 0.58]; // vertical centre of the quote block
 
 async function makeCard(q) {
   const id = Date.now();
   const dur = U.pick([5, 5, 6, 7]);
-  const layout = U.pick(LAYOUTS);
-  const accent = U.pick(ACCENTS);
+  const centerFrac = U.pick(CENTERS);
   const plan = await planCopy(q, 'card');
   const img = await image(plan.imagePrompts[0], `card_${id}`, id);
-  const ev = R.heroEvents({ quote: q.quote, authorName: q.authorName, source: q.source, cred: q.cred, emphasis: plan.emphasis, start: 0.2, end: dur, reveal: 0.42 * Math.ceil(q.quote.length / 24), centerY: Math.round(1920 * layout.centerY), align: layout.align, accent });
+  const ev = R.classicEvents({ quote: q.quote, authorName: q.authorName, start: 0.1, end: dur, centerY: Math.round(1920 * centerFrac) });
   const ass = path.join(U.WORK_DIR, `card_${id}.ass`);
   fs.writeFileSync(ass, R.assDoc(1080, 1920, ev));
   const preset = Math.floor(Math.random() * A.PRESETS.length);
   const bed = A.makeBed(path.join(U.WORK_DIR, `card_${id}.wav`), dur, preset);
   const out = path.join(U.OUT_DIR, `stoic_card_${id}.mp4`);
-  R.renderCard({ img: img.path, ass, bed: bed.path, out, dur, centerFrac: layout.centerY, motion: U.pick(R.MOTIONS), grade: Math.floor(Math.random() * R.GRADES.length) });
-  return { file: out, kind: 'card', plan, image: img.source, sound: bed.name, layout: `${layout.align}@${layout.centerY}`, meta: { kind: 'card', quote: q.quote, authorName: q.authorName, source: q.source, stoic: q.stoic } };
+  R.renderCard({ img: img.path, ass, bed: bed.path, out, dur, centerFrac, motion: U.pick(R.MOTIONS), grade: Math.floor(Math.random() * R.GRADES.length) });
+  return { file: out, kind: 'card', plan, image: img.source, sound: bed.name, layout: `classic@${centerFrac}`, meta: { kind: 'card', quote: q.quote, authorName: q.authorName, source: q.source, stoic: q.stoic } };
 }
 
 /* ------------------------------ narrated short ------------------------------ */
@@ -169,9 +168,9 @@ async function makeNarrated(q) {
   for (let i = 0; i < 3; i++) imgs.push((await image(plan.imagePrompts[i], `nar_${id}_img${i}`, id + i)).path);
 
   const ev = []
-    .concat(R.captionEvents(plan.hook, 0.25, P0 - 0.1, { upper: true, maxWords: 3, maxChars: 16, an: 5, y: 960, fs: 84 }))
-    .concat(R.heroEvents({ quote: q.quote, authorName: q.authorName, source: q.source, cred: q.cred, emphasis: plan.emphasis, start: P0, end: P0 + P1 + 0.1, reveal: segs[1].d * 0.6, authorAt: P0 + segs[1].d * 0.8, accent: ACCENTS[id % ACCENTS.length] }))
-    .concat(R.captionEvents(plan.take, P0 + P1 + 0.1, P0 + P1 + segs[2].d + 0.1, { maxWords: 4, maxChars: 26, y: 1330, fs: 66, accent: ACCENTS[id % ACCENTS.length] }));
+    .concat(R.captionEvents(plan.hook, 0.25, P0 - 0.1, { upper: true, plain: true, maxWords: 3, maxChars: 16, an: 5, y: 960, fs: 84 }))
+    .concat(R.classicEvents({ quote: q.quote, authorName: q.authorName, start: P0, end: P0 + P1 + 0.1 }))
+    .concat(R.captionEvents(plan.take, P0 + P1 + 0.1, P0 + P1 + segs[2].d + 0.1, { plain: true, maxWords: 4, maxChars: 26, y: 1330, fs: 66 }));
   const ass = path.join(U.WORK_DIR, `nar_${id}.ass`);
   fs.writeFileSync(ass, R.assDoc(1080, 1920, ev));
   const out = path.join(U.OUT_DIR, `stoic_narrated_${id}.mp4`);
