@@ -108,6 +108,7 @@ Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour,
 Style: Q,${SERIF},64,&H00FFFFFF,&H000000FF,&H00000000,&H96000000,-1,0,0,0,100,100,0,0,1,3,3,5,60,60,60,1
 Style: A,${SANS},40,&H00FFFFFF,&H000000FF,&H00000000,&H96000000,-1,0,0,0,100,100,3,0,1,2,2,5,60,60,60,1
 Style: S,${SANS},30,&H00D2D2D2,&H000000FF,&H00000000,&H96000000,0,0,0,0,100,100,1,0,1,2,2,5,60,60,60,1
+Style: K,${SANS},64,&H00FFFFFF,&H000000FF,&H00000000,&H96000000,-1,0,0,0,100,100,0,0,1,4,2,5,60,60,60,1
 Style: C,${SANS},62,&H00FFFFFF,&H000000FF,&H00000000,&H96000000,-1,0,0,0,100,100,0,0,1,4,3,5,60,60,60,1
 
 [Events]
@@ -193,6 +194,28 @@ function heroEvents(o) {
   return ev;
 }
 
+
+/**
+ * "Classic" quote block (the look of the channel that performed): bold white sans, centred, thick outline,
+ * quote then "-Author". Fully solid for the whole duration: no reveal, no fade, no colour, no extras.
+ * o: {quote, authorName, start, end, centerY, W, H}
+ */
+function classicEvents(o) {
+  const W = o.W || 1080;
+  const H = o.H || 1920;
+  const len = o.quote.length;
+  const fsz = len <= 60 ? 68 : len <= 90 ? 60 : len <= 120 ? 54 : len <= 160 ? 50 : 46;
+  const lines = wrap(o.quote, Math.floor((W - 140) / (fsz * 0.64)));
+  const lh = Math.round(fsz * 1.25);
+  const block = lines.length * lh;
+  const gap = Math.round(fsz * 0.9);
+  const cy = o.centerY || Math.round(H * 0.52);
+  const top = Math.round(cy - (block + gap + lh) / 2);
+  const ev = lines.map((l, i) => ({ t0: o.start, t1: o.end, style: 'K', text: `{\\an5\\pos(${W / 2},${top + lh * i + Math.round(lh / 2)})\\fs${fsz}}${esc(l)}` }));
+  ev.push({ t0: o.start, t1: o.end, style: 'K', text: `{\\an5\\pos(${W / 2},${top + block + gap + Math.round(lh / 2)})\\fs${Math.round(fsz * 0.92)}}-${esc(o.authorName)}` });
+  return ev;
+}
+
 /** Spoken-caption chunks shown across [t0,t1], timed by text length. Font size auto-fits the width; no fades. */
 function captionEvents(text, t0, t1, o) {
   o = o || {};
@@ -211,7 +234,7 @@ function captionEvents(text, t0, t1, o) {
   if (cur.length) chunks.push(cur.join(' '));
   const total = chunks.reduce((n, c) => n + c.length + 4, 0);
   let t = t0;
-  const hl = highlightSet(text, o.emphasis);
+  const hl = o.plain ? new Set() : highlightSet(text, o.emphasis);
   const maxW = o.maxW || 940;
   return chunks.map((c) => {
     const shown = o.upper ? c.toUpperCase() : c;
@@ -362,6 +385,6 @@ async function makeThumbnail(o) {
 }
 
 module.exports = {
-  GRADES, MOTIONS, assDoc, heroEvents, captionEvents, wrap, highlightSet,
+  GRADES, MOTIONS, assDoc, heroEvents, classicEvents, captionEvents, wrap, highlightSet,
   renderCard, renderNarrated, renderLongClip, concatClips, muxLong, makeThumbnail
 };
