@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 'use strict';
 /**
- * Stoic v2 Shorts runner.
+ * Stoic v2 Shorts runner. No templates, no canned fallbacks: every video is written for its own quote,
+ * and if the AI cannot produce valid copy the run fails instead of posting something generic.
  *   FORMAT=card      -> 5-7 second classic quote card (public-domain art, bold white caption, original sound design)
- *   FORMAT=narrated  -> ~25s: hook -> sourced quote -> "your move" take, with voice-over
+ *   FORMAT=narrated  -> ~30-45s list Short: hook ("3 ways to ...") -> quote -> numbered steps (3,2,1 or 1,2,3, sometimes 5) -> question
  *   FORMAT=both      -> render both (used for dry-run tests)
  *   FORMAT=auto      -> narrated for the 14:xx UTC schedule, card otherwise
  * DRY_RUN=true renders but never uploads and never marks a quote as used.
@@ -19,40 +20,9 @@ const M = require('./meta.cjs');
 const P = require('./publish.cjs');
 const Stock = require('./stock.cjs');
 
-const IMAGE_BANK = [
-  'a lone figure in a long dark coat walking toward misty mountains at dawn, seen from behind',
-  'a weathered marble statue of a Roman philosopher lit from the side, dark stone background',
-  'ancient stone columns under a stormy sky at dusk, ruins and drifting mist',
-  'a single candle and an old open book on a dark wooden desk, thin smoke curling upward',
-  'a warrior silhouette standing on a cliff above a stormy sea at sunset',
-  'an empty desert highway at blue hour with one distant light',
-  'rain on a window with blurred city lights at night, moody and quiet',
-  'a lighthouse beam cutting through storm clouds over rough waves',
-  'a dense foggy forest with one shaft of golden light between the trees',
-  'a snow ridge at sunrise with a tiny climber silhouette',
-  'an ancient Greek temple on a hill under dramatic clouds at golden hour',
-  'a taped fist in a dark gym, strong rim light, chalk dust in the air',
-  'a chess king standing among fallen pieces, shallow depth of field, dark',
-  'a stone staircase rising into bright light, cinematic and quiet',
-  'an hourglass with falling sand, macro, dramatic light, dark background'
-];
-const HOOKS = [
-  'Read this before you react again.',
-  'You are tired because you carry what is not yours.',
-  'Stop waiting to feel ready.',
-  'Nobody is coming to fix this for you.',
-  'The thing you dread is the thing you need.',
-  'Your mind is louder than the problem.',
-  'Calm is a skill, not a mood.',
-  'You cannot control it, so why fight it?'
-];
-const TAKES = [
-  'Today, name one thing you control and give it your next hour.',
-  'Before you reply to anything tonight, take ten slow breaths. Then answer once.',
-  'Pick the hardest task on your list and start it for just ten minutes.',
-  'Write down what is bothering you, then circle the part you can actually change.',
-  'When irritation shows up today, ask what you control here. Act only on that.'
-];
+const VOCAB = Stock.VOCAB;
+const NUMW = ['', 'one', 'two', 'three', 'four', 'five'];
+const TRANSITIONS = ['fade', 'smoothleft', 'smoothright', 'fadegrays'];
 
 function resolveFormat() {
   let f = String(process.env.FORMAT || 'auto').toLowerCase();
@@ -63,54 +33,101 @@ function resolveFormat() {
   return ['card', 'narrated', 'both'].includes(f) ? f : 'card';
 }
 
-async function planCopy(q, kind) {
-  const fallback = {
-    hook: U.pick(HOOKS),
-    take: U.pick(TAKES),
-    emphasis: [],
-    imagePrompts: U.shuffle(IMAGE_BANK).slice(0, 3),
-    theme: ''
-  };
-  const recent = M.loadTitles().titles.slice(-8).map((x) => x.t).join(' | ');
-  const system = 'You write voice-over copy for Deadset, a calm, direct Stoic and mindset Shorts channel. No clichés ("in today\'s fast-paced world"), no hype, no fake facts. Never change or invent quotes.';
-  const user = `Verified quote: "${q.quote}" — ${q.authorName}${q.source ? ' (' + q.source + ')' : ''}
-Return JSON only:
-{
- "hook": "<= 11 words, a pattern-interrupt about a real everyday situation (work, money, family pressure, procrastination, anxiety, comparison) where THIS quote's idea applies; it must be about the same idea as the quote; never politics, government, religion or news; no quote marks",
- "take": "<= 36 words, two short sentences: first reframes the quote in the viewer's real situation, second is one concrete action to do today; second person, plain words",
- "emphasis": ["1-3 words that appear in the quote and deserve highlighting"],
- "imagePrompts": ["3 vivid, different scene descriptions (<= 26 words each) that match the hook, the quote and the take; photographic, cinematic, well lit and bright enough to read on a phone; no text, no logos, no real people, no faces in close-up"],
- "theme": "1-2 words"
+const words = (s) => String(s || '').split(/\s+/).filter(Boolean).length;
+const noQuotes = (s) => String(s || '').replace(/["“”]/g, '').replace(/\s+/g, ' ').trim();
+const art = (v) => (VOCAB.includes(String(v || '').toLowerCase().trim()) ? String(v).toLowerCase().trim() : U.pick(VOCAB));
+
+/* ------------------------------ copy planning ------------------------------ */
+
+/** Card: only the background art has to be chosen (the quote is the content). */
+async function planCard(q) {
+  if (U.offline()) return { art: U.pick(VOCAB) };
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const j = await AI.llmJson('You choose background artwork for quote videos.', `Quote: "${q.quote}" — ${q.authorName}\nPick the ONE item from this list whose classical painting or sculpture best matches the mood of the quote: ${VOCAB.join(', ')}\nJSON only: {"art": "item"}`, { maxTokens: 60 });
+    if (j && VOCAB.includes(String(j.art || '').toLowerCase().trim())) return { art: String(j.art).toLowerCase().trim() };
+  }
+  throw new Error('Could not choose art for the quote (AI unavailable).');
 }
-Avoid hooks similar to: ${recent || '(none)'}`;
-  const j = await AI.llmJson(system, user, { maxTokens: 700 });
-  if (!j) return fallback;
-  const cut = (s, n) => String(s || '').replace(/["“”]/g, '').split(/\s+/).slice(0, n).join(' ').trim();
-  const prompts = (Array.isArray(j.imagePrompts) ? j.imagePrompts : []).map((s) => String(s).slice(0, 220)).filter((s) => s.length > 15);
-  while (prompts.length < 3) prompts.push(U.pick(IMAGE_BANK));
+
+function validatePlan(j, n) {
+  if (!j || typeof j !== 'object') return 'Unusable JSON.';
+  const hook = noQuotes(j.hook);
+  if (!new RegExp(`^(${n}|${NUMW[n]})\\b`, 'i').test(hook)) return `The hook must start with the number ${n}.`;
+  if (words(hook) < 6 || words(hook) > 18) return 'The hook must be 6-18 words.';
+  if (!Array.isArray(j.steps) || j.steps.length !== n) return `Need exactly ${n} steps.`;
+  for (const s of j.steps) {
+    const line = noQuotes(s && s.line);
+    if (words(line) < 4 || words(line) > 16) return 'Each step must be 4-16 words.';
+  }
+  if (words(noQuotes(j.cta)) < 4 || words(noQuotes(j.cta)) > 14) return 'The closing question must be 4-14 words.';
+  if (!noQuotes(j.situation)) return 'Missing situation.';
+  return '';
+}
+
+/** Narrated list Short: hook -> quote -> N numbered steps -> question. Every part is written for THIS quote. */
+async function planNarrated(q) {
+  const n = U.pick([3, 3, 3, 5]);
+  const order = U.pick(['up', 'down']);
+  if (U.offline()) {
+    const steps = Array.from({ length: n }, (_, i) => ({ line: `Take one calm breath, then do the next small thing number ${i + 1}.`, art: U.pick(VOCAB) }));
+    return finishPlan({ situation: 'a hard day', hook: `${n} calm ways to handle a hard day.`, steps, cta: 'Which one will you try first today?', hookArt: U.pick(VOCAB), quoteArt: U.pick(VOCAB) }, n, order);
+  }
+  const system = 'You write voice-over for Deadset, a calm, direct Stoic mindset Shorts channel. Plain spoken English a real person would say. No clichés, no hype, no fake facts. Never change or invent quotes.';
+  const recent = M.loadTitles().titles.slice(-8).map((x) => x.t).join(' | ');
+  let hint = '';
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const user = `Verified quote: "${q.quote}" — ${q.authorName}
+Make a ${n}-point list Short that applies THIS quote's idea to ONE real everyday situation (work, money, family, comparison, anxiety, procrastination, a setback).
+JSON only:
+{
+ "situation": "<= 8 words, the real situation",
+ "hook": "6-16 words, spoken, MUST start with the number ${n}, promises ${n} ways/rules/steps for that situation, grammatical, makes sense on its own",
+ "steps": [ exactly ${n} objects: {"line": "<= 14 words, imperative, one concrete thing to do today that follows the quote's idea", "art": "ONE item from the ART list that matches the line"} ],
+ "cta": "<= 12 words, one specific question that invites a comment",
+ "hookArt": "ART item", "quoteArt": "ART item"
+}
+ART list: ${VOCAB.join(', ')}
+Rules: the hook and every step must clearly follow from the quote; do not mention the author or repeat the quote in the steps; no quote marks; never politics, government, religion or news; do not use the words profound, insight, journey, unlock. Avoid hooks similar to: ${recent || '(none)'}
+${hint}`;
+    const j = await AI.llmJson(system, user, { maxTokens: 900 });
+    const problem = validatePlan(j, n);
+    if (problem) { hint = `Previous attempt rejected: ${problem} Fix it.`; continue; }
+    const judge = await AI.llmJson('You are a strict editor.', `Quote: "${q.quote}" — ${q.authorName}\nHook: ${j.hook}\nSteps: ${j.steps.map((s, i) => `${i + 1}) ${s.line}`).join(' ')}\nQuestion: ${j.cta}\nDo the hook and each step logically follow from the quote and read as natural, sensible English advice for the situation "${j.situation}"? JSON only: {"ok": true or false, "problem": "what is wrong"}`, { maxTokens: 150 });
+    if (!judge || judge.ok !== true) { hint = `Previous attempt rejected by the editor${judge && judge.problem ? ': ' + judge.problem : ''}. Write it again so every step follows from the quote.`; continue; }
+    return finishPlan(j, n, order);
+  }
+  throw new Error('Could not write a coherent list for this quote after 3 attempts.');
+}
+
+function finishPlan(j, n, order) {
+  const nums = order === 'down' ? Array.from({ length: n }, (_, i) => n - i) : Array.from({ length: n }, (_, i) => i + 1);
   return {
-    hook: cut(j.hook, 12) || fallback.hook,
-    take: cut(j.take, 40) || fallback.take,
-    emphasis: Array.isArray(j.emphasis) ? j.emphasis.map(String).slice(0, 3) : [],
-    imagePrompts: prompts.slice(0, 3),
-    theme: String(j.theme || '').slice(0, 30)
+    n, order,
+    situation: noQuotes(j.situation),
+    hook: noQuotes(j.hook),
+    cta: noQuotes(j.cta),
+    hookArt: art(j.hookArt),
+    quoteArt: art(j.quoteArt),
+    steps: j.steps.map((s, i) => ({ n: nums[i], line: noQuotes(s.line).replace(/[.!]+$/, '') + '.', art: art(s.art) }))
   };
 }
 
-async function image(prompt, tag, seed) {
+/* ------------------------------ images ------------------------------ */
+
+async function image(word, tag, seed) {
   const out = path.join(U.WORK_DIR, `${tag}.jpg`);
   try {
-    const a = await Stock.fetchArt({ out, orientation: 'portrait' });
+    const a = await Stock.fetchArt({ out, orientation: 'portrait', query: word });
     return { path: a.path, source: a.source };
   } catch (e) {
-    U.log(`public-domain art unavailable (${String(e.message).slice(0, 80)}); using AI image`);
+    U.log(`public-domain art unavailable for "${word}" (${String(e.message).slice(0, 80)}); trying an AI image`);
   }
   try {
-    const r = await AI.generateImage(prompt, out, 'portrait', 'stoic statue dramatic dark');
+    const r = await AI.generateImage(`classical oil painting, ${word}, dark moody atmosphere, dramatic light`, out, 'portrait', 'stoic statue dramatic dark');
     return { path: r.path, source: r.source };
   } catch (e) {
-    U.log(`image fell back to gradient (${String(e.message).slice(0, 100)})`);
-    return AI.gradientImage(out.replace('.jpg', '_g.jpg'), 'portrait', seed);
+    if (!U.offline()) throw new Error(`No image available for "${word}": ${String(e.message).slice(0, 100)}`);
+    return AI.gradientImage(out.replace('.jpg', '_g.jpg'), 'portrait', seed); // offline self-test only
   }
 }
 
@@ -122,8 +139,8 @@ async function makeCard(q) {
   const id = Date.now();
   const dur = U.pick([5, 5, 6, 7]);
   const centerFrac = U.pick(CENTERS);
-  const plan = await planCopy(q, 'card');
-  const img = await image(plan.imagePrompts[0], `card_${id}`, id);
+  const plan = await planCard(q);
+  const img = await image(plan.art, `card_${id}`, id);
   const ev = R.classicEvents({ quote: q.quote, authorName: q.authorName, start: 0.1, end: dur, centerY: Math.round(1920 * centerFrac) });
   const ass = path.join(U.WORK_DIR, `card_${id}.ass`);
   fs.writeFileSync(ass, R.assDoc(1080, 1920, ev));
@@ -134,49 +151,71 @@ async function makeCard(q) {
   return { file: out, kind: 'card', plan, image: img.source, sound: bed.name, layout: `classic@${centerFrac}`, meta: { kind: 'card', quote: q.quote, authorName: q.authorName, source: q.source, stoic: q.stoic } };
 }
 
-/* ------------------------------ narrated short ------------------------------ */
+/* ------------------------------ narrated list short ------------------------------ */
+
+function joinVoice(files, gap, out) {
+  if (files.length === 1) return files[0];
+  const fmt = (i) => `[${i}:a]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo${i < files.length - 1 ? `,apad=pad_dur=${gap}` : ''}[j${i}]`;
+  U.ffmpeg([].concat(...files.map((f) => ['-i', f])).concat(['-filter_complex', files.map((_, i) => fmt(i)).join(';') + ';' + files.map((_, i) => `[j${i}]`).join('') + `concat=n=${files.length}:v=0:a=1[v]`, '-map', '[v]', '-c:a', 'pcm_s16le', out]));
+  return out;
+}
 
 async function makeNarrated(q) {
   const id = Date.now();
-  const plan = await planCopy(q, 'narrated');
-  const texts = [plan.hook, `${q.quote} ${q.authorName}.`, plan.take];
-  const rates = ['-3%', '-10%', '-6%'];
-  const segs = [];
-  for (let i = 0; i < 3; i++) {
-    const f = path.join(U.WORK_DIR, `nar_${id}_${i}.mp3`);
-    await A.speak(texts[i], f, { rate: rates[i] });
-    segs.push({ file: f, d: U.duration(f) });
-  }
-  const P0 = 0.25 + segs[0].d + 0.35;
-  const P1 = segs[1].d + 0.45;
-  const P2 = segs[2].d + 0.6;
-  const total = P0 + P1 + P2;
+  const plan = await planNarrated(q);
+  const say = async (text, rate, tag) => {
+    const f = path.join(U.WORK_DIR, `nar_${id}_${tag}.mp3`);
+    await A.speak(text, f, { rate });
+    return { file: f, d: U.duration(f) };
+  };
+  const vHook = await say(plan.hook, '-3%', 'hook');
+  const vQuote = await say(`${q.quote} ${q.authorName}.`, '-10%', 'quote');
+  const vSteps = [];
+  for (let i = 0; i < plan.steps.length; i++) vSteps.push(await say(`Number ${NUMW[plan.steps[i].n]}. ${plan.steps[i].line}`, '-4%', `step${i}`));
+  const vCta = await say(plan.cta, '-4%', 'cta');
 
-  // voice track with exact scene lengths
+  // scene lengths: hook, quote, steps (last step also carries the closing question)
+  const lastGap = 0.45;
+  const P = [0.25 + vHook.d + 0.35, vQuote.d + 0.5];
+  vSteps.forEach((v, i) => P.push(i === vSteps.length - 1 ? v.d + lastGap + vCta.d + 0.6 : v.d + 0.5));
+  const total = P.reduce((a, b) => a + b, 0);
+
+  const lastWav = joinVoice([vSteps[vSteps.length - 1].file, vCta.file], lastGap, path.join(U.WORK_DIR, `nar_${id}_last.wav`));
+  const sceneFiles = [vHook.file, vQuote.file].concat(vSteps.slice(0, -1).map((v) => v.file), [lastWav]);
   const norm = (i) => `[${i}:a]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo`;
   const voice = path.join(U.WORK_DIR, `nar_${id}_voice.wav`);
-  U.ffmpeg(['-i', segs[0].file, '-i', segs[1].file, '-i', segs[2].file, '-filter_complex',
-    `${norm(0)},adelay=250:all=1,apad=whole_dur=${P0.toFixed(3)}[a0];${norm(1)},apad=whole_dur=${P1.toFixed(3)}[a1];${norm(2)},apad=whole_dur=${P2.toFixed(3)}[a2];[a0][a1][a2]concat=n=3:v=0:a=1[v]`,
-    '-map', '[v]', '-c:a', 'pcm_s16le', voice]);
+  U.ffmpeg([].concat(...sceneFiles.map((f) => ['-i', f])).concat(['-filter_complex',
+    sceneFiles.map((_, i) => `${norm(i)}${i === 0 ? ',adelay=250:all=1' : ''},apad=whole_dur=${P[i].toFixed(3)}[a${i}]`).join(';') + ';' + sceneFiles.map((_, i) => `[a${i}]`).join('') + `concat=n=${sceneFiles.length}:v=0:a=1[v]`,
+    '-map', '[v]', '-c:a', 'pcm_s16le', voice]));
   const bed = A.makeBed(path.join(U.WORK_DIR, `nar_${id}_bed.wav`), total + 0.3, Math.floor(Math.random() * A.PRESETS.length), { impact: false });
   const mix = path.join(U.WORK_DIR, `nar_${id}_mix.wav`);
   U.ffmpeg(['-i', voice, '-i', bed.path, '-filter_complex',
     '[0:a]acompressor=threshold=-18dB:ratio=3,volume=1.15[v];[1:a]volume=0.32[b];[v][b]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[m]',
     '-map', '[m]', '-c:a', 'pcm_s16le', mix]);
 
+  const arts = [plan.hookArt, plan.quoteArt].concat(plan.steps.map((s) => s.art));
   const imgs = [];
-  for (let i = 0; i < 3; i++) imgs.push((await image(plan.imagePrompts[i], `nar_${id}_img${i}`, id + i)).path);
+  for (let i = 0; i < arts.length; i++) imgs.push((await image(arts[i], `nar_${id}_img${i}`, id + i)).path);
 
-  const ev = []
-    .concat(R.captionEvents(plan.hook, 0.25, P0 - 0.1, { upper: true, plain: true, maxWords: 3, maxChars: 16, an: 5, y: 960, fs: 84 }))
-    .concat(R.classicEvents({ quote: q.quote, authorName: q.authorName, start: P0, end: P0 + P1 + 0.1 }))
-    .concat(R.captionEvents(plan.take, P0 + P1 + 0.1, P0 + P1 + segs[2].d + 0.1, { plain: true, maxWords: 4, maxChars: 26, y: 1330, fs: 66 }));
+  // on-screen text: hook, quote (classic), big step number + step line, closing question
+  const ev = [].concat(R.captionEvents(plan.hook, 0.25, P[0] - 0.1, { upper: true, plain: true, maxWords: 4, maxChars: 18, an: 5, y: 960, fs: 84 }));
+  ev.push(...R.classicEvents({ quote: q.quote, authorName: q.authorName, start: P[0], end: P[0] + P[1] + 0.1 }));
+  let t = P[0] + P[1];
+  plan.steps.forEach((s, i) => {
+    ev.push({ t0: t, t1: t + P[2 + i] + 0.1, style: 'C', text: `{\\an8\\pos(540,300)\\fs300\\bord10\\shad4}${s.n}` });
+    ev.push(...R.captionEvents(s.line, t + 1.0, t + vSteps[i].d + 0.1, { plain: true, maxWords: 4, maxChars: 24, y: 1300, fs: 68 }));
+    if (i === plan.steps.length - 1) ev.push(...R.captionEvents(plan.cta, t + vSteps[i].d + lastGap, t + vSteps[i].d + lastGap + vCta.d + 0.1, { plain: true, maxWords: 4, maxChars: 24, y: 1300, fs: 68 }));
+    t += P[2 + i];
+  });
   const ass = path.join(U.WORK_DIR, `nar_${id}.ass`);
   fs.writeFileSync(ass, R.assDoc(1080, 1920, ev));
   const out = path.join(U.OUT_DIR, `stoic_narrated_${id}.mp4`);
   const g = Math.floor(Math.random() * R.GRADES.length);
-  R.renderNarrated({ imgs, segs: [P0, P1, P2], ass, audio: mix, out, motions: U.shuffle(R.MOTIONS).slice(0, 3), grades: [g, g, g] });
-  return { file: out, kind: 'narrated', plan, sound: bed.name, meta: { kind: 'narrated', quote: q.quote, authorName: q.authorName, source: q.source, hook: plan.hook, take: plan.take, stoic: q.stoic } };
+  R.renderNarrated({ imgs, segs: P, ass, audio: mix, out, motions: U.shuffle(R.MOTIONS), grades: [g], transitions: imgs.slice(1).map(() => U.pick(TRANSITIONS)) });
+  return {
+    file: out, kind: 'narrated', plan, sound: bed.name, image: `${imgs.length} art images`,
+    meta: { kind: 'narrated', quote: q.quote, authorName: q.authorName, source: q.source, hook: plan.hook, situation: plan.situation, steps: plan.steps.map((s) => ({ n: s.n, line: s.line })), stoic: q.stoic }
+  };
 }
 
 /* ------------------------------ main ------------------------------ */
@@ -184,17 +223,21 @@ async function makeNarrated(q) {
 async function produce(kind) {
   U.ensureDir(U.WORK_DIR);
   U.ensureDir(U.OUT_DIR);
-  const q = await Q.pickQuote(kind === 'narrated' ? { minLen: 70, maxLen: 190 } : { minLen: 35, maxLen: 118 });
-  U.log(`${kind}: "${q.quote}" — ${q.authorName}${q.source ? ' (' + q.source + ')' : ''}`);
   let built;
-  if (kind === 'narrated') {
+  let q;
+  const tries = kind === 'narrated' ? 3 : 1;
+  let lastErr;
+  for (let i = 0; i < tries && !built; i++) {
+    q = await Q.pickQuote(kind === 'narrated' ? { minLen: 60, maxLen: 150 } : { minLen: 35, maxLen: 118 });
+    U.log(`${kind}: "${q.quote}" — ${q.authorName}${q.source ? ' (' + q.source + ')' : ''}`);
     try {
-      built = await makeNarrated(q);
+      built = kind === 'narrated' ? await makeNarrated(q) : await makeCard(q);
     } catch (e) {
-      U.log(`narrated failed (${String(e.message).slice(0, 160)}); posting a card instead so the slot is not empty`);
-      built = await makeCard(q);
+      lastErr = e;
+      U.log(`${kind} attempt ${i + 1} failed: ${String(e.message).slice(0, 160)}`);
     }
-  } else built = await makeCard(q);
+  }
+  if (!built) throw lastErr || new Error(`${kind} could not be produced`);
   const meta = await M.generateMeta(built.meta);
   built.title = meta.title;
   built.description = meta.description;
@@ -212,7 +255,7 @@ async function main() {
   for (const kind of kinds) {
     try {
       const { q, built } = await produce(kind);
-      const rec = { kind: built.kind, file: built.file, title: built.title, description: built.description, tags: built.tags, quote: q.quote, author: q.authorName, source: q.source, image: built.image, sound: built.sound, layout: built.layout, dry };
+      const rec = { kind: built.kind, file: built.file, title: built.title, description: built.description, tags: built.tags, quote: q.quote, author: q.authorName, source: q.source, image: built.image, sound: built.sound, layout: built.layout, plan: built.plan, dry };
       if (dry || !P.haveCreds()) {
         U.log(dry ? 'DRY RUN: not uploading' : 'No YouTube credentials in env: not uploading');
         rec.uploaded = false;
@@ -234,7 +277,7 @@ async function main() {
   U.ensureDir(U.OUT_DIR);
   U.writeJson(path.join(U.OUT_DIR, 'stoic_v2_last.json'), summary);
   if (process.env.GITHUB_STEP_SUMMARY) {
-    const md = summary.map((s) => (s.error ? `- ❌ ${s.kind}: ${s.error}` : `- ✅ **${s.kind}** — ${s.title}\n  - “${s.quote}” — ${s.author}${s.source ? ' (' + s.source + ')' : ''}\n  - image: ${s.image || 'n/a'} · sound: ${s.sound} · ${s.uploaded ? 'uploaded https://youtu.be/' + s.videoId : 'not uploaded'}`)).join('\n');
+    const md = summary.map((s) => (s.error ? `- ❌ ${s.kind}: ${s.error}` : `- ✅ **${s.kind}** — ${s.title}\n  - “${s.quote}” — ${s.author}\n  - image: ${s.image || 'n/a'} · sound: ${s.sound} · ${s.uploaded ? 'uploaded https://youtu.be/' + s.videoId : 'not uploaded'}`)).join('\n');
     fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Stoic v2 Shorts\n${md}\n`);
   }
   if (failed) process.exit(1);
