@@ -22,16 +22,7 @@ const AUTHORS = [
   { page: 'Musonius_Rufus', name: 'Musonius Rufus', cred: 'Stoic Teacher · Rome', w: 2, stoic: true },
   { page: 'Zeno_of_Citium', name: 'Zeno of Citium', cred: 'Founder of Stoicism', w: 1, stoic: true },
   { page: 'Cleanthes', name: 'Cleanthes', cred: 'Stoic Philosopher', w: 1, stoic: true },
-  { page: 'Cato_the_Younger', name: 'Cato the Younger', cred: 'Roman Statesman · Stoic', w: 1, stoic: true },
-  { page: 'Epicurus', name: 'Epicurus', cred: 'Greek Philosopher', w: 1 },
-  { page: 'Heraclitus', name: 'Heraclitus', cred: 'Greek Philosopher', w: 1 },
-  { page: 'Socrates', name: 'Socrates', cred: 'Greek Philosopher', w: 1 },
-  { page: 'Aristotle', name: 'Aristotle', cred: 'Greek Philosopher', w: 1 },
-  { page: 'Plutarch', name: 'Plutarch', cred: 'Greek Historian & Essayist', w: 1 },
-  { page: 'Cicero', name: 'Cicero', cred: 'Roman Statesman & Orator', w: 1 },
-  { page: 'Michel_de_Montaigne', name: 'Montaigne', cred: 'French Essayist', w: 1 },
-  { page: 'Ralph_Waldo_Emerson', name: 'Ralph Waldo Emerson', cred: 'American Essayist', w: 1 },
-  { page: 'Henry_David_Thoreau', name: 'Henry David Thoreau', cred: 'American Philosopher', w: 1 }
+  { page: 'Cato_the_Younger', name: 'Cato the Younger', cred: 'Roman Statesman · Stoic', w: 1, stoic: true }
 ];
 const CORE_PAGES = ['Marcus_Aurelius', 'Seneca_the_Younger', 'Epictetus', 'Musonius_Rufus'];
 
