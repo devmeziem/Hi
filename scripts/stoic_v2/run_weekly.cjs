@@ -19,6 +19,7 @@ const R = require('./render.cjs');
 const A = require('./audio.cjs');
 const M = require('./meta.cjs');
 const P = require('./publish.cjs');
+const Stock = require('./stock.cjs');
 
 const TOPICS_PATH = path.join(U.DATA_DIR, 'stoic_weekly_topics.json');
 const CORE = Q.CORE_PAGES;
@@ -126,6 +127,11 @@ Return only the narration text.`, { maxTokens: 700 })) || '';
 
 async function sceneImage(prompt, tag, seed) {
   const out = path.join(U.WORK_DIR, `${tag}.jpg`);
+  try {
+    return (await Stock.fetchArt({ out, orientation: 'landscape' })).path;
+  } catch (e) {
+    U.log(`art for ${tag} unavailable (${String(e.message).slice(0, 70)}); using AI image`);
+  }
   try {
     return (await AI.generateImage(prompt, out, 'landscape', 'stoic statue dramatic dark')).path;
   } catch (e) {
