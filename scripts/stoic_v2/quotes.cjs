@@ -72,6 +72,9 @@ function goodQuote(q) {
   if ((q.match(/\s+/g) || []).length < 5) return false;
   if (!/[.!?…]$|[.!?…]["”’']$/.test(q)) return false;
   if (/^(see|cf\.|compare|also)\b/i.test(q)) return false;
+  // must stand alone: no dangling pronoun/connector start, no named people or capitalised allegories mid-sentence
+  if (/^(he|she|they|his|her|him|them|it|its|this|that|these|those|and|but|so|for|yet|or|nor|such|thus|therefore|hence|however|also|then|there|one)\b/i.test(q)) return false;
+  if (/[a-z,;:]\s+[A-Z][a-z]+/.test(q.replace(/\bI\b/g, 'i'))) return false;
   return true;
 }
 
