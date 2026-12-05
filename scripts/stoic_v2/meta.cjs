@@ -1,11 +1,8 @@
 'use strict';
 /**
- * AI-written, never-fixed title / description / hashtags for every video, informed by research:
- *  - YouTube autocomplete (what people actually search for in the Stoic niche)
- *  - our own channel's real view counts / hashtags (which of our videos worked)
- *  - niche patterns (situation-first hooks, concept names, contrast hooks, modern-life angles)
- * Falls back to randomized templates when no LLM is reachable. Past titles are remembered
- * (data/stoic_titles.json) so the same pattern is not reused back to back.
+ * AI-written title / description / hashtags / search phrases for every video. No templates, no fallbacks:
+ * if the AI cannot produce valid metadata after 3 tries, this throws and the run stops (nothing generic is posted).
+ * Research inputs: YouTube autocomplete (what people type), our own channel's view counts and hashtags.
  */
 const path = require('path');
 const U = require('./util.cjs');
@@ -15,6 +12,7 @@ const Perf = require('./perf.cjs');
 const TITLES_PATH = path.join(U.DATA_DIR, 'stoic_titles.json');
 const BRAND = ['#Deadset', '#mindwakers'];
 const FOOTER = 'Follow Deadset (@mindwakers) for a daily dose of Stoic lessons you can use today.';
+const EMOJI = /[\u{1F000}-\u{1FFFF}☀-➿⏩-⏿️‍]/gu;
 
 function loadTitles() {
   const d = U.readJson(TITLES_PATH, { titles: [] });
@@ -29,13 +27,10 @@ function recordTitle(title, kind) {
 
 const clean = (s) => String(s || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
 
-// Niche hashtag pool (Stoic only). Trend-researched extras come from our own best-performing videos.
+// Stoic-only pool for padding the hashtag line. Our own best-performing tags are added first when known.
 const NICHE_TAGS = ['#stoicism', '#stoic', '#marcusaurelius', '#mindset', '#discipline', '#selfimprovement', '#philosophy', '#innerpeace', '#mentalstrength', '#resilience', '#motivation', '#stoicquotes', '#dailystoic', '#selfcontrol'];
 
-/**
- * Final ordered hashtag list. YouTube shows the first three above the title, so: niche, brand, #Shorts.
- * Always includes our name (#Deadset, #mindwakers). Max 9 (YouTube ignores all hashtags past 15).
- */
+/** Ordered hashtags: the first three show above the title: #Stoicism, #Deadset, #Shorts. Always includes our name. */
 function buildHashtags(o, llmTags, stats) {
   const seen = new Set();
   const out = [];
@@ -49,7 +44,6 @@ function buildHashtags(o, llmTags, stats) {
   add(BRAND[0]);
   if (o.kind !== 'long') add('#Shorts');
   add(BRAND[1]);
-  // our own tags that correlated with higher views
   if (stats && stats.tagScore) {
     Object.keys(stats.tagScore).sort((a, b) => stats.tagScore[b] - stats.tagScore[a]).slice(0, 2).forEach((t) => /stoic|mindset|disciplin|philosoph|marcus|seneca|epictetus/i.test(t) && add(t));
   }
@@ -58,78 +52,81 @@ function buildHashtags(o, llmTags, stats) {
   return out.slice(0, o.kind === 'long' ? 8 : 9);
 }
 
-function fallback(o, hs) {
-  const titles = {
-    card: ['Stoic advice for when your mind is loud', 'Stoicism in one line: read this before you react', 'A Stoic reminder for a heavy day', 'The Stoic rule most people skip', 'Say this when your mind spirals (Stoic)', 'Stoic advice for when you feel stuck'],
-    narrated: ['Stoicism says stop doing this to yourself', 'The Stoic answer to a hard day', 'A Stoic lesson nobody teaches you', 'Why you feel tired (the Stoic reason)', 'Do this when life feels heavy (Stoic)'],
-    long: [`${o.topic || 'The Stoic Reset'}: a practical Stoicism guide`, `${o.topic || 'The Stoic Reset'}: how to use it today`]
-  };
-  const title = U.pick(titles[o.kind] || titles.card);
-  return finish(o, title, o.kind === 'long' ? `${o.topic || 'A Stoic reset'}: what the Stoics taught, the exact practice, and a 7-day challenge.` : 'Read it slowly, then pick one small thing to do with it today. What will you do with this? Tell me below.', hs, []);
-}
-
-function finish(o, title, body, hs, tags) {
-  let description = String(body).replace(/[<>]/g, '').replace(/#\S+/g, '').replace(/[ \t]+\n/g, '\n').trim();
+function compose(o, title, body, searches, hs, tags) {
+  let description = String(body).replace(/[<>]/g, '').replace(EMOJI, '').replace(/#\S+/g, '').replace(/[ \t]+\n/g, '\n').trim();
   if (o.kind !== 'long' && o.quote) description = `“${o.quote}” — ${o.authorName}\n\n${description}`;
+  if (o.steps && o.steps.length) {
+    description += `\n\n${o.hook ? o.hook.replace(/[.!?]*$/, ':') : 'Steps:'}\n` + o.steps.map((s) => `${s.n}. ${s.line}`).join('\n');
+  }
   if (o.kind === 'long' && o.chapters) description += `\n\n${o.chapters}`;
+  description += `\n\nRelated searches:\n${searches.slice(0, 5).join('\n')}`;
   description += `\n\n${FOOTER}\n\n${hs.join(' ')}`;
-  const base = hs.map((h) => h.slice(1).toLowerCase());
   const all = [];
-  tags.concat(['stoicism', 'stoic quotes', 'deadset', 'mindwakers', 'stoic mindset'], base).forEach((t) => {
-    const x = clean(t).toLowerCase().replace(/^#/, '').slice(0, 28);
+  tags.concat(searches, ['stoicism', 'stoic quotes', 'deadset', 'mindwakers']).forEach((t) => {
+    const x = clean(t).toLowerCase().replace(/^#/, '').slice(0, 40);
     if (x && !all.includes(x)) all.push(x);
   });
   let n = 0;
-  const kept = all.filter((t) => (n += t.length + 1) < 440).slice(0, 15);
-  return { title, description: description.slice(0, 4800), tags: kept, hashtags: hs };
+  const kept = all.filter((t) => (n += t.length + 1) < 450).slice(0, 15);
+  return { title, description: description.slice(0, 4800), tags: kept, hashtags: hs, searches };
 }
 
 /**
- * o: { kind:'card'|'narrated'|'long', quote, authorName, source, hook, take, topic, summary, chapters }
- * Returns { title, description, tags[], hashtags[] }.
+ * o: { kind:'card'|'narrated'|'long', quote, authorName, source, hook, steps:[{n,line}], situation, topic, summary, chapters }
+ * Returns { title, description, tags[], hashtags[], searches[] }. Throws if the AI cannot deliver.
  */
 async function generateMeta(o) {
   const recent = loadTitles().titles.slice(-12).map((x) => x.t);
   let research = { suggestions: [], stats: null };
   try {
-    research = await Perf.research(o.topic ? [o.topic] : o.authorName ? [String(o.authorName).toLowerCase()] : []);
+    research = await Perf.research(o.topic ? [o.topic] : o.situation ? [o.situation] : o.authorName ? [String(o.authorName).toLowerCase()] : []);
   } catch (_) {}
   const stats = research.stats;
-  const hsDefault = buildHashtags(o, [], stats);
   const spec = {
-    card: 'a 5-7 second Stoic quote Short. Title 45-65 chars.',
-    narrated: 'a 25-second voice-over Stoic Short. Title 45-65 chars.',
-    long: 'a 6-8 minute Stoic long-form video. Title 55-68 chars with a clear promise.'
+    card: 'a 5-7 second Stoic quote Short. Title 40-62 characters.',
+    narrated: `a 30-second Stoic list Short ("${o.steps ? o.steps.length : 3} ways..."). Title 40-62 characters and it MUST start with the digit ${o.steps ? o.steps.length : 3}.`,
+    long: 'a 6-8 minute Stoic long-form video. Title 55-68 characters with a clear promise.'
   }[o.kind];
-  const wantWords = o.kind === 'long' ? '90-140 words (before chapters)' : '70-110 words';
-  const system = 'You write YouTube metadata for Deadset, a calm, direct Stoic mindset channel. No clickbait lies, no ALL CAPS titles, no emoji spam (max one in the description, none in the title), no hashtags in the title, no angle brackets. Never invent quotes or attributions; only use the quote given. Never mention politics, governments, religion or news.';
+  const wantWords = o.kind === 'long' ? '90-140 words' : '60-100 words';
+  const system = 'You write YouTube metadata for Deadset, a calm, direct Stoic mindset channel. Natural, grammatical English a real person would write. No clickbait lies, no ALL CAPS titles, no emojis, no hashtags in the title, no angle brackets. Never invent quotes or attributions. Never mention politics, governments, religion or news.';
   const perfLines = stats
     ? `Our own recent videos by views (learn from the best, do not copy):\n${stats.top.map((v) => `- ${v.views} views: ${v.title}`).join('\n')}\nWeakest: ${stats.bottom.map((v) => `${v.views} views: ${v.title}`).join(' | ')}\n`
     : '';
-  const user = `Write metadata for ${spec}
+  let hint = '';
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const user = `Write metadata for ${spec}
 Facts:
-- Quote: ${o.quote ? `"${o.quote}" — ${o.authorName}${o.source ? ' (' + o.source + ')' : ''}` : '(none)'}
-${o.hook ? `- Hook line: ${o.hook}\n` : ''}${o.take ? `- Practical take: ${o.take}\n` : ''}${o.topic ? `- Topic: ${o.topic}\n` : ''}${o.summary ? `- Summary: ${o.summary}\n` : ''}
+- Quote: ${o.quote ? `"${o.quote}" — ${o.authorName}` : '(none)'}
+${o.situation ? `- Situation the video is about: ${o.situation}\n` : ''}${o.hook ? `- Spoken hook: ${o.hook}\n` : ''}${o.steps ? `- Steps shown: ${o.steps.map((s) => s.line).join(' | ')}\n` : ''}${o.topic ? `- Topic: ${o.topic}\n` : ''}${o.summary ? `- Summary: ${o.summary}\n` : ''}
 Research (use it):
 - What people type into YouTube search in this niche right now: ${research.suggestions.length ? research.suggestions.join('; ') : '(unavailable)'}
-${perfLines}- Niche patterns that work: situation-first titles ("When you keep overthinking everything"), concept names (memento mori, amor fati, dichotomy of control, premeditatio malorum), contrast hooks ("what a former slave teaches about..."), modern-life angles (social media, FOMO, burnout, comparison), "Stoic"/"Stoicism" within the first 5 words.
-Title rules: one primary keyword in the first 5 words (pick the best match from the search phrases above that fits THIS quote), never the pattern "<Author> on <Topic>", never start with the author's name, no all caps, must truthfully fit the quote. Do not reuse the shape of these recent titles: ${recent.join(' | ') || '(none yet)'}
-Description rules (${wantWords}): sentence 1 states the idea in plain words using the primary keyword, 2-3 sentences explaining it in everyday life, one concrete thing to do today, last line asks a specific question that invites a comment. Plain text only, no hashtags, no "In this video". Banned words: profound, insight, worth considering, timeless, wisdom.
-Return JSON: {"title": "...", "description": "...", "tags": ["10-14 lowercase search tags taken from the search phrases and topic, each <= 28 chars"], "hashtags": ["3-5 niche hashtags with # (no #Shorts, no brand tags)"]}`;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const j = await AI.llmJson(system, user, { maxTokens: 1100 });
-    if (!j || !j.title || !j.description) continue;
-    const title = clean(j.title).replace(/#\S+/g, '').trim().slice(0, 95);
-    if (title.length < 12) continue;
-    if (title === title.toUpperCase()) continue;
-    if (/^[A-Z][\w.' -]+ (on|about|says|said|explains) /i.test(title)) continue;
-    if (/\b(profound|insight|worth considering)\b/i.test(j.description)) continue;
-    if (recent.some((r) => U.jaccard(r, title) > 0.6)) continue;
-    const tags = (Array.isArray(j.tags) ? j.tags : []).map((t) => clean(t).toLowerCase().replace(/^#/, '').slice(0, 28)).filter(Boolean).slice(0, 14);
+${perfLines}- Patterns that work: situation-first titles ("When you keep overthinking everything"), list titles ("3 Stoic rules for a bad week"), concept names (memento mori, amor fati, dichotomy of control, premeditatio malorum), modern-life angles (social media, FOMO, burnout, comparison), "Stoic"/"Stoicism" within the first 5 words.
+Title rules: reads like a real, complete English phrase (BAD examples: "Stoicism in Chaos Found", "Stoicism for Inner Strength"), one primary keyword in the first 5 words, never the pattern "<Author> on <Topic>", never starts with the author's name, no all caps, must truthfully fit the video. Do not reuse the shape of these recent titles: ${recent.join(' | ') || '(none yet)'}
+Description rules (${wantWords}): do NOT repeat the quote or the list (they are added automatically). Sentence 1 states the idea in plain words using the primary keyword; 2-3 sentences on how it plays out in everyday life; last line asks one specific question that invites a comment. Plain text, no hashtags, no emojis, no "In this video". Banned words: profound, insight, worth considering, timeless, wisdom.
+Search phrases: 8 phrases a viewer would really type on YouTube to find this exact video (3-7 words each, lowercase, use the autocomplete phrases above when they fit, include "stoic" in most).
+${hint}Return JSON: {"title": "...", "description": "...", "searches": ["8 search phrases"], "tags": ["8-10 lowercase tags, each <= 28 chars"], "hashtags": ["3-5 niche hashtags with # (no #Shorts, no brand tags)"]}`;
+    const j = await AI.llmJson(system, user, { maxTokens: 1200 });
+    if (!j || !j.title || !j.description) { hint = 'Previous attempt was unusable JSON. '; continue; }
+    const title = clean(j.title).replace(/#\S+/g, '').replace(EMOJI, '').trim();
+    const searches = (Array.isArray(j.searches) ? j.searches : []).map((s) => clean(s).toLowerCase().replace(/[^a-z0-9' ]/g, '').trim()).filter((s) => s.split(' ').length >= 3 && s.length <= 60).filter((s, i, a) => a.indexOf(s) === i);
+    const problem =
+      title.length < 25 || title.length > 70 ? 'Title must be 25-70 characters.' :
+      title.split(' ').length < 4 ? 'Title needs at least 4 words.' :
+      title === title.toUpperCase() ? 'Title must not be all caps.' :
+      /^[A-Z][\w.' -]+ (on|about|says|said|explains) /i.test(title) ? 'Do not use "<Author> on <Topic>".' :
+      (o.kind === 'narrated' && o.steps && !new RegExp('^' + o.steps.length + '\\b').test(title)) ? `Title must start with the digit ${o.steps.length}.` :
+      /\b(profound|insight|worth considering)\b/i.test(j.description) ? 'Description used a banned word.' :
+      (o.quote && String(j.description).toLowerCase().includes(o.quote.toLowerCase().slice(0, 28))) ? 'Description repeated the quote.' :
+      recent.some((r) => U.jaccard(r, title) > 0.6) ? 'Title is too similar to a recent title.' :
+      searches.length < 5 ? 'Need at least 5 valid search phrases (3-7 words).' : '';
+    if (problem) { hint = `Previous attempt was rejected: ${problem} Fix it.\n`; continue; }
+    const judge = await AI.llmJson('You are a strict YouTube editor.', `Title: "${title}"\nVideo: ${o.quote ? `quote "${o.quote}"` : o.topic}${o.hook ? `; hook "${o.hook}"` : ''}.\nIs the title natural, grammatical English that makes sense and truthfully fits this video? JSON only: {"ok": true or false, "problem": "..."}`, { maxTokens: 120 });
+    if (!judge || judge.ok !== true) { hint = `Previous title "${title}" was rejected by the editor${judge && judge.problem ? ': ' + judge.problem : ''}. Write a clearer one.\n`; continue; }
+    const tags = (Array.isArray(j.tags) ? j.tags : []).map((t) => clean(t).toLowerCase().replace(/^#/, '').slice(0, 28)).filter(Boolean).slice(0, 10);
     const hs = buildHashtags(o, Array.isArray(j.hashtags) ? j.hashtags : [], stats);
-    return finish(o, title, j.description, hs, tags);
+    return compose(o, title, j.description, searches, hs, tags);
   }
-  return fallback(o, hsDefault);
+  throw new Error('Metadata generation failed after 3 attempts (no usable title/description). Nothing was posted.');
 }
 
 module.exports = { generateMeta, recordTitle, loadTitles, buildHashtags };
