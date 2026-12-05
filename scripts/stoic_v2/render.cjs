@@ -290,26 +290,34 @@ function renderCard(o) {
   return o.out;
 }
 
-/** ~25s narrated short: 3 scenes, cross-faded, voice + ducked bed. o.segs = padded scene lengths [P0,P1,P2]. */
+/** Listicle short: N scenes (hook, quote, steps...), cross-faded, voice + bed. o.segs = padded scene lengths. */
 function renderNarrated(o) {
-  const T = 0.3;
+  const T = 0.25;
   const P = o.segs;
-  const total = P[0] + P[1] + P[2];
-  const lens = [P[0] + T, P[1] + T, P[2]];
+  const N = P.length;
+  const total = P.reduce((a, b) => a + b, 0);
   const clips = o.imgs.map((img, i) => {
     const out = path.join(U.WORK_DIR, `nar_clip_${i}.mp4`);
-    U.ffmpeg(['-i', img, '-vf', kenBurns(1080, 1920, Math.round(lens[i] * 30), o.motions[i], o.grades[i]), '-t', String(lens[i]), '-an']
+    const len = P[i] + (i < N - 1 ? T : 0);
+    U.ffmpeg(['-i', img, '-vf', kenBurns(1080, 1920, Math.round(len * 30), o.motions[i % o.motions.length], o.grades[i % o.grades.length]), '-t', String(len), '-an']
       .concat(ENC, ['-crf', '17', out]));
     return out;
   });
   const scrim = scrimPng(path.join(U.WORK_DIR, 'scrim_p.png'), 1920);
-  const fc = [
-    `[0:v][1:v]xfade=transition=fade:duration=${T}:offset=${P[0].toFixed(2)}[x1]`,
-    `[x1][2:v]xfade=transition=fade:duration=${T}:offset=${(P[0] + P[1]).toFixed(2)}[x2]`,
-    '[3:v]scale=1080:1920,format=rgba[sc]',
-    `[x2][sc]overlay=0:0:format=auto,vignette=PI/3.5,fade=t=in:st=0:d=0.25,fade=t=out:st=${(total - 0.5).toFixed(2)}:d=0.5,subtitles=filename='${U.filterPath(o.ass)}',format=yuv420p[v]`
-  ].join(';');
-  U.ffmpeg(['-i', clips[0], '-i', clips[1], '-i', clips[2], '-loop', '1', '-framerate', '30', '-t', String(total), '-i', scrim, '-i', o.audio, '-filter_complex', fc, '-map', '[v]', '-map', '4:a', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=7,aresample=44100']
+  const parts = [];
+  let prev = '[0:v]';
+  let cum = 0;
+  for (let i = 1; i < N; i++) {
+    cum += P[i - 1];
+    const lab = i === N - 1 ? '[xf]' : `[x${i}]`;
+    parts.push(`${prev}[${i}:v]xfade=transition=${(o.transitions && o.transitions[i - 1]) || 'fade'}:duration=${T}:offset=${cum.toFixed(2)}${lab}`);
+    prev = lab;
+  }
+  parts.push(`[${N}:v]scale=1080:1920,format=rgba[sc]`);
+  parts.push(`${prev}[sc]overlay=0:0:format=auto,vignette=PI/3.5,fade=t=in:st=0:d=0.25,fade=t=out:st=${(total - 0.5).toFixed(2)}:d=0.5,subtitles=filename='${U.filterPath(o.ass)}',format=yuv420p[v]`);
+  const inputs = [];
+  clips.forEach((c) => inputs.push('-i', c));
+  U.ffmpeg(inputs.concat(['-loop', '1', '-framerate', '30', '-t', String(total), '-i', scrim, '-i', o.audio, '-filter_complex', parts.join(';'), '-map', '[v]', '-map', `${N + 1}:a`, '-af', 'loudnorm=I=-14:TP=-1.5:LRA=7,aresample=44100'])
     .concat(ENC, ['-crf', '19', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', String(total), o.out]));
   return o.out;
 }
