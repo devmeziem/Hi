@@ -2,10 +2,10 @@
 /**
  * Public-domain classical art for backgrounds (paintings, busts, statues) instead of AI images.
  * Sources (no API key needed):
- *   1. The Metropolitan Museum of Art Open Access API (CC0 / public domain)
- *   2. Wikimedia Commons (only files whose licence is public domain or CC0)
+ *   1. The Metropolitan Museum of Art Open Access API (CC0 / public domain), classical departments only
+ *   2. Wikimedia Commons (only paintings, and only files whose licence is public domain or CC0)
  * Every image id is remembered in data/stoic_images_used.json so the same picture is not reused soon.
- * If nothing usable is found the caller falls back to AI images.
+ * If nothing usable is found the caller falls back to an AI image.
  */
 const fs = require('fs');
 const path = require('path');
@@ -22,7 +22,11 @@ const QUERIES = [
   'warrior', 'gladiator', 'Hercules', 'soldier', 'lone traveler', 'wanderer mountains', 'storm at sea',
   'ruins temple', 'Greek statue', 'thinker', 'monk reading', 'scholar candle', 'night landscape moonlight', 'mourning'
 ];
-const BAD = /\b(map|plan|diagram|coat of arms|logo|flag|stamp|coin|medal|manuscript|page|title page|book|cover|poster|ceramic|vase|jar|bowl|cup|plate|textile|costume|dress|armor|armour|sword|dagger|gun|pistol|clock|watch|furniture|chair|table|bed|ring|jewel|brooch|necklace|pendant|print after|album|folio|sheet|nude|naked|erotic|venus|bath|bathing|cupid|satyr|fan|snuff|miniature|cameo|intaglio|tile|fragment)\b/i;
+// Words the copywriter may pick for a scene; each is searched in the museum/Commons collections.
+const VOCAB = ['storm', 'sea', 'ship', 'mountain', 'road', 'soldier', 'warrior', 'philosopher', 'old man', 'ruins', 'night', 'sunrise', 'tree', 'fire', 'hourglass', 'skull', 'candle', 'book', 'king', 'chains', 'bridge', 'river', 'horse', 'battle', 'clouds', 'forest', 'light', 'lion', 'eagle', 'tower', 'harbor', 'winter', 'rain', 'crowd', 'hands', 'shadow', 'door', 'garden', 'wolf', 'bull'];
+// Only classical museum material from these Met departments (no coins, armour, furniture, textiles...).
+const MET_DEPT = /european paintings|greek and roman|european sculpture|american wing|drawings and prints|robert lehman|modern and contemporary/i;
+const BAD = /\b(map|plan|diagram|coat of arms|logo|flag|stamp|coin|medal|manuscript|page|title page|book|cover|poster|ceramic|vase|jar|bowl|cup|plate|textile|costume|dress|armor|armour|sword|dagger|gun|pistol|clock|watch|furniture|chair|table|bed|ring|jewel|brooch|necklace|pendant|print after|album|folio|sheet|nude|naked|erotic|venus|bath|bathing|cupid|satyr|fan|snuff|miniature|cameo|intaglio|tile|fragment|plaque|monument|memorial|street|building|church|cathedral|museum|photograph|portrait of a lady|lady|girl|child|infant|flower|still life|fruit)\b/i;
 
 function loadUsed() {
   const d = U.readJson(USED_PATH, { ids: [] });
@@ -76,6 +80,7 @@ async function fromMet(query, portrait, used, tmp) {
       continue;
     }
     if (!o || !o.isPublicDomain || !o.primaryImage) continue;
+    if (!MET_DEPT.test(o.department || '')) continue;
     const label = `${o.title || ''} ${o.objectName || ''} ${o.classification || ''}`;
     if (BAD.test(label)) continue;
     if (!/paint|sculpt|drawing|bust|statue|relief|stone|marble|bronze|oil/i.test(`${o.classification} ${o.objectName} ${o.medium}`)) continue;
@@ -94,7 +99,7 @@ async function fromMet(query, portrait, used, tmp) {
 /* ------------------------------ Wikimedia Commons (PD / CC0 only) ------------------------------ */
 
 async function fromCommons(query, portrait, used, tmp) {
-  const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(query + ' painting OR sculpture OR bust')}&gsrnamespace=6&gsrlimit=30&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=${portrait ? 1600 : 2200}&format=json&formatversion=2`;
+  const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(query + ' haswbstatement:P31=Q3305213')}&gsrnamespace=6&gsrlimit=30&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=${portrait ? 1600 : 2200}&format=json&formatversion=2`;
   const j = await getJson(url);
   const pages = U.shuffle((j.query && j.query.pages) || []);
   for (const p of pages) {
@@ -103,7 +108,7 @@ async function fromCommons(query, portrait, used, tmp) {
     const meta = ii.extmetadata || {};
     const lic = String((meta.LicenseShortName && meta.LicenseShortName.value) || '');
     if (!/^(public domain|pd|cc0)/i.test(lic)) continue;
-    if (BAD.test(p.title || '')) continue;
+    if (BAD.test(p.title || '') || /^File:(IMG|DSC|P\d|DSCN|Photo)/i.test(p.title || '')) continue;
     if (used.has('wc:' + p.pageid)) continue;
     if (!shapeOk(ii.width, ii.height, portrait)) continue;
     try {
@@ -127,7 +132,7 @@ async function fetchArt(opts) {
   const portrait = opts.orientation !== 'landscape';
   const used = new Set(loadUsed().ids);
   const tmp = opts.out.replace(/\.jpg$/i, '') + '_raw.bin';
-  const queries = (opts.query ? [opts.query] : []).concat(U.shuffle(QUERIES).slice(0, 6));
+  const queries = (opts.query ? [opts.query, opts.query] : []).concat(U.shuffle(QUERIES).slice(0, 6));
   let lastErr;
   for (const q of queries) {
     for (const src of [fromMet, fromCommons]) {
@@ -150,4 +155,4 @@ async function fetchArt(opts) {
   throw lastErr || new Error('no public-domain art matched');
 }
 
-module.exports = { fetchArt, QUERIES };
+module.exports = { fetchArt, QUERIES, VOCAB };
