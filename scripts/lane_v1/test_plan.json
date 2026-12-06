@@ -1,0 +1,12 @@
+{
+  "format": "verdict_list",
+  "topic": "three side hustles legal or illegal",
+  "hustles": ["digital templates", "package reshipping", "paid trading tips"],
+  "scenes": [
+    { "num": null, "heading": "Which side hustle is illegal?", "narration": "Three side hustles. Two sound fine. One could get you charged. Can you guess which?", "verdict": "none", "pose_a": "idle", "pose_b": "think", "mouth": "smile", "props": [{ "kind": "phone" }], "amount": null },
+    { "num": 1, "heading": "Selling digital templates", "narration": "Selling digital templates online is legal. Earnings vary a lot, but beginners often make roughly a few hundred dollars a month. This one is legal.", "verdict": "legal", "pose_a": "present", "pose_b": "celebrate", "mouth": "smile", "props": [{ "kind": "laptop" }, { "kind": "chart" }], "amount": { "to": 300, "prefix": "~$", "suffix": "/mo" } },
+    { "num": 2, "heading": "Reshipping packages", "narration": "Some jobs pay you to receive parcels and forward them abroad. These are often fraud, and the person at the door can be charged. That is illegal in many places.", "verdict": "illegal", "pose_a": "hold", "pose_b": "worry", "mouth": "smile", "props": [{ "kind": "bubble", "text": "Easy! $50 a day to forward parcels" }, { "kind": "siren" }], "amount": null },
+    { "num": 3, "heading": "Paid trading tips groups", "narration": "Selling paid trading tips in a group chat can be fine in some countries. Elsewhere you may need a licence, so it depends on where you live.", "verdict": "depends", "pose_a": "point", "pose_b": "shrug", "mouth": "flat", "props": [{ "kind": "phone" }], "amount": null },
+    { "num": null, "heading": "Check your local rules", "narration": "Rules and taxes differ by country, so always check your local rules before you start any side hustle.", "verdict": "none", "pose_a": "idle", "pose_b": "point_up", "mouth": "smile", "props": [], "amount": null }
+  ]
+}
