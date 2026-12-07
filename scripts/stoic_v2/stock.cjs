@@ -2,10 +2,10 @@
 /**
  * Public-domain classical art for backgrounds (paintings, busts, statues) instead of AI images.
  * Sources (no API key needed):
- *   1. The Metropolitan Museum of Art Open Access API (CC0 / public domain), classical departments only
- *   2. Wikimedia Commons (only paintings, and only files whose licence is public domain or CC0)
+ *   1. The Metropolitan Museum of Art Open Access API (CC0 / public domain)
+ *   2. Wikimedia Commons (only files whose licence is public domain or CC0)
  * Every image id is remembered in data/stoic_images_used.json so the same picture is not reused soon.
- * If nothing usable is found the caller falls back to an AI image.
+ * If nothing usable is found the caller falls back to AI images.
  */
 const fs = require('fs');
 const path = require('path');
@@ -26,7 +26,7 @@ const QUERIES = [
 const VOCAB = ['storm', 'sea', 'ship', 'mountain', 'road', 'soldier', 'warrior', 'philosopher', 'old man', 'ruins', 'night', 'sunrise', 'tree', 'fire', 'hourglass', 'skull', 'candle', 'book', 'king', 'chains', 'bridge', 'river', 'horse', 'battle', 'clouds', 'forest', 'light', 'lion', 'eagle', 'tower', 'harbor', 'winter', 'rain', 'crowd', 'hands', 'shadow', 'door', 'garden', 'wolf', 'bull'];
 // Only classical museum material from these Met departments (no coins, armour, furniture, textiles...).
 const MET_DEPT = /european paintings|greek and roman|european sculpture|american wing|drawings and prints|robert lehman|modern and contemporary/i;
-const BAD = /\b(map|plan|diagram|coat of arms|logo|flag|stamp|coin|medal|manuscript|page|title page|book|cover|poster|ceramic|vase|jar|bowl|cup|plate|textile|costume|dress|armor|armour|sword|dagger|gun|pistol|clock|watch|furniture|chair|table|bed|ring|jewel|brooch|necklace|pendant|print after|album|folio|sheet|nude|naked|erotic|venus|bath|bathing|cupid|satyr|fan|snuff|miniature|cameo|intaglio|tile|fragment|plaque|monument|memorial|street|building|church|cathedral|museum|photograph|portrait of a lady|lady|girl|child|infant|flower|still life|fruit)\b/i;
+const BAD = /\b(shunga|handscroll|scroll|screen|dance|dancer|dancers|bugaku|ukiyo|woodblock|japanese|chinese|madame|mrs|miss|woman|women|female|maiden|bride|wedding|ballet|opera|bathers|odalisque|harem|map|plan|diagram|coat of arms|logo|flag|stamp|coin|medal|manuscript|page|title page|book|cover|poster|ceramic|vase|jar|bowl|cup|plate|textile|costume|dress|armor|armour|sword|dagger|gun|pistol|clock|watch|furniture|chair|table|bed|ring|jewel|brooch|necklace|pendant|print after|album|folio|sheet|nude|naked|erotic|venus|bath|bathing|cupid|satyr|fan|snuff|miniature|cameo|intaglio|tile|fragment|plaque|monument|memorial|street|building|church|cathedral|museum|photograph|portrait of a lady|lady|girl|child|infant|flower|still life|fruit)\b/i;
 
 function loadUsed() {
   const d = U.readJson(USED_PATH, { ids: [] });
@@ -69,9 +69,19 @@ function normalize(src, out) {
 
 /* ------------------------------ The Met (CC0) ------------------------------ */
 
+let metDown = false; // the Met retired /v1/search (HTTP 410) on 2026-10-01; /v1.1/search is used and a hard failure disables the Met for the rest of the run
+
 async function fromMet(query, portrait, used, tmp) {
-  const s = await getJson(`https://collectionapi.metmuseum.org/public/collection/v1/search?hasImages=true&isPublicDomain=true&q=${encodeURIComponent(query)}`);
-  const ids = U.shuffle((s.objectIDs || []).filter((id) => !used.has('met:' + id))).slice(0, 14);
+  let s;
+  try {
+    s = await getJson(`https://collectionapi.metmuseum.org/public/collection/v1.1/search?hasImages=true&isPublicDomain=true&limit=100&q=${encodeURIComponent(query)}`);
+  } catch (e) {
+    metDown = true;
+    throw e;
+  }
+  const raw = s.objectIDs || s.results || s.objects || s.items || [];
+  const all = raw.map((x) => (typeof x === 'number' ? x : x && (x.objectID || x.id))).filter(Boolean);
+  const ids = U.shuffle(all.filter((id) => !used.has('met:' + id))).slice(0, 14);
   for (const id of ids) {
     let o;
     try {
@@ -108,6 +118,7 @@ async function fromCommons(query, portrait, used, tmp) {
     const meta = ii.extmetadata || {};
     const lic = String((meta.LicenseShortName && meta.LicenseShortName.value) || '');
     if (!/^(public domain|pd|cc0)/i.test(lic)) continue;
+    if (/[^\x00-\xff]/.test(p.title || '')) continue; // non-Latin file names are almost never Western classical art
     if (BAD.test(p.title || '') || /^File:(IMG|DSC|P\d|DSCN|Photo)/i.test(p.title || '')) continue;
     if (used.has('wc:' + p.pageid)) continue;
     if (!shapeOk(ii.width, ii.height, portrait)) continue;
@@ -136,6 +147,7 @@ async function fetchArt(opts) {
   let lastErr;
   for (const q of queries) {
     for (const src of [fromMet, fromCommons]) {
+      if (src === fromMet && metDown) continue;
       try {
         const r = await src(q, portrait, used, tmp);
         if (r) {
