@@ -58,7 +58,7 @@ Description rules (50-90 words): sentence 1 states plainly what the video explai
 Search phrases: 8 phrases a viewer would really type on YouTube to find this video (3-7 words each, lowercase).
 ${hint}Return JSON: {"title": "...", "description": "...", "searches": ["8 phrases"], "tags": ["8-10 lowercase tags, each <= 28 chars"], "hashtags": ["3-5 niche hashtags with # (no #Shorts, no brand tags)"]}`;
     const j = await AI.llmJson(system, user, { maxTokens: 1000 });
-    if (!j || !j.title || !j.description) { hint = 'Previous attempt was unusable JSON. '; continue; }
+    if (!j || !j.title || !j.description) { U.log(`meta attempt ${attempt + 1}: AI returned unusable JSON`); hint = 'Previous attempt was unusable JSON. '; continue; }
     const title = clean(j.title).replace(/#\S+/g, '').replace(EMOJI, '').trim();
     const searches = (Array.isArray(j.searches) ? j.searches : []).map((s) => clean(s).toLowerCase().replace(/[^a-z0-9' ]/g, '').trim()).filter((s) => s.split(' ').length >= 3 && s.length <= 60).filter((s, i, a) => a.indexOf(s) === i);
     const problem =
@@ -69,9 +69,9 @@ ${hint}Return JSON: {"title": "...", "description": "...", "searches": ["8 phras
       /\b(profound|insight|worth considering)\b/i.test(j.description) ? 'Description used a banned word.' :
       recent.some((r) => U.jaccard(r, title) > 0.6) ? 'Title is too similar to a recent title.' :
       searches.length < 5 ? 'Need at least 5 valid search phrases (3-7 words).' : '';
-    if (problem) { hint = `Previous attempt was rejected: ${problem} Fix it.\n`; continue; }
+    if (problem) { hint = `Previous attempt was rejected: ${problem} Fix it.\n`; U.log(`meta attempt ${attempt + 1} rejected: ${problem} (title: "${title}")`); continue; }
     const judge = await AI.llmJson('You are a strict YouTube editor.', `Title: "${title}"\nScript:\n${facts}\nIs the title natural, grammatical English that truthfully fits this script and makes no income promise? JSON only: {"ok": true or false, "problem": "..."}`, { maxTokens: 120 });
-    if (!judge || judge.ok !== true) { hint = `Previous title "${title}" was rejected by the editor${judge && judge.problem ? ': ' + judge.problem : ''}. Write a clearer one.\n`; continue; }
+    if (!judge || judge.ok !== true) { U.log(`meta attempt ${attempt + 1} title judged bad: "${title}" ${judge && judge.problem ? '- ' + judge.problem : ''}`); hint = `Previous title "${title}" was rejected by the editor${judge && judge.problem ? ': ' + judge.problem : ''}. Write a clearer one.\n`; continue; }
     const tags = (Array.isArray(j.tags) ? j.tags : []).map((t) => clean(t).toLowerCase().replace(/^#/, '').slice(0, 28)).filter(Boolean).slice(0, 10);
     const hs = hashtags(Array.isArray(j.hashtags) ? j.hashtags : []);
     let description = clean(String(j.description).replace(/#\S+/g, '').replace(EMOJI, ''));
