@@ -66,7 +66,7 @@ function normalize(j, format) {
     pose_a: String(s.pose_a || '').trim(),
     pose_b: String(s.pose_b || '').trim(),
     mouth: String(s.mouth || 'smile').trim(),
-    props: (Array.isArray(s.props) ? s.props : []).map((p) => ({ kind: String((p && p.kind) || '').toLowerCase().trim(), text: p && p.text ? String(p.text).trim() : undefined })),
+    props: (Array.isArray(s.props) ? s.props : []).map((p) => ({ kind: String((p && p.kind) || '').toLowerCase().trim(), text: p && p.text ? String(p.text).trim() : undefined })).filter((p) => p.kind && (p.kind !== 'bubble' || p.text)),
     amount: s.amount && Number(s.amount.to) ? { to: Math.round(Number(s.amount.to)), prefix: String(s.amount.prefix || '~$'), suffix: String(s.amount.suffix || '') } : null
   }));
   return j;
@@ -86,8 +86,8 @@ function validate(j, format, recent) {
     const s = sc[i];
     const n = s.narration.split(/\s+/).filter(Boolean).length;
     words += n;
-    const minW = i === 0 ? 6 : 9;
-    if (n < minW || n > 32) { P.push(`Scene ${i + 1} narration must be ${minW}-32 words (it has ${n}; count again).`); continue; }
+    const minW = i === 0 ? 3 : 6;
+    if (n < minW || n > 35) { P.push(`Scene ${i + 1} narration must be ${minW}-35 words (it has ${n}).`); continue; }
     if (s.heading.length < 4 || s.heading.length > 44) { P.push(`Scene ${i + 1} heading must be 4-44 characters.`); continue; }
     if (!POSES.includes(s.pose_a) || !POSES.includes(s.pose_b)) { P.push(`Scene ${i + 1}: pose_a and pose_b must each be one of: ${POSES.join(', ')}.`); continue; }
     if (!MOUTHS.includes(s.mouth)) { P.push(`Scene ${i + 1}: mouth must be one of ${MOUTHS.join(', ')}.`); continue; }
@@ -124,7 +124,7 @@ function validate(j, format, recent) {
       }
     }
   }
-  if (words < 70 || words > 130) { P.push(`Total narration must be 70-130 words (it has ${words}).`); }
+  if (words < 45 || words > 135) { P.push(`Total narration must be 45-135 words (it has ${words}).`); }
   if (sc[0].verdict !== 'none') { P.push('Scene 1 (hook) must have verdict "none".'); }
   if (sc[0].heading.length > 44) { P.push('Hook heading too long.'); }
   if (!COUNTRY.test(sc[sc.length - 1].narration)) { P.push('The last scene must say rules differ by country / check local rules.'); }
@@ -162,7 +162,7 @@ async function makePlan(format) {
   const recent = U.readJson(path.join(U.DATA_DIR, 'lane_used.json'), { topics: [] }).topics.slice(-30);
   const sugg = await research();
   const system =
-    'You write 40-50 second YouTube Shorts scripts for @only_lanecash, a worldwide finance channel about side income, mostly digital. The channel separates LEGAL side hustles from ILLEGAL ones and from ones that LOOK safe and legal but are not, or depend on the country. ' +
+    'You write 30-45 second YouTube Shorts scripts for @only_lanecash, a worldwide finance channel about side income, mostly digital. The channel separates LEGAL side hustles from ILLEGAL ones and from ones that LOOK safe and legal but are not, or depend on the country. ' +
     'Audience is global: never assume one country\'s laws, taxes or currency; dollar amounts are approximate USD ranges. Calm, direct, plain English a teenager understands. You are not a lawyer or financial adviser: describe patterns, never give personal advice, never promise income, never invent statistics or studies, never name real companies, apps or people as scams.';
   let hint = '';
   for (let attempt = 0; attempt < 4; attempt++) {
@@ -177,7 +177,7 @@ Allowed visuals per scene (the stickman is always on screen):
 - verdict: ${VERDICTS.join(', ')}. When a scene has a verdict, its LAST sentence states it in words ("That one is illegal in many places.", "Selling templates is legal."), because the stamp lands as that sentence starts.
 
 Rules:
-- Narration: scene 1 (hook) 6-25 words, every other scene 9-32 words, total 70-130 words (count them), spoken aloud, short sentences, no emojis, no hashtags, no URLs.
+- Narration: every scene after the hook is 2-3 short sentences (about 14-26 words); the hook is one short question or surprising line (4-14 words); total 55-120 words; spoken aloud, no emojis, no hashtags, no URLs. Length example for ONE scene about a different topic, do not reuse it: "Selling printable planners online is legal. Many beginners make roughly a few hundred dollars a month. That one is legal."
 - Scenes about wrongdoing: careful wording (often, can, may, usually, in many countries), no brand or person names. Describe how the pattern works and why the person doing it is the one at risk.
 - Legal ones: realistic and honest about effort, earnings vary, mention a catch.
 - Mostly digital hustles. Never claim guaranteed income. Never say "100%". Never give tax or legal advice for a specific person.
