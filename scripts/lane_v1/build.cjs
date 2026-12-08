@@ -84,8 +84,10 @@ async function buildSpec(plan, workDir) {
     const entry = { dur, title: sc.heading, words, bg: i % 2 ? 'dots' : 'grid', actors: [{ track: trackFor(i, sc, dur) }], props: layoutProps(sc, dur) };
     if (sc.num) entry.num = sc.num;
     if (sc.verdict !== 'none') {
-      const before = lastSentence(sc.narration);
-      const nBefore = sc.narration.split(/\s+/).filter(Boolean).length - before.split(/\s+/).filter(Boolean).length;
+      const sents = sc.narration.trim().match(/[^.!?]+[.!?]+["”']?/g) || [sc.narration];
+      let vi = sents.length - 1;
+      while (vi > 0 && !/(legal|illegal|fraud|scam|risk|depends|varies|fine|safe|allowed|against the law|crime)/i.test(sents[vi])) vi--;
+      const nBefore = sents.slice(0, vi).join(' ').split(/\s+/).filter(Boolean).length;
       const t = Math.min(dur - 0.9, (words[Math.max(0, Math.min(words.length - 1, nBefore))][1]) + 0.1);
       entry.stamp = { t: +Math.max(1.4, t).toFixed(2), kind: sc.verdict };
     }

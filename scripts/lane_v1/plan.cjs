@@ -2,7 +2,7 @@
 /**
  * AI script writer for @only_lanecash stickman Shorts.
  * No templates and no fallback copy: the plan is written by the AI, checked by a strict validator and an LLM fact/safety judge,
- * and the run stops (nothing is posted) if every attempt fails. The validator reports ALL problems at once so the AI can fix them in one retry.
+ * and the run stops (nothing is posted) if three attempts fail.
  */
 const path = require('path');
 const U = require('../stoic_v2/util.cjs');
@@ -27,7 +27,7 @@ const FORMATS = {
   looks_legal:
     'One side hustle that looks safe and legal but is not. Scene 1 = hook (verdict "none"). Scene 2 = the lure (what the offer sounds like, a bubble with the pitch). Scene 3 = how it actually works. Scene 4 = why it is illegal or risky for the person doing it (verdict stamp illegal/scam/risky). Scene 5 (and optionally 6) = a legal alternative that earns similar money (verdict "legal" on one) and a closing line about rules differing by country. Last scene verdict "none".',
   legal_howto:
-    'One LEGAL, mostly digital side hustle explained honestly. Scene 1 = hook (verdict "none"). Scene 2 = what it is and who it suits. Scene 3 = rough earnings range (use approximate wording and an amount counter) and what affects it. Scene 4 = first step and the main catch or risk. Scene 5 = verdict "legal" plus a closing line that rules and taxes differ by country. The last scene verdict may be "legal" or "none".'
+    'One LEGAL, mostly digital side hustle explained honestly. Scene 1 = hook (verdict "none"). Scene 2 = what it is and who it suits. Scene 3 = rough earnings range (use approximate wording and an amount counter) and what affects it. Scene 4 = first step and the main catch or risk. Scene 5 = verdict "legal": one sentence that says it is legal, then a final closing sentence that rules and taxes differ by country. The last scene verdict may be "legal" or "none".'
 };
 
 function lastSentence(n) {
@@ -117,7 +117,7 @@ function validate(j, format, recent) {
       if (!HEDGE.test(s.narration)) { P.push(`Scene ${i + 1}: a scene with an amount must use approximate wording (roughly, around, about, often, typically, varies).`); continue; }
     }
     if (s.verdict !== 'none') {
-      if (!VERDICT_WORDS.test(lastSentence(s.narration))) { P.push(`Scene ${i + 1}: the LAST sentence must state the verdict in words (legal, illegal, scam, risky, depends...).`); continue; }
+      if (!VERDICT_WORDS.test(i === sc.length - 1 ? s.narration : lastSentence(s.narration))) { P.push(`Scene ${i + 1}: the LAST sentence must state the verdict in words (legal, illegal, scam, risky, depends...).`); continue; }
       if (BAD_VERDICT.includes(s.verdict)) {
         if (!ILLEGAL_HEDGE.test(s.narration)) { P.push(`Scene ${i + 1}: describe wrongdoing with careful wording (often, can, may, usually, in many countries), not flat accusations.`); continue; }
         if (/[a-z,] [A-Z][a-z]+/.test(s.narration.replace(/\bI\b/g, ''))) { P.push(`Scene ${i + 1}: do not name companies, brands or people in an illegal/scam/risky scene (describe the pattern only).`); continue; }
