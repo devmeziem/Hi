@@ -22,7 +22,8 @@ RED = (255, 84, 84)
 AMBER = (255, 200, 61)
 BLUE = (96, 170, 255)
 DIM = (38, 52, 82)
-GROUND_Y = 1210
+GROUND_Y = 1300
+SCALE = 1.28
 SR = 44100
 
 # ------------------------------------------------------------------ helpers
@@ -148,7 +149,7 @@ POSES = {
     'shrug':     dict(t=0, h=9, lA=-32, lE=-88, rA=32, rE=88, lL=-6, lK=0, rL=6, rK=0, bob=0),
     'worry':     dict(t=-2, h=0, lA=-100, lE=-112, rA=100, rE=112, lL=-5, lK=0, rL=5, rK=0, bob=0),
     'think':     dict(t=0, h=8, lA=-22, lE=-8, rA=24, rE=168, lL=-5, lK=0, rL=5, rK=0, bob=0),
-    'celebrate': dict(t=0, h=-6, lA=-158, lE=-12, rA=158, rE=12, lL=-12, lK=0, rL=12, rK=0, bob=-34),
+    'celebrate': dict(t=0, h=-6, lA=-142, lE=-14, rA=142, rE=14, lL=-10, lK=0, rL=10, rK=0, bob=-14),
     'hold':      dict(t=2, h=0, lA=-12, lE=-6, rA=62, rE=62, lL=-5, lK=0, rL=5, rK=0, bob=0),
     'recoil':    dict(t=-10, h=-6, lA=-80, lE=-30, rA=70, rE=30, lL=-12, lK=0, rL=10, rK=0, bob=0),
     'cross':     dict(t=0, h=0, lA=-30, lE=-120, rA=30, rE=120, lL=-5, lK=0, rL=5, rK=0, bob=0),
@@ -200,36 +201,61 @@ def figure(p, x, f, sc):
     return J
 
 
-def draw_figure(d, J, f, sc, mouth, blink, frame, col=INK):
+def draw_figure(d, J, f, sc, st, blink, frame, col=INK):
+    """st: dict(mood, open, zn, look, beat) for the live presenter, or a plain mouth name for the legacy path."""
+    if not isinstance(st, dict):
+        st = dict(mood=st, open=0.0, zn=0.0, look=0.3, beat=0.0)
     w = 13 * sc
-    dline(d, [J['hip'], J['sh']], w, col, 1, frame)
-    dline(d, [J['sh'], J['nk']], w, col, 2, frame)
-    dline(d, [J['sh'], J['lElbow'], J['lHand']], w, col, 3, frame)
-    dline(d, [J['sh'], J['rElbow'], J['rHand']], w, col, 4, frame)
-    dline(d, [J['hip'], J['lKnee'], J['lFoot'], (J['lFoot'][0] + f * 22 * sc, J['lFoot'][1])], w, col, 5, frame)
-    dline(d, [J['hip'], J['rKnee'], J['rFoot'], (J['rFoot'][0] + f * 22 * sc, J['rFoot'][1])], w, col, 6, frame)
+    AMP = 0.35
+    # ground shadow
+    sx = J['hip'][0]
+    d.ellipse([(sx - 120 * sc) * SS, (GROUND_Y + 2) * SS, (sx + 120 * sc) * SS, (GROUND_Y + 22 * sc) * SS], fill=(17, 27, 47))
+    dline(d, [J['hip'], J['sh']], w, col, 1, frame, AMP)
+    dline(d, [J['sh'], J['nk']], w, col, 2, frame, AMP)
+    dline(d, [J['sh'], J['lElbow'], J['lHand']], w, col, 3, frame, AMP)
+    dline(d, [J['sh'], J['rElbow'], J['rHand']], w, col, 4, frame, AMP)
+    dline(d, [J['hip'], J['lKnee'], J['lFoot'], (J['lFoot'][0] + f * 22 * sc, J['lFoot'][1])], w, col, 5, frame, AMP)
+    dline(d, [J['hip'], J['rKnee'], J['rFoot'], (J['rFoot'][0] + f * 22 * sc, J['rFoot'][1])], w, col, 6, frame, AMP)
     hx, hy = J['head']
-    jx, jy = jit(9, frame, 1.2)
     r = J['hr']
-    dcircle(d, hx + jx, hy + jy, r, outline=col, fill=BG, w=w)
-    ex = f * 7 * sc
-    for sx in (-15, 15):
-        ex1, ey1 = hx + sx * sc + ex, hy - 8 * sc
+    dcircle(d, hx, hy, r, outline=col, fill=BG, w=w)
+    look = st.get('look', 0.3)
+    ex = f * (2 + 7 * look) * sc
+    mood = st.get('mood', 'smile')
+    beat = st.get('beat', 0.0)
+    for side in (-1, 1):
+        ex1, ey1 = hx + side * 15 * sc + ex, hy - 8 * sc
         if blink:
             dline(d, [(ex1 - 6 * sc, ey1), (ex1 + 6 * sc, ey1)], 4 * sc, col, 0, frame, 0)
         else:
             dcircle(d, ex1, ey1, 5.5 * sc, fill=col)
-    my, mx = hy + 18 * sc, hx + ex
-    if mouth == 'smile':
-        pts = [(mx + math.cos(a) * 17 * sc, my - 5 * sc + math.sin(a) * 11 * sc) for a in np.linspace(0.25, math.pi - 0.25, 9)]
-        dline(d, pts, 4.5 * sc, col, 0, frame, 0)
-    elif mouth == 'frown':
+        # eyebrows: carry the acting (raised = upbeat, inner-up = worried, flat = neutral)
+        by = ey1 - (17 + 5 * beat) * sc
+        if mood == 'smile' or mood == 'open':
+            pts = [(ex1 - 10 * sc, by + 2 * sc), (ex1, by - 2.5 * sc), (ex1 + 10 * sc, by + 2 * sc)]
+        elif mood == 'frown':
+            inner = -side  # inner end is toward the nose
+            pts = [(ex1 - inner * 10 * sc, by + 3 * sc), (ex1 + inner * 10 * sc, by - 5 * sc)]
+        else:
+            pts = [(ex1 - 10 * sc, by), (ex1 + 10 * sc, by)]
+        dline(d, pts, 3.6 * sc, col, 0, frame, 0)
+    my, mx = hy + 20 * sc, hx + ex * 0.8
+    op = st.get('open', 0.0)
+    if op > 0.10:
+        zn = st.get('zn', 0.0)
+        mw = (17 - 7 * op * (1 - zn)) * sc
+        mh = (2.5 + 13 * op) * sc
+        d.ellipse([(mx - mw) * SS, (my - mh) * SS, (mx + mw) * SS, (my + mh) * SS], fill=(34, 12, 20), outline=col, width=int(3.6 * sc * SS))
+        if op > 0.55:
+            d.ellipse([(mx - mw * 0.55) * SS, (my + mh * 0.15) * SS, (mx + mw * 0.55) * SS, (my + mh * 0.85) * SS], fill=(150, 60, 70))
+    elif mood == 'frown':
         pts = [(mx + math.cos(a) * 15 * sc, my + 9 * sc - math.sin(a) * 10 * sc) for a in np.linspace(0.3, math.pi - 0.3, 9)]
         dline(d, pts, 4.5 * sc, col, 0, frame, 0)
-    elif mouth == 'open':
-        dcircle(d, mx, my, 10 * sc, outline=col, fill=(30, 12, 18), w=4 * sc)
-    else:
+    elif mood == 'flat':
         dline(d, [(mx - 13 * sc, my), (mx + 13 * sc, my)], 4.5 * sc, col, 0, frame, 0)
+    else:
+        pts = [(mx + math.cos(a) * 17 * sc, my - 5 * sc + math.sin(a) * 11 * sc) for a in np.linspace(0.25, math.pi - 0.25, 9)]
+        dline(d, pts, 4.5 * sc, col, 0, frame, 0)
 
 
 def actor_at(actor, tl):
@@ -246,6 +272,152 @@ def actor_at(actor, tl):
         return walk_pose(tl, POSES['idle']), lerp(a['x'], b['x'], u), face, mouth
     pa, pb = POSES[a.get('pose', 'idle')], POSES[b.get('pose', a.get('pose', 'idle'))]
     return lerp_pose(pa, pb, ease_io(u)), lerp(a['x'], b['x'], ease_io(u)), a.get('face', 1), (b.get('mouth', mouth) if u > 0.5 else mouth)
+
+
+# ------------------------------------------------------------------ audio-driven lip-sync + presenter animation
+A_ENV = {'open': None, 'zn': None, 'beat': None, 'speak': None, 'stats': {}}
+
+
+def _movavg(a, n):
+    k = np.ones(n) / n
+    return np.convolve(a, k, mode='same')
+
+
+def load_env(voice, nframes):
+    """Per-video-frame loudness (0..1) and zero-crossing rate of the voice track."""
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', voice, '-ac', '1', '-ar', '16000', '-f', 's16le', '-'], capture_output=True).stdout
+    a = np.frombuffer(raw, np.int16).astype(np.float32) / 32768.0
+    spf = 16000 // FPS
+    n = nframes + 4
+    buf = np.zeros(n * spf, np.float32)
+    buf[:min(a.size, buf.size)] = a[:buf.size]
+    fr = buf.reshape(n, spf)
+    rms = np.sqrt((fr ** 2).mean(1))
+    zcr = (np.abs(np.diff(np.sign(fr), axis=1)) > 0).mean(1)
+    loud = rms[rms > 0.01]
+    ref = float(np.percentile(loud, 90)) if loud.size else 1.0
+    return np.clip(rms / max(ref, 1e-4), 0, 1), zcr
+
+
+def synth_env(spec):
+    """No audio file: fake a plausible speech envelope from the word timings."""
+    total = sum(int(round(sc['dur'] * FPS)) for sc in spec['scenes']) + 4
+    env, zcr = np.zeros(total), np.full(total, 0.1)
+    g0 = 0
+    for sc in spec['scenes']:
+        for w, a, b in sc['_words']:
+            wv = 0.55 + 0.45 * ((zlib.crc32(w.encode()) % 100) / 100.0)
+            for f in range(int((a) * FPS), int(b * FPS) + 1):
+                u = (f / FPS - a) / max(1e-3, b - a)
+                if 0 <= u <= 1 and g0 + f < total:
+                    env[g0 + f] = wv * abs(math.sin(math.pi * u)) ** 0.7
+        g0 += int(round(sc['dur'] * FPS))
+    return env, zcr
+
+
+def prep_audio(env, zcr):
+    o = np.clip((env - 0.10) / 0.55, 0, 1) ** 0.85
+    o = _movavg(o, 3)
+    for i in range(1, o.size):  # fast attack, quick release
+        o[i] = max(o[i], o[i - 1] * 0.55)
+    zn = _movavg(np.clip(zcr / 0.22, 0, 1), 3)
+    slow = _movavg(env, 12)
+    beat = _movavg(np.clip((_movavg(env, 3) - slow * 1.15) * 2.4, 0, 1), 4)
+    speak = np.clip(_movavg(env, 15) * 1.7, 0, 1)
+    A_ENV.update(open=o, zn=zn, beat=beat, speak=speak, env=env)
+
+
+LOOK_POSES = {'point', 'present', 'hold'}
+JOINTS = ['t', 'h', 'lA', 'lE', 'rA', 'rE', 'lL', 'lK', 'rL', 'rK', 'bob']
+
+
+def at(arr, i):
+    return float(arr[min(max(i, 0), arr.size - 1)])
+
+
+def simulate(sc, actor):
+    """Spring-damper presenter: snappy gesture changes with slight overshoot, speech-driven beats, breathing, walking."""
+    n = int(round(sc['dur'] * FPS))
+    g0 = sc['_g0']
+    gest = sorted(actor['gest'], key=lambda g: g['t'])
+    cur = dict(POSES[gest[0]['pose']])
+    vel = {k: 0.0 for k in JOINTS}
+    tx = gest[0].get('x', actor.get('x0', 540))
+    x = actor.get('x0', tx)
+    xv, ph, look, gi = 0.0, 0.0, 0.0, 0
+    sub = 3
+    dt = 1.0 / (FPS * sub)
+    K, D = 230.0, 19.0
+    KX, DX = 12.0, 2 * math.sqrt(12.0)
+    out = []
+    for f in range(n):
+        tl = f / FPS
+        while gi + 1 < len(gest) and gest[gi + 1]['t'] <= tl:
+            gi += 1
+        g = gest[gi]
+        if 'x' in g:
+            tx = g['x']
+        tgt = POSES[g['pose']]
+        for _ in range(sub):
+            for k in JOINTS:
+                vel[k] += (K * (tgt[k] - cur[k]) - D * vel[k]) * dt
+                cur[k] += vel[k] * dt
+            xv += (KX * (tx - x) - DX * xv) * dt
+            x += xv * dt
+        speed = abs(xv)
+        ph += min(speed, 450) / FPS * 0.0222
+        pose = dict(cur)
+        wk = clamp((speed - 40) / 120.0)
+        if wk > 0:
+            pose = lerp_pose(pose, walk_pose(ph / (2 * math.pi * 1.7), POSES['idle']), wk)
+        gi_ = g0 + f
+        op, zn, beat, sp = at(A_ENV['open'], gi_), at(A_ENV['zn'], gi_), at(A_ENV['beat'], gi_), at(A_ENV['speak'], gi_)
+        live = 1 - wk
+        pose['rA'] += (15 * beat + 4 * math.sin(tl * 3.3) * sp) * live
+        pose['lA'] -= (7 * beat + 3 * math.sin(tl * 2.7 + 1) * sp) * live
+        pose['rE'] += 10 * beat * live
+        pose['h'] += 4.5 * beat - 1.5 * sp
+        pose['t'] += 1.6 * sp * live + math.sin(tl * 2.4) * 1.0
+        pose['bob'] += math.sin(tl * 2.4 + 1) * 2.0 - 4 * beat * live
+        lt = 1.0 if g['pose'] in LOOK_POSES else 0.0
+        look += (lt - look) * 0.18
+        out.append(dict(pose=pose, x=x + math.sin(tl * 1.1 + g0) * 4 * live, open=op, zn=zn, beat=beat, look=look, mood=g.get('mood', 'smile')))
+    return out
+
+
+def anim_stats(spec):
+    """Quality numbers written next to the video: lip-sync correlation, frozen spans, motion energy."""
+    opens, envs, motion = [], [], []
+    for sc in spec['scenes']:
+        for a in sc.get('actors', []):
+            if '_anim' not in a:
+                continue
+            prev = None
+            for i, st in enumerate(a['_anim']):
+                g = sc['_g0'] + i
+                opens.append(st['open'])
+                envs.append(at(A_ENV['env'], g))
+                p = st['pose']
+                arms = np.array([p['lA'], p['lE'], p['rA'], p['rE'], p['h']])
+                motion.append(0.0 if prev is None else float(np.abs(arms - prev).sum()))
+                prev = arms
+    if not opens:
+        return {}
+    o, e, m = np.array(opens), np.array(envs), np.array(motion)
+    corr = float(np.corrcoef(o, e)[0, 1]) if o.std() > 1e-6 and e.std() > 1e-6 else 0.0
+    still, longest, run = m < 0.15, 0, 0
+    for s in still:
+        run = run + 1 if s else 0
+        longest = max(longest, run)
+    voiced = e > 0.3
+    quiet = e < 0.05
+    return dict(
+        lip_corr=round(corr, 3),
+        voiced_open_ratio=round(float((o[voiced] > 0.15).mean()), 3) if voiced.any() else 0.0,
+        quiet_closed_ratio=round(float((o[quiet] < 0.12).mean()), 3) if quiet.any() else 1.0,
+        motion_deg_per_s=round(float(m.mean() * FPS), 1),
+        longest_still_s=round(longest / FPS, 2),
+    )
 
 
 # ------------------------------------------------------------------ props
@@ -372,12 +544,12 @@ def draw_stamp(img, st, tl):
     if tl < t0:
         return 0
     u = (tl - t0) / 0.2
-    sc = (1 if u >= 1 else lerp(3.0, 1.0, ease_out(u))) * st.get('scale', 0.62)
+    sc = (1 if u >= 1 else lerp(3.0, 1.0, ease_out(u))) * st.get('scale', 0.55)
     base = stamp_layer(st['kind'])
     ang = st.get('angle', -7)
     nw, nh = max(2, int(base.width * sc)), max(2, int(base.height * sc))
     lay = base.resize((nw, nh), Image.BILINEAR).rotate(ang, expand=True, resample=Image.BILINEAR)
-    cx, cy = st.get('x', 540) * SS, st.get('y', 1318) * SS
+    cx, cy = st.get('x', 540) * SS, st.get('y', 1405) * SS
     lay2 = lay.copy()
     if u < 1:
         lay2.putalpha(lay.getchannel('A').point(lambda a: int(a * clamp(u * 3))))
@@ -509,8 +681,11 @@ def mix_sfx(events, total, path):
 
 
 # ------------------------------------------------------------------ scene render
-def prep_scene(sc):
+def prep_scene(sc, g0=0):
+    sc['_g0'] = g0
     for a in sc.get('actors', []):
+        if 'track' not in a:
+            continue
         kfs = sorted(a['track'], key=lambda k: k['t'])
         x = a.get('x', 540)
         for k in kfs:
@@ -519,6 +694,12 @@ def prep_scene(sc):
         a['_kfs'] = kfs
     sc['_words'] = timed_words(sc)
     sc['_chunks'] = chunk_words(sc['_words'])
+
+
+def finish_scene(sc):
+    for a in sc.get('actors', []):
+        if a.get('gest'):
+            a['_anim'] = simulate(sc, a)
 
 
 def render_scene_frame(sc, tl, gframe, sc_index):
@@ -536,15 +717,27 @@ def render_scene_frame(sc, tl, gframe, sc_index):
             col = tuple(int(lerp(BG[j], INK[j], fade)) for j in range(3))
             dtext(d, 540, (470 if sc.get('num') is not None else 330) + i * 92, l, 74, col)
     hands = {}
-    blink = (tl % 3.4) < 0.13
+    blink = ((tl + sc_index * 0.9) % 3.3) < 0.12
+    if sc.get('board'):
+        u = ease_out(tl / 0.4)
+        bx0, bx1 = 520, 520 + 520 * u
+        if bx1 - bx0 > 8:
+            d.rounded_rectangle([bx0 * SS, 640 * SS, bx1 * SS, 1262 * SS], radius=34 * SS, fill=(14, 23, 42), outline=(46, 68, 108), width=5 * SS)
     for a in sc.get('actors', []):
-        pose, x, f, mouth = actor_at(a, tl)
-        pose = dict(pose)
-        pose['t'] += math.sin(tl * 2.6) * 1.1
-        pose['bob'] += math.sin(tl * 2.6 + 1) * 2.2
-        J = figure(pose, x, f, a.get('scale', 1.12))
-        hands['lHand'], hands['rHand'] = J['lHand'], J['rHand']
-        draw_figure(d, J, f, a.get('scale', 1.12), mouth, blink, gframe)
+        scl = a.get('scale', SCALE)
+        if '_anim' in a:
+            st = a['_anim'][min(int(round(tl * FPS)), len(a['_anim']) - 1)]
+            J = figure(st['pose'], st['x'], 1, scl)
+            hands['lHand'], hands['rHand'] = J['lHand'], J['rHand']
+            draw_figure(d, J, 1, scl, st, blink, gframe)
+        else:
+            pose, x, f, mouth = actor_at(a, tl)
+            pose = dict(pose)
+            pose['t'] += math.sin(tl * 2.6) * 1.1
+            pose['bob'] += math.sin(tl * 2.6 + 1) * 2.2
+            J = figure(pose, x, f, scl)
+            hands['lHand'], hands['rHand'] = J['lHand'], J['rHand']
+            draw_figure(d, J, f, scl, mouth, blink, gframe)
     for pr in sc.get('props', []):
         draw_prop(d, pr, tl, gframe, hands)
     flash = 0
@@ -583,6 +776,15 @@ def build_sfx(spec):
     return ev, t0
 
 
+_SPEC = {}
+
+
+def _job(args):
+    i, f, gf = args
+    sc = _SPEC['scenes'][i]
+    return render_scene_frame(sc, f / FPS, gf, i).tobytes()
+
+
 def main():
     args = sys.argv[1:]
     spec = json.load(open(args[0]))
@@ -592,8 +794,18 @@ def main():
     if '--still' in args:
         j = args.index('--still')
         still = (float(args[j + 1]), args[j + 2])
+    g0 = 0
     for sc in spec['scenes']:
-        prep_scene(sc)
+        prep_scene(sc, g0)
+        g0 += int(round(sc['dur'] * FPS))
+    if voice and os.path.exists(voice):
+        env, zcr = load_env(voice, g0)
+    else:
+        env, zcr = synth_env(spec)
+    prep_audio(env, zcr)
+    for sc in spec['scenes']:
+        finish_scene(sc)
+    stats = anim_stats(spec)
     if still:
         t, path = still
         acc = 0
@@ -603,6 +815,11 @@ def main():
                 return
             acc += sc['dur']
         return
+    print('anim stats:', json.dumps(stats), flush=True)
+    try:
+        json.dump(stats, open(out + '.anim.json', 'w'))
+    except OSError:
+        pass
     ev, total = build_sfx(spec)
     sfx = out + '.sfx.wav'
     mix_sfx(ev, total, sfx)
@@ -613,11 +830,26 @@ def main():
         cmd += ['-i', sfx, '-map', '0:v', '-map', '1:a']
     cmd += ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '19', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-t', f'{total:.2f}', '-movflags', '+faststart', out]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
-    gf = 0
+    jobs, gf = [], 0
     for i, sc in enumerate(spec['scenes']):
         for f in range(int(round(sc['dur'] * FPS))):
-            p.stdin.write(render_scene_frame(sc, f / FPS, gf, i).tobytes())
+            jobs.append((i, f, gf))
             gf += 1
+    _SPEC.update(spec)
+    workers = max(1, min(os.cpu_count() or 1, 4))
+    done = 0
+    if workers > 1:
+        import multiprocessing as mp
+        with mp.get_context('fork').Pool(workers) as pool:
+            for b in pool.imap(_job, jobs, chunksize=4):
+                p.stdin.write(b)
+                done += 1
+                if done % 300 == 0:
+                    print(f'  rendered {done}/{len(jobs)} frames', flush=True)
+    else:
+        for jb in jobs:
+            p.stdin.write(_job(jb))
+            done += 1
     p.stdin.close()
     if p.wait() != 0:
         raise SystemExit('ffmpeg failed')
@@ -625,7 +857,7 @@ def main():
         os.unlink(sfx)
     except OSError:
         pass
-    print(f'wrote {out} ({total:.1f}s, {gf} frames)')
+    print(f'wrote {out} ({total:.1f}s, {gf} frames, {workers} workers)')
 
 
 if __name__ == '__main__':
