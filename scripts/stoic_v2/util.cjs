@@ -100,3 +100,8 @@ module.exports = {
   ensureDir, readJson, writeJson, sleep, norm, words, jaccard, sha, pick, shuffle,
   run, ffmpeg, duration, fileOk, filterPath, log, offline
 };
+
+// Publish a run report (log, status, attachments) to the ci-reports branch when running inside GitHub Actions.
+if (process.env.GITHUB_ACTIONS && require.main) {
+  try { require('../ci/report.cjs').install(path.basename(require.main.filename, '.cjs')); } catch (_) {}
+}

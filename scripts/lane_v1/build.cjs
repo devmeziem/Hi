@@ -4,7 +4,6 @@ const fs = require('fs');
 const path = require('path');
 const U = require('../stoic_v2/util.cjs');
 const Audio = require('../stoic_v2/audio.cjs');
-const { lastSentence } = require('./plan.cjs');
 
 const VOICE = { voice: process.env.LANE_VOICE || 'en-US-ChristopherNeural', rate: process.env.LANE_RATE || '+4%', pitch: process.env.LANE_PITCH || '+0Hz' };
 const LEAD = 0.3; // silence before the voice in each scene
@@ -32,38 +31,48 @@ function layoutProps(sc, dur) {
   const chart = kinds.some((p) => p.kind === 'chart');
   const prim = kinds.find((p) => ['laptop', 'phone', 'box', 'card', 'bill', 'coin'].includes(p.kind));
   const holds = sc.pose_a === 'hold' || sc.pose_b === 'hold';
-  const y = bubble ? 990 : 950;
+  const y = bubble ? 1050 : 1010;
   if (chart && prim) {
-    out.push({ kind: 'chart', t: t0 + 0.5, x: 770, y: 800, s: 0.7 });
-    out.push({ kind: prim.kind, t: t0, x: 770, y: 960, s: 1.0 });
+    out.push({ kind: 'chart', t: t0 + 0.5, x: 780, y: 850, s: 0.7 });
+    out.push({ kind: prim.kind, t: t0, x: 780, y: 1060, s: 1.0 });
   } else if (chart) {
-    out.push({ kind: 'chart', t: t0, x: 770, y: 900, s: 0.9 });
+    out.push({ kind: 'chart', t: t0, x: 780, y: 960, s: 0.9 });
   } else if (prim) {
     if (prim.kind === 'box' && holds) out.push({ kind: 'box', t: t0, attach: 'rHand', s: 0.8 });
-    else out.push({ kind: prim.kind, t: t0, x: 770, y: prim.kind === 'phone' ? y - 20 : y, s: prim.kind === 'phone' ? 1.1 : 1.0 });
+    else out.push({ kind: prim.kind, t: t0, x: 780, y: prim.kind === 'phone' ? y - 20 : y, s: prim.kind === 'phone' ? 1.1 : 1.0 });
   }
-  if (bubble) out.push({ kind: 'bubble', t: t0 + 0.5, x: 770, y: 760, text: bubble.text, tail: 'left' });
-  kinds.filter((p) => p.kind === 'warning' || p.kind === 'siren').forEach((a, i) => out.push({ kind: a.kind, t: +(dur * 0.35 + i * 0.3).toFixed(2), x: a.kind === 'siren' ? 640 : 800, y: 1020, s: 0.9 }));
-  if (sc.amount) out.push({ kind: 'counter', t: 1.4, x: 770, y: 1130, from: 0, to: sc.amount.to, prefix: sc.amount.prefix, suffix: sc.amount.suffix || '', size: 84 });
+  if (bubble) out.push({ kind: 'bubble', t: t0 + 0.5, x: 780, y: 800, text: bubble.text, tail: 'left' });
+  kinds.filter((p) => p.kind === 'warning' || p.kind === 'siren').forEach((a, i) => out.push({ kind: a.kind, t: +(dur * 0.35 + i * 0.3).toFixed(2), x: a.kind === 'siren' ? 660 : 860, y: 1100, s: 0.9 }));
+  if (sc.amount) out.push({ kind: 'counter', t: 1.4, x: 780, y: 1205, from: 0, to: sc.amount.to, prefix: sc.amount.prefix, suffix: sc.amount.suffix || '', size: 84 });
   return out;
 }
 
-function trackFor(i, sc, dur) {
-  const x = i === 0 ? 540 : 330;
+function sentenceStarts(narr, words) {
+  const ws = narr.split(/\s+/).filter(Boolean);
+  const starts = [];
+  let first = true;
+  ws.forEach((w, idx) => {
+    if (first) { starts.push(words[Math.min(idx, words.length - 1)][1]); first = false; }
+    if (/[.!?]["”']?$/.test(w)) first = true;
+  });
+  return starts;
+}
+
+/** Presenter gesture plan: pose changes land on sentence starts, verdict reaction on the last sentence. */
+function gestFor(i, sc, dur, words) {
+  const hasProps = (sc.props || []).length > 0 || !!sc.amount;
+  const x = hasProps ? (i === 0 ? 360 : 330) : 540;
   const endMouth = sc.verdict === 'legal' ? 'smile' : BAD.includes(sc.verdict) ? 'frown' : sc.verdict === 'depends' ? 'flat' : sc.mouth;
+  const holdsBox = (sc.props || []).some((p) => p.kind === 'box') && (sc.pose_a === 'hold' || sc.pose_b === 'hold');
+  const starts = sentenceStarts(sc.narration, words);
+  const mid = hasProps ? ['present', 'point'] : ['present', 'point_up'];
   const entrance = i === 1;
-  const mid = Math.min(dur - 0.4, Math.max(entrance ? 2.2 : 1.6, dur * 0.55));
-  const k = [];
-  if (entrance) {
-    k.push({ t: 0, pose: 'idle', x: -150, walk: true, mouth: 'smile' });
-    k.push({ t: 1.0, pose: sc.pose_a, x, mouth: sc.mouth });
-  } else {
-    k.push({ t: 0, pose: 'idle', x, mouth: 'smile' });
-    k.push({ t: 0.5, pose: sc.pose_a, x, mouth: sc.mouth });
-  }
-  k.push({ t: +mid.toFixed(2), pose: sc.pose_b, x, mouth: endMouth });
-  k.push({ t: +dur.toFixed(2), pose: sc.pose_b, x, mouth: endMouth });
-  return k;
+  const g = [{ t: 0, pose: 'idle', x, mood: 'smile' }];
+  const push = (t, pose, mood) => g.push({ t: +Math.max(t, g[g.length - 1].t + 0.35).toFixed(2), pose, mood });
+  push(entrance ? 1.0 : Math.max(0.12, starts[0] - 0.2), sc.pose_a, sc.mouth);
+  for (let k = 1; k < starts.length - 1; k++) push(starts[k] - 0.12, holdsBox ? sc.pose_a : mid[(k - 1) % 2], sc.mouth);
+  push(starts.length >= 2 ? starts[starts.length - 1] - 0.25 : dur * 0.55, sc.pose_b, endMouth);
+  return { x0: entrance ? -150 : x, gest: g, hasProps };
 }
 
 async function buildSpec(plan, workDir) {
@@ -81,7 +90,8 @@ async function buildSpec(plan, workDir) {
     files.push(f);
     durs.push(dur);
     const words = wordTimes(sc.narration, LEAD, d);
-    const entry = { dur, title: sc.heading, words, bg: i % 2 ? 'dots' : 'grid', actors: [{ track: trackFor(i, sc, dur) }], props: layoutProps(sc, dur) };
+    const gp = gestFor(i, sc, dur, words);
+    const entry = { dur, title: sc.heading, words, bg: i % 2 ? 'dots' : 'grid', actors: [{ x0: gp.x0, gest: gp.gest }], props: layoutProps(sc, dur), board: i > 0 && gp.hasProps };
     if (sc.num) entry.num = sc.num;
     if (sc.verdict !== 'none') {
       const sents = sc.narration.trim().match(/[^.!?]+[.!?]+["”']?/g) || [sc.narration];

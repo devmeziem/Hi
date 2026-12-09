@@ -8,10 +8,14 @@
  */
 const fs = require('fs');
 const path = require('path');
+const cp = require('child_process');
+const Report = require('../ci/report.cjs');
+Report.install('lane');
 const U = require('../stoic_v2/util.cjs');
 const Plan = require('./plan.cjs');
 const Build = require('./build.cjs');
 const Meta = require('./meta.cjs');
+const QA = require('./qa.cjs');
 
 async function main() {
   const mode = (process.env.MODE || 'dry_run').toLowerCase();
@@ -40,13 +44,34 @@ async function main() {
   U.writeJson(specPath, spec);
   const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 12);
   const video = path.join(outDir, `lane_${stamp}.mp4`);
-  U.run('python3', [path.join(__dirname, 'stickman.py'), specPath, video, '--voice', voice], { stdio: ['ignore', 'inherit', 'inherit'], timeout: 20 * 60 * 1000 });
+  const rr = cp.spawnSync('python3', [path.join(__dirname, 'stickman.py'), specPath, video, '--voice', voice], { encoding: 'utf8', timeout: 20 * 60 * 1000, maxBuffer: 64 * 1024 * 1024 });
+  if (rr.stdout) console.log(rr.stdout.trim());
+  if (rr.status !== 0) {
+    console.error((rr.stderr || '').split('\n').slice(-25).join('\n'));
+    throw new Error(`renderer exited ${rr.status}`);
+  }
   if (!U.fileOk(video, 50000)) throw new Error('Render produced no video.');
   U.log(`rendered ${video} (${total.toFixed(1)}s)`);
+  Report.attach(specPath, 'spec.json');
+  Report.attach(path.join(work, 'plan.json'), 'plan.json');
+  Report.attach(video, 'video.mp4');
+  const contact = path.join(work, 'contact.jpg');
+  cp.spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', video, '-vf', 'fps=1,scale=216:-1,tile=8x5', '-frames:v', '1', '-q:v', '5', contact]);
+  Report.attach(contact, 'contact.jpg');
+  let anim = {};
+  try { anim = JSON.parse(fs.readFileSync(video + '.anim.json', 'utf8')); } catch (_) {}
+  const qa = QA.check(video, anim);
+  U.writeJson(path.join(work, 'qa.json'), { anim, ...qa });
+  Report.attach(path.join(work, 'qa.json'), 'qa.json');
+  Report.setStats({ seconds: +total.toFixed(1), format: plan.format, qa_ok: qa.ok, ...anim });
+  qa.checks.forEach((c) => U.log(`qa ${c.ok ? 'PASS' : 'FAIL'}: ${c.name} (${c.detail})`));
+  if (!qa.ok) throw new Error('Video quality gate failed: ' + qa.checks.filter((c) => !c.ok).map((c) => `${c.name} [${c.detail}]`).join('; '));
 
   const meta = await Meta.generateMeta(plan);
   const rec = { mode, format: plan.format, topic: plan.topic, hustles: plan.hustles, seconds: +total.toFixed(1), file: path.basename(video), meta };
   U.writeJson(path.join(outDir, 'lane_last.json'), rec);
+  Report.attach(path.join(outDir, 'lane_last.json'), 'lane_last.json');
+  Report.setStats({ title: meta.title });
   U.log(`title: ${meta.title}`);
 
   if (mode !== 'publish') {
