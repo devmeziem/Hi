@@ -44,7 +44,7 @@ async function main() {
   U.writeJson(specPath, spec);
   const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 12);
   const video = path.join(outDir, `lane_${stamp}.mp4`);
-  const rr = cp.spawnSync('python3', [path.join(__dirname, 'stickman.py'), specPath, video, '--voice', voice], { encoding: 'utf8', timeout: 20 * 60 * 1000, maxBuffer: 64 * 1024 * 1024 });
+  const rr = cp.spawnSync('python3', [path.join(__dirname, 'lane_render.py'), specPath, video, '--voice', voice], { encoding: 'utf8', timeout: 20 * 60 * 1000, maxBuffer: 64 * 1024 * 1024 });
   if (rr.stdout) console.log(rr.stdout.trim());
   if (rr.status !== 0) {
     console.error((rr.stderr || '').split('\n').slice(-25).join('\n'));
@@ -56,7 +56,7 @@ async function main() {
   Report.attach(path.join(work, 'plan.json'), 'plan.json');
   Report.attach(video, 'video.mp4');
   const contact = path.join(work, 'contact.jpg');
-  cp.spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', video, '-vf', 'fps=1,scale=216:-1,tile=8x5', '-frames:v', '1', '-q:v', '5', contact]);
+  cp.spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', video, '-vf', 'fps=0.6,scale=216:-1,tile=8x5', '-frames:v', '1', '-q:v', '5', contact]);
   Report.attach(contact, 'contact.jpg');
   let anim = {};
   try { anim = JSON.parse(fs.readFileSync(video + '.anim.json', 'utf8')); } catch (_) {}
