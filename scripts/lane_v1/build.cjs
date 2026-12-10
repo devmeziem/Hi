@@ -5,7 +5,7 @@ const path = require('path');
 const U = require('../stoic_v2/util.cjs');
 const Audio = require('../stoic_v2/audio.cjs');
 
-const VOICE = { voice: process.env.LANE_VOICE || 'en-US-ChristopherNeural', rate: process.env.LANE_RATE || '+4%', pitch: process.env.LANE_PITCH || '+0Hz' };
+const VOICE = { voice: process.env.LANE_VOICE || 'en-US-ChristopherNeural', rate: process.env.LANE_RATE || '+8%', pitch: process.env.LANE_PITCH || '+6Hz' };
 const LEAD = 0.3; // silence before the voice in each scene
 const TAIL = 0.65; // breathing room after the voice
 const BAD = ['illegal', 'scam', 'risky'];
@@ -91,7 +91,7 @@ async function buildSpec(plan, workDir) {
     durs.push(dur);
     const words = wordTimes(sc.narration, LEAD, d);
     const gp = gestFor(i, sc, dur, words);
-    const entry = { dur, title: sc.heading, words, bg: i % 2 ? 'dots' : 'grid', actors: [{ x0: gp.x0, gest: gp.gest }], props: layoutProps(sc, dur), board: i > 0 && gp.hasProps };
+    const entry = { dur, title: sc.heading, words, bg: sc.verdict === 'legal' ? 'teal' : BAD.includes(sc.verdict) ? 'crimson' : sc.verdict === 'depends' ? 'amber' : 'indigo', actors: [{ x0: gp.x0, gest: gp.gest }], props: layoutProps(sc, dur), board: i > 0 && gp.hasProps };
     if (sc.num) entry.num = sc.num;
     if (sc.verdict !== 'none') {
       const sents = sc.narration.trim().match(/[^.!?]+[.!?]+["”']?/g) || [sc.narration];
@@ -104,11 +104,11 @@ async function buildSpec(plan, workDir) {
     scenes.push(entry);
   }
   const total = durs.reduce((a, b) => a + b, 0);
-  if (total > 59) throw new Error(`Video would be ${total.toFixed(1)}s (Shorts limit is 60s). Plan too long.`);
+  if (total > 100) throw new Error(`Video would be ${total.toFixed(1)}s. Plan too long.`);
   // one voice track: each clip delayed by LEAD and padded to its scene length
   const inputs = [];
   files.forEach((f) => inputs.push('-i', f));
-  const fc = files.map((_, i) => `[${i}:a]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=mono,adelay=${Math.round(LEAD * 1000)},apad=whole_dur=${durs[i]},atrim=0:${durs[i]}[a${i}]`).join(';') + ';' + files.map((_, i) => `[a${i}]`).join('') + `concat=n=${files.length}:v=0:a=1[o]`;
+  const fc = files.map((_, i) => `[${i}:a]aresample=44100,asetrate=48070,aresample=44100,atempo=0.9174,acompressor=threshold=-21dB:ratio=3.5:attack=4:release=70:makeup=4,equalizer=f=3000:t=q:w=1.1:g=3,equalizer=f=140:t=q:w=1:g=2,aformat=sample_fmts=fltp:channel_layouts=mono,adelay=${Math.round(LEAD * 1000)},apad=whole_dur=${durs[i]},atrim=0:${durs[i]}[a${i}]`).join(';') + ';' + files.map((_, i) => `[a${i}]`).join('') + `concat=n=${files.length}:v=0:a=1[o]`;
   const voice = path.join(workDir, 'lane_voice.wav');
   U.ffmpeg(inputs.concat(['-filter_complex', fc, '-map', '[o]', '-ar', '44100', '-c:a', 'pcm_s16le', voice]));
   return { spec: { scenes }, voice, total };
