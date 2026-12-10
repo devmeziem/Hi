@@ -51,8 +51,17 @@ jobs:
       - name: Install ffmpeg and fonts
         if: env.MODE != 'verify'
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core fonts-liberation
+          ok=0
+          for i in 1 2 3 4; do
+            if sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core fonts-liberation; then ok=1; break; fi
+            echo "apt failed (attempt $i), retrying"; sleep $((i * 6))
+          done
+          if [ "$ok" != 1 ]; then
+            # last resort: static ffmpeg build, then fonts only from the image
+            pip install -q imageio-ffmpeg && cp "$(python -c 'import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())')" /usr/local/bin/ffmpeg 2>/dev/null || sudo cp "$(python -c 'import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())')" /usr/local/bin/ffmpeg
+            sudo chmod +x /usr/local/bin/ffmpeg
+          fi
+          ffmpeg -version | head -1
       - name: Install Python packages
         if: env.MODE != 'verify'
         run: pip install -q pillow numpy edge-tts
@@ -91,4 +100,4 @@ jobs:
             sleep $((i * 4))
           done
           echo "::error::Could not push the history; topics may repeat."
-          exit 1￼Enter
+          exit 1
