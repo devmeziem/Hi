@@ -118,7 +118,7 @@ async function openrouterText(system, user, maxTokens) {
   return openaiCompat('https://openrouter.ai/api/v1/chat/completions', key, model, system, user, maxTokens, { 'X-Title': 'Deadset' });
 }
 
-/** Returns raw text from the first provider that works, or null. */
+/** Returns raw text from the first provider that works, or null. opts.prefer = ['gemini','groq'] tries those first. */
 async function llmText(system, user, opts) {
   if (U.offline()) return null;
   opts = opts || {};
@@ -128,6 +128,8 @@ async function llmText(system, user, opts) {
     ['gemini', () => geminiText(system, user, opts.maxTokens, opts.json)],
     ['openrouter', () => openrouterText(system, user, opts.maxTokens)]
   ];
+  const pref = (opts.prefer || (process.env.LLM_PREFER ? process.env.LLM_PREFER.split(',') : [])).map((x) => String(x).trim());
+  if (pref.length) providers.sort((x, y) => { const i = pref.indexOf(x[0]); const j = pref.indexOf(y[0]); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
   for (const [name, fn] of providers) {
     try {
       const out = await fn();
