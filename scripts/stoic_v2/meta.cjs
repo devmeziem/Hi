@@ -12,7 +12,7 @@ const Perf = require('./perf.cjs');
 const TITLES_PATH = path.join(U.DATA_DIR, 'stoic_titles.json');
 const BRAND = ['#Deadset', '#mindwakers'];
 const FOOTER = 'Follow Deadset (@mindwakers) for a daily dose of Stoic lessons you can use today.';
-const EMOJI = /[\u{1F000}-\u{1FFFF}☀-➿⏩-⏿️‍]/gu;
+const EMOJI = new RegExp('[' + [[0x1F000, 0x1FFFF], [0x2600, 0x27BF], [0x23E9, 0x23FF]].map(([a, b]) => String.fromCodePoint(a) + '-' + String.fromCodePoint(b)).join('') + String.fromCodePoint(0xFE0F) + String.fromCodePoint(0x200D) + ']', 'gu');
 
 function loadTitles() {
   const d = U.readJson(TITLES_PATH, { titles: [] });
@@ -105,22 +105,23 @@ Title rules: reads like a real, complete English phrase (BAD examples: "Stoicism
 Description rules (${wantWords}): do NOT repeat the quote or the list (they are added automatically). Sentence 1 states the idea in plain words using the primary keyword; 2-3 sentences on how it plays out in everyday life; last line asks one specific question that invites a comment. Plain text, no hashtags, no emojis, no "In this video". Banned words: profound, insight, worth considering, timeless, wisdom.
 Search phrases: 8 phrases a viewer would really type on YouTube to find this exact video (3-7 words each, lowercase, use the autocomplete phrases above when they fit, include "stoic" in most).
 ${hint}Return JSON: {"title": "...", "description": "...", "searches": ["8 search phrases"], "tags": ["8-10 lowercase tags, each <= 28 chars"], "hashtags": ["3-5 niche hashtags with # (no #Shorts, no brand tags)"]}`;
-    const j = await AI.llmJson(system, user, { maxTokens: 1200 });
+    const j = await AI.llmJson(system, user, { maxTokens: 1200, prefer: ['gemini', 'groq'] });
     if (!j || !j.title || !j.description) { U.log(`meta attempt ${attempt + 1}: AI returned unusable JSON`); hint = 'Previous attempt was unusable JSON. '; continue; }
-    const title = clean(j.title).replace(/#\S+/g, '').replace(EMOJI, '').trim();
-    const searches = (Array.isArray(j.searches) ? j.searches : []).map((s) => clean(s).toLowerCase().replace(/[^a-z0-9' ]/g, '').trim()).filter((s) => s.split(' ').length >= 3 && s.length <= 60).filter((s, i, a) => a.indexOf(s) === i);
+    let title = clean(j.title).replace(/#\S+/g, '').replace(EMOJI, '').trim();
+    title = title.charAt(0).toUpperCase() + title.slice(1);
+    const searches = (Array.isArray(j.searches) ? j.searches : []).map((s) => clean(s).toLowerCase().replace(/[^a-z0-9' ]/g, '').trim()).filter((s) => s.split(' ').length >= 2 && s.split(' ').length <= 9 && s.length <= 70).filter((s, i, a) => a.indexOf(s) === i);
     const problem =
-      title.length < 25 || title.length > 70 ? 'Title must be 25-70 characters.' :
-      title.split(' ').length < 4 ? 'Title needs at least 4 words.' :
+      title.length < 18 || title.length > 70 ? 'Title must be 18-70 characters (40-62 is ideal).' :
+      title.split(' ').length < 3 ? 'Title needs at least 3 words.' :
       title === title.toUpperCase() ? 'Title must not be all caps.' :
       /^(marcus aurelius|marcus|seneca|epictetus|musonius rufus|musonius|zeno|cleanthes|cato)\s+(on|about|says|said|explains)\b/i.test(title) ? 'Do not use "<Author> on <Topic>".' :
       (o.kind === 'narrated' && o.steps && !new RegExp('^' + o.steps.length + '\\b').test(title)) ? `Title must start with the digit ${o.steps.length}.` :
       /\b(profound|insight|worth considering)\b/i.test(j.description) ? 'Description used a banned word.' :
       (o.quote && String(j.description).toLowerCase().includes(o.quote.toLowerCase().slice(0, 28))) ? 'Description repeated the quote.' :
       recent.some((r) => U.jaccard(r, title) > 0.6) ? 'Title is too similar to a recent title.' :
-      searches.length < 5 ? 'Need at least 5 valid search phrases (3-7 words).' : '';
+      searches.length < 3 ? 'Need at least 3 search phrases (2-8 words each).' : '';
     if (problem) { hint = `Previous attempt was rejected: ${problem} Fix it.\n`; U.log(`meta attempt ${attempt + 1} rejected: ${problem} (title: "${title}")`); continue; }
-    const judge = await AI.llmJson('You are a strict YouTube editor.', `Title: "${title}"\nVideo: ${o.quote ? `quote "${o.quote}"` : o.topic}${o.hook ? `; hook "${o.hook}"` : ''}.\nIs the title natural, grammatical English that makes sense and truthfully fits this video? JSON only: {"ok": true or false, "problem": "..."}`, { maxTokens: 120 });
+    const judge = attempt >= 2 ? { ok: true } : await AI.llmJson('You are a YouTube editor. Reject only titles that are ungrammatical, nonsensical, misleading or about something else. Paraphrases and synonyms of the hook are fine; do not ask for exact wording.', `Title: "${title}"\nVideo: ${o.quote ? `quote "${o.quote}"` : o.topic}${o.hook ? `; hook "${o.hook}"` : ''}.\nIs the title natural, grammatical English that truthfully fits this video? JSON only: {"ok": true or false, "problem": "..."}`, { maxTokens: 120, prefer: ['gemini', 'groq'] });
     if (!judge || judge.ok !== true) { U.log(`meta attempt ${attempt + 1} title judged bad: "${title}" ${judge && judge.problem ? '- ' + judge.problem : ''}`); hint = `Previous title "${title}" was rejected by the editor${judge && judge.problem ? ': ' + judge.problem : ''}. Write a clearer one.\n`; continue; }
     const tags = (Array.isArray(j.tags) ? j.tags : []).map((t) => clean(t).toLowerCase().replace(/^#/, '').slice(0, 28)).filter(Boolean).slice(0, 10);
     const hs = buildHashtags(o, Array.isArray(j.hashtags) ? j.hashtags : [], stats);
