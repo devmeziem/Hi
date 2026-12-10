@@ -22,7 +22,7 @@ const COUNTRY = /(countr|local (law|rule)|where you live|your (area|region|locat
 const VERDICT_WORDS = /(legal|illegal|fraud|scam|risk|depends|varies|fine|safe|allowed|against the law|crime)/i;
 
 const HUSTLE_SCENE =
-  'Each hustle scene narration has 3-4 short sentences in this order: (1) WHAT IT IS in plain words for a total beginner, as if they never heard the term (what the person does and who pays them); (2) the verdict and WHY it is legal or illegal (the actual reason, e.g. "you sell a service and pay tax on it" or "you move stolen money for someone else"); (3) ONE SHOCKING fact or consequence that makes the viewer say "wow" (a surprising mechanism or consequence, never an invented statistic or number you cannot support).';
+  'Each hustle scene narration has 3 short punchy sentences in this order: (1) WHAT IT IS in plain words for a total beginner, as if they never heard the term (what the person does and who pays them); (2) the verdict and WHY it is legal or illegal (the actual reason, e.g. "you sell a service and pay tax on it" or "you move stolen money for someone else"); (3) ONE SHOCKING fact or consequence that makes the viewer say "wow" (a surprising mechanism or consequence, never an invented statistic or number you cannot support).';
 const FORMATS = {
   verdict_list:
     'Scene 1 = hook (question or surprising line, verdict "none"). Scenes 2-4 = EXACTLY three side hustles (num 1, 2, 3). ' + HUSTLE_SCENE + ' Each has a matching verdict stamp. Scene 5 = closing line (verdict "none"): rules differ by country, check local rules. Include at least one LEGAL one and at least one ILLEGAL / SCAM / RISKY / DEPENDS one; at least one should FEEL safe and legal but is not (or depends on the country).',
@@ -117,12 +117,12 @@ function validate(j, format, recent) {
   sc.forEach((s, i) => {
     const n = s.narration.split(/\s+/).filter(Boolean).length;
     words += n;
-    if (n < (i === 0 ? 3 : 15) || n > 75) P.push(`Scene ${i + 1} narration is ${n} words (want ${i === 0 ? '3-18' : '30-60'}).`);
+    if (n < (i === 0 ? 3 : 15) || n > 55) P.push(`Scene ${i + 1} narration is ${n} words (want ${i === 0 ? '3-18' : '25-40'}).`);
     if (s.heading.length < 3) P.push(`Scene ${i + 1} needs a heading.`);
     if (BANNED.test(s.narration) || BANNED.test(s.heading)) P.push(`Scene ${i + 1} uses a banned hype or guarantee phrase.`);
     if (/[<>]|https?:|\.com\b|#/.test(s.narration + s.heading)) P.push(`Scene ${i + 1} contains a URL, hashtag or angle bracket.`);
   });
-  if (words < 60 || words > 230) P.push(`Total narration is ${words} words (want 120-190).`);
+  if (words < 60 || words > 175) P.push(`Total narration is ${words} words (want 100-150).`);
   const kinds = sc.map((s) => s.verdict);
   if (format === 'verdict_list') {
     if (kinds.slice(1, 4).some((k) => k === 'none')) P.push('verdict_list: scenes 2-4 each need a verdict.');
@@ -154,7 +154,7 @@ async function makePlan(format) {
   const recent = U.readJson(path.join(U.DATA_DIR, 'lane_used.json'), { topics: [] }).topics.slice(-30);
   const sugg = await research();
   const system =
-    'You write 50-70 second YouTube Shorts scripts for @only_lanecash, a worldwide finance channel about side income, mostly digital. The channel separates LEGAL side hustles from ILLEGAL ones and from ones that LOOK safe and legal but are not, or depend on the country. ' +
+    'You write 40-60 second YouTube Shorts scripts for @only_lanecash, a worldwide finance channel about side income, mostly digital. The channel separates LEGAL side hustles from ILLEGAL ones and from ones that LOOK safe and legal but are not, or depend on the country. ' +
     'Audience is global: never assume one country\'s laws, taxes or currency; dollar amounts are approximate USD ranges. Calm, direct, plain English a teenager understands. You are not a lawyer or financial adviser: describe patterns, never give personal advice, never promise income, never invent statistics or studies, never name real companies, apps or people as scams.';
   let hint = '';
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -169,7 +169,7 @@ Allowed visuals per scene (the stickman is always on screen):
 - verdict: ${VERDICTS.join(', ')}. When a scene has a verdict, one sentence states it in words ("That one is illegal in many places.") and the stamp lands there.
 
 Rules:
-- Narration is spoken aloud by a lively cartoon-style finance presenter: plain English, no emojis, hashtags or URLs. Hook: one short question or surprising line (4-14 words). Each hustle/explainer scene: 3-4 short sentences, 35-55 words. Total about 130-190 words.
+- Narration is spoken aloud by a lively cartoon-style finance presenter: plain English, no emojis, hashtags or URLs. Hook: one short question or surprising line (4-14 words). Each hustle/explainer scene: 3-4 SHORT punchy sentences, 25-38 words. Total about 100-150 words (the video must stay about 40-60 seconds).
 - ALWAYS explain the hustle itself first as if the viewer has never heard the word (e.g. "Freelancing means doing a job for a client online, like writing or design, and they pay you per project."), then WHY it is legal or illegal (the real reason), then ONE shocking fact or consequence.
 - Careful wording for wrongdoing (often, can, may, usually, in many countries); no brand or person names; describe how the pattern works and why the person doing it is at risk.
 - Legal ones: realistic and honest about effort; earnings vary; mention a catch.
