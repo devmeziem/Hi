@@ -13,119 +13,99 @@ from stickman import *  # noqa: F401,F403
 _BG_CACHE = S._BG_CACHE
 
 
-OUT = (14, 16, 32)
-SKIN = (255, 232, 205)
-SUIT = (44, 58, 120)
-SUIT_HI = (70, 90, 170)
-PANTS = (58, 64, 98)
-SHIRT = (250, 250, 252)
-BOW = (232, 62, 74)
-HAIR = (34, 28, 46)
+BLACK = (10, 10, 14)
+RIM = (255, 255, 255)
+TIE = (232, 40, 56)
+TIE_HI = (255, 96, 104)
+MOUTH_IN = (196, 36, 58)
 
 
 def _mid(a, b, t):
     return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
 
 
-def tube(d, pts, w, fill):
-    """Sticker-style limb: dark outline, coloured core, round caps."""
-    dline(d, pts, w + 9, OUT, 0, 0, 0)
+def tube(d, pts, w, fill=BLACK, rim=4.5):
+    """Bold black line with a thin white rim so it pops on any background."""
+    dline(d, pts, w + rim * 2, RIM, 0, 0, 0)
     dline(d, pts, w, fill, 0, 0, 0)
 
 
 def draw_figure(d, J, f, sc, st, blink, frame, col=INK):
-    """Cartoon finance presenter: suit, bow tie, round glasses, expressive face. st: dict(mood, open, zn, look, beat)."""
+    """Black stickman presenter: thick black limbs, big round head with white eyes and a mouth, bold red tie."""
     if not isinstance(st, dict):
         st = dict(mood=st, open=0.0, zn=0.0, look=0.3, beat=0.0)
     sx = J['hip'][0]
-    d.ellipse([(sx - 130 * sc) * SS, (GROUND_Y - 4) * SS, (sx + 130 * sc) * SS, (GROUND_Y + 26 * sc) * SS], fill=(8, 10, 28))
-    wl, wa = 21 * sc, 15 * sc
-    # legs + shoes
+    d.ellipse([(sx - 120 * sc) * SS, (GROUND_Y - 4) * SS, (sx + 120 * sc) * SS, (GROUND_Y + 24 * sc) * SS], fill=(8, 8, 24))
+    wl, wa, wt = 21 * sc, 19 * sc, 27 * sc
     for k, fk in (('rKnee', 'rFoot'), ('lKnee', 'lFoot')):
-        tube(d, [J['hip'], J[k], J[fk]], wl, PANTS)
-        fx, fy = J[fk]
-        d.ellipse([(fx - 14 * sc) * SS, (fy - 11 * sc) * SS, (fx + (36 * f) * sc) * SS if f > 0 else (fx + 14 * sc) * SS, (fy + 12 * sc) * SS] if f > 0 else [(fx - 36 * sc) * SS, (fy - 11 * sc) * SS, (fx + 14 * sc) * SS, (fy + 12 * sc) * SS], fill=OUT)
-    # torso
+        tube(d, [J['hip'], J[k], J[fk], (J[fk][0] + f * 24 * sc, J[fk][1])], wl)
     hip, sh = J['hip'], J['sh']
-    ax, ay = sh[0] - hip[0], sh[1] - hip[1]
-    ln = math.hypot(ax, ay) or 1
-    px, py = -ay / ln, ax / ln
-    ws, wh = 46 * sc, 38 * sc
-    poly = [(sh[0] + px * ws, sh[1] + py * ws), (sh[0] - px * ws, sh[1] - py * ws), (hip[0] - px * wh, hip[1] - py * wh), (hip[0] + px * wh, hip[1] + py * wh)]
-    sp = [pt(x, y) for x, y in poly]
-    d.polygon(sp, fill=SUIT)
-    d.line(sp + [sp[0]], fill=OUT, width=int(8 * sc * SS), joint='curve')
-    # shirt V and buttons
-    top, mid = _mid(sh, J['nk'], 0.35), _mid(sh, hip, 0.55)
-    d.polygon([pt(*top), pt(sh[0] + px * 17 * sc, sh[1] + py * 17 * sc), pt(*mid), pt(sh[0] - px * 17 * sc, sh[1] - py * 17 * sc)], fill=SHIRT)
-    dline(d, [_mid(sh, hip, 0.25), mid], 3 * sc, SUIT_HI, 0, 0, 0)
-    # arms (behind the head)
+    tube(d, [hip, sh], wt)
+    tube(d, [sh, J['nk']], 17 * sc)
     for ek, hk in (('lElbow', 'lHand'), ('rElbow', 'rHand')):
-        tube(d, [sh, J[ek], J[hk]], wa, SUIT)
+        tube(d, [sh, J[ek], J[hk]], wa)
         hx2, hy2 = J[hk]
-        dcircle(d, hx2, hy2, 15 * sc, outline=OUT, fill=SKIN, w=5 * sc)
+        dcircle(d, hx2, hy2, 15 * sc, fill=RIM)
+        dcircle(d, hx2, hy2, 11 * sc, fill=BLACK)
+    # bold tie: knot at the neck, long blade down the chest
+    ax, ay = hip[0] - sh[0], hip[1] - sh[1]
+    ln = math.hypot(ax, ay) or 1
+    ux, uy = ax / ln, ay / ln
+    px, py = -uy, ux
+    k0 = _mid(sh, J['nk'], 0.25)
+    knot = [(k0[0] + px * 12 * sc, k0[1] + py * 12 * sc), (k0[0] - px * 12 * sc, k0[1] - py * 12 * sc), (k0[0] - px * 9 * sc + ux * 20 * sc, k0[1] - py * 9 * sc + uy * 20 * sc), (k0[0] + px * 9 * sc + ux * 20 * sc, k0[1] + py * 9 * sc + uy * 20 * sc)]
+    e0 = (k0[0] + ux * 18 * sc, k0[1] + uy * 18 * sc)
+    e1 = (k0[0] + ux * 96 * sc, k0[1] + uy * 96 * sc)
+    blade = [(e0[0] + px * 11 * sc, e0[1] + py * 11 * sc), (e0[0] - px * 11 * sc, e0[1] - py * 11 * sc), (e1[0] - px * 20 * sc, e1[1] - py * 20 * sc), (e1[0] + ux * 16 * sc, e1[1] + uy * 16 * sc), (e1[0] + px * 20 * sc, e1[1] + py * 20 * sc)]
+    for poly in (blade, knot):
+        sp = [pt(x, y) for x, y in poly]
+        d.polygon(sp, fill=TIE)
+        d.line(sp + [sp[0]], fill=RIM, width=int(3.5 * sc * SS), joint='curve')
+    dline(d, [(e0[0] + ux * 8 * sc, e0[1] + uy * 8 * sc), (e1[0] - ux * 8 * sc, e1[1] - uy * 8 * sc)], 4 * sc, TIE_HI, 0, 0, 0)
     # head
     hx, hy = J['head']
-    hy -= J['hr'] * 0.3
-    r = J['hr'] * 1.4
-    sc0, sc = sc, sc * 1.3
-    dcircle(d, hx, hy, r + 4 * sc, fill=OUT)
-    dcircle(d, hx, hy, r, fill=SKIN)
-    d.pieslice([(hx - r) * SS, (hy - r) * SS, (hx + r) * SS, (hy + r) * SS], 196, 344, fill=HAIR)
-    dcircle(d, hx, hy, r, outline=OUT, w=5 * sc)
-    dcircle(d, hx - f * r * 0.96, hy + 8 * sc, 11 * sc, fill=SKIN, outline=OUT, w=4 * sc)  # ear
+    hy -= J['hr'] * 0.18
+    r = J['hr'] * 1.22
+    dcircle(d, hx, hy, r + 5 * sc, fill=RIM)
+    dcircle(d, hx, hy, r, fill=BLACK)
     look = st.get('look', 0.3)
-    ex = f * (1 + 6 * look) * sc
+    ex = f * (1 + 7 * look) * sc
     mood = st.get('mood', 'smile')
     beat = st.get('beat', 0.0)
-    gl = 19 * sc
-    pts_eye = [(hx - 23 * sc + ex * 0.5, hy - 2 * sc), (hx + 23 * sc + ex * 0.5, hy - 2 * sc)]
-    dline(d, [(pts_eye[0][0] + gl, pts_eye[0][1]), (pts_eye[1][0] - gl, pts_eye[1][1])], 4 * sc, OUT, 0, 0, 0)
-    for si, (ex1, ey1) in zip((-1, 1), pts_eye):
-        dcircle(d, ex1, ey1, gl, outline=OUT, fill=(255, 255, 255), w=5 * sc)
+    erx, ery = r * 0.25, r * 0.31
+    eyes = [(hx - r * 0.38 + ex * 0.4, hy - r * 0.10), (hx + r * 0.38 + ex * 0.4, hy - r * 0.10)]
+    for si, (ex1, ey1) in zip((-1, 1), eyes):
         if blink:
-            dline(d, [(ex1 - 12 * sc, ey1 + 1 * sc), (ex1 + 12 * sc, ey1 + 1 * sc)], 4.5 * sc, OUT, 0, 0, 0)
+            dline(d, [(ex1 - erx, ey1), (ex1 + erx, ey1)], 5 * sc, RIM, 0, 0, 0)
         else:
-            dcircle(d, ex1 + ex * 0.9, ey1 + 1 * sc, 8 * sc, fill=OUT)
-            dcircle(d, ex1 + ex * 0.9 + 2.5 * sc, ey1 - 2.5 * sc, 2.6 * sc, fill=(255, 255, 255))
-        by = ey1 - (gl + 8 + 5 * beat * (1 if mood != 'frown' else 0.3)) * sc
+            d.ellipse([(ex1 - erx) * SS, (ey1 - ery) * SS, (ex1 + erx) * SS, (ey1 + ery) * SS], fill=RIM)
+            dcircle(d, ex1 + ex * 1.1, ey1 + 1.5 * sc, r * 0.12, fill=BLACK)
+        by = ey1 - ery - (9 + 7 * beat * (1 if mood != 'frown' else 0.3)) * sc
         if mood in ('smile', 'open'):
-            pts = [(ex1 - 13 * sc, by + 3 * sc), (ex1, by - 3 * sc), (ex1 + 13 * sc, by + 3 * sc)]
+            pts = [(ex1 - erx * 1.1, by + 3 * sc), (ex1, by - 4 * sc), (ex1 + erx * 1.1, by + 3 * sc)]
         elif mood == 'frown':
             inner = -si
-            pts = [(ex1 - inner * 13 * sc, by + 6 * sc), (ex1 + inner * 13 * sc, by - 5 * sc)]
+            pts = [(ex1 - inner * erx * 1.2, by + 8 * sc), (ex1 + inner * erx * 1.2, by - 6 * sc)]
         else:
-            pts = [(ex1 - 13 * sc, by), (ex1 + 13 * sc, by)]
-        dline(d, pts, 6 * sc, HAIR, 0, 0, 0)
-    # cheeks
-    for si in (-1, 1):
-        dcircle(d, hx + si * 33 * sc + ex * 0.4, hy + 24 * sc, 8 * sc, fill=(255, 168, 160))
-    my, mx = hy + 36 * sc, hx + ex * 0.7
+            pts = [(ex1 - erx * 1.1, by), (ex1 + erx * 1.1, by)]
+        dline(d, pts, 6 * sc, RIM, 0, 0, 0)
+    my, mx = hy + r * 0.50, hx + ex * 0.6
     op = st.get('open', 0.0)
     if op > 0.10:
         zn = st.get('zn', 0.0)
-        mw = (19 - 7 * op * (1 - zn)) * sc
-        mh = (3 + 15 * op) * sc
-        d.ellipse([(mx - mw) * SS, (my - mh) * SS, (mx + mw) * SS, (my + mh) * SS], fill=(70, 14, 30), outline=OUT, width=int(5 * sc * SS))
+        mw = r * (0.34 - 0.12 * op * (1 - zn))
+        mh = r * (0.05 + 0.30 * op)
+        d.ellipse([(mx - mw) * SS, (my - mh) * SS, (mx + mw) * SS, (my + mh) * SS], fill=MOUTH_IN, outline=RIM, width=int(4.5 * sc * SS))
         if op > 0.5:
-            d.ellipse([(mx - mw * 0.6) * SS, (my + mh * 0.2) * SS, (mx + mw * 0.6) * SS, (my + mh * 0.85) * SS], fill=(236, 96, 112))
-            d.rectangle([(mx - mw * 0.55) * SS, (my - mh * 0.95) * SS, (mx + mw * 0.55) * SS, (my - mh * 0.45) * SS], fill=(255, 255, 255))
+            d.ellipse([(mx - mw * 0.55) * SS, (my + mh * 0.25) * SS, (mx + mw * 0.55) * SS, (my + mh * 0.85) * SS], fill=(240, 110, 124))
     elif mood == 'frown':
-        pts = [(mx + math.cos(a_) * 16 * sc, my + 10 * sc - math.sin(a_) * 11 * sc) for a_ in np.linspace(0.3, math.pi - 0.3, 9)]
-        dline(d, pts, 5.5 * sc, OUT, 0, 0, 0)
+        pts = [(mx + math.cos(a_) * r * 0.30, my + r * 0.16 - math.sin(a_) * r * 0.20) for a_ in np.linspace(0.3, math.pi - 0.3, 9)]
+        dline(d, pts, 6 * sc, RIM, 0, 0, 0)
     elif mood == 'flat':
-        dline(d, [(mx - 14 * sc, my), (mx + 14 * sc, my)], 5.5 * sc, OUT, 0, 0, 0)
+        dline(d, [(mx - r * 0.28, my), (mx + r * 0.28, my)], 6 * sc, RIM, 0, 0, 0)
     else:
-        pts = [(mx + math.cos(a_) * 19 * sc, my - 6 * sc + math.sin(a_) * 13 * sc) for a_ in np.linspace(0.2, math.pi - 0.2, 9)]
-        dline(d, pts, 5.5 * sc, OUT, 0, 0, 0)
-    sc = sc0
-    # bow tie on top of the collar
-    bt = _mid(sh, J['nk'], 0.3)
-    for sgn in (-1, 1):
-        tri = [pt(bt[0], bt[1]), pt(bt[0] + sgn * 30 * sc, bt[1] - 14 * sc), pt(bt[0] + sgn * 30 * sc, bt[1] + 14 * sc)]
-        d.polygon(tri, fill=BOW)
-        d.line(tri + [tri[0]], fill=OUT, width=int(4 * sc * SS))
-    dcircle(d, bt[0], bt[1], 8 * sc, fill=BOW, outline=OUT, w=4 * sc)
+        pts = [(mx + math.cos(a_) * r * 0.36, my - r * 0.10 + math.sin(a_) * r * 0.24) for a_ in np.linspace(0.2, math.pi - 0.2, 9)]
+        dline(d, pts, 6 * sc, RIM, 0, 0, 0)
 
 
 THEMES = {
@@ -161,21 +141,52 @@ def background(style):
     return im
 
 
+def cam_target(kind, head):
+    if kind == 'face':
+        return (head[0] + 30, head[1] + 70, 2.05)
+    if kind == 'prop':
+        return (780, 960, 1.85)
+    if kind == 'low':
+        return (540, 1010, 1.25)
+    return (540, 883, 1.0)
+
+
+def cam_at(sc, tl, head):
+    shots = sc.get('shots') or []
+    cur = cam_target('wide', head)
+    prev = cur
+    t_start = 0.0
+    for sh in shots:
+        if sh['t'] <= tl:
+            prev = cur
+            cur = cam_target(sh['cam'], head)
+            t_start = sh['t']
+        else:
+            break
+    u = ease_io((tl - t_start) / 0.42) if t_start > 0 else 1.0
+    cx, cy, z = lerp(prev[0], cur[0], u), lerp(prev[1], cur[1], u), lerp(prev[2], cur[2], u)
+    punch = 0.07 * (1 - ease_out((tl - t_start) / 0.22)) if t_start > 0 else 0.0
+    return cx, cy, z * (1 + punch)
+
+
 def render_scene_frame(sc, tl, gframe, sc_index):
     img = background(sc.get('bg', 'indigo')).copy().convert('RGBA')
     d = ImageDraw.Draw(img)
-    # number badge + title
     if sc.get('num') is not None:
-        r = 78 * clamp(out_back(tl / 0.35), 0, 1.2)
+        k = clamp(tl / 0.35)
+        r = 78 * clamp(out_back(k), 0, 1.2)
         dcircle(d, 540, 300, r, outline=AMBER, fill=(40, 34, 10), w=9)
-        dtext(d, 540, 304, str(sc['num']), 96 * clamp(out_back(tl / 0.35), 0, 1.2), AMBER)
+        dtext(d, 540, 304, str(sc['num']), 96 * clamp(out_back(k), 0, 1.2), AMBER)
     if sc.get('title'):
         lines = wrap(sc['title'].upper(), 74, 930)
-        fade = clamp((tl - 0.1) / 0.3)
+        k = clamp((tl - 0.04) / 0.26)
+        sz = 74 * (1 + 0.55 * (1 - ease_out(k)))
+        fade = clamp((tl - 0.02) / 0.12)
         for i, l in enumerate(lines):
             col = tuple(int(lerp(theme_of(sc.get('bg', 'indigo'))[0][j], INK[j], fade)) for j in range(3))
-            dtext(d, 540, (470 if sc.get('num') is not None else 330) + i * 92, l, 74, col, stroke=7, stroke_fill=(10, 12, 34))
+            dtext(d, 540, (470 if sc.get('num') is not None else 330) + i * 92, l, sz, col, stroke=7, stroke_fill=(10, 12, 34))
     hands = {}
+    head = (540, 760)
     blink = ((tl + sc_index * 0.9) % 3.3) < 0.12
     if sc.get('board'):
         u = ease_out(tl / 0.4)
@@ -189,6 +200,7 @@ def render_scene_frame(sc, tl, gframe, sc_index):
             st = a['_anim'][min(int(round(tl * FPS)), len(a['_anim']) - 1)]
             J = figure(st['pose'], st['x'], 1, scl)
             hands['lHand'], hands['rHand'] = J['lHand'], J['rHand']
+            head = J['head']
             draw_figure(d, J, 1, scl, st, blink, gframe)
         else:
             pose, x, f, mouth = actor_at(a, tl)
@@ -197,35 +209,77 @@ def render_scene_frame(sc, tl, gframe, sc_index):
             pose['bob'] += math.sin(tl * 2.6 + 1) * 2.2
             J = figure(pose, x, f, scl)
             hands['lHand'], hands['rHand'] = J['lHand'], J['rHand']
+            head = J['head']
             draw_figure(d, J, f, scl, mouth, blink, gframe)
     for pr in sc.get('props', []):
         draw_prop(d, pr, tl, gframe, hands)
     flash = 0
     if sc.get('stamp'):
         flash = draw_stamp(img, sc['stamp'], tl)
-    d = ImageDraw.Draw(img)
-    draw_caption(d, sc['_chunks'], tl)
     if flash > 0:
         col = STAMPS[sc['stamp']['kind']][1]
-        img = Image.blend(img, Image.new('RGBA', img.size, (*col, 255)), 0.16 * flash)
-    # camera: slow push-in, entrance punch, stamp shake
-    z = lerp(1.0, sc.get('zoom', 1.07), ease_io(tl / sc['dur'])) * (1 + 0.05 * (1 - ease_out(tl / 0.18)))
-    ox = oy = 0
-    if sc.get('stamp') and 0 <= tl - sc['stamp']['t'] < 0.35:
-        k = (tl - sc['stamp']['t'])
-        amp = 14 * (1 - k / 0.35) * SS
-        ox, oy = math.sin(k * 90) * amp, math.cos(k * 77) * amp
+        img = Image.blend(img, Image.new('RGBA', img.size, (*col, 255)), 0.22 * flash)
+    # camera: shot list (wide / face close-up / prop close-up), handheld drift, slam shakes
+    cx, cy, z = cam_at(sc, tl, head)
+    cx += math.sin(tl * 1.3) * 7
+    cy += math.cos(tl * 1.7) * 6
+    z *= 1 + 0.012 * math.sin(tl * 0.9) + 0.05 * (1 - ease_out(tl / 0.18))
+    z *= lerp(1.0, sc.get('zoom', 1.05), ease_io(tl / sc['dur']))
+    ox = oy = 0.0
+    shakes = [(0.06, 0.30, 12)]  # title slam
+    if sc.get('stamp'):
+        shakes.append((sc['stamp']['t'], 0.45, 26))
+    for t0, dur, amp0 in shakes:
+        k = tl - t0
+        if 0 <= k < dur:
+            amp = amp0 * (1 - k / dur) * SS
+            ox += math.sin(k * 95) * amp
+            oy += math.cos(k * 83) * amp
     cw, ch = W * SS / z, H * SS / z
-    x0 = clamp(W * SS / 2 - cw / 2 + ox, 0, W * SS - cw)
-    y0 = clamp(H * SS * 0.46 - ch / 2 + oy, 0, H * SS - ch)
-    return img.convert('RGB').resize((W, H), Image.BILINEAR, box=(x0, y0, x0 + cw, y0 + ch))
+    x0 = clamp(cx * SS - cw / 2 + ox, 0, W * SS - cw)
+    y0 = clamp(cy * SS - ch / 2 + oy, 0, H * SS - ch)
+    out = img.convert('RGB').resize((W * SS, H * SS), Image.BILINEAR, box=(x0, y0, x0 + cw, y0 + ch))
+    draw_caption(ImageDraw.Draw(out), sc['_chunks'], tl)  # captions stay fixed on screen whatever the camera does
+    return out.resize((W, H), Image.LANCZOS)
 
 
+_orig_synth = S.synth
+
+
+def synth(kind):
+    if kind == 'slam':
+        n = np.arange(int(SR * 0.7)) / SR
+        rng = np.random.RandomState(5)
+        boom = 1.0 * np.sin(2 * np.pi * (46 + 60 * np.exp(-14 * n)) * n) * np.exp(-6.5 * n)
+        crack = 0.6 * rng.uniform(-1, 1, n.size) * np.exp(-55 * n)
+        return np.clip(boom + crack, -1, 1)
+    return _orig_synth(kind)
+
+
+def build_sfx(spec):
+    ev, t0 = [], 0.0
+    for sc in spec['scenes']:
+        ev.append((t0, 'whoosh', 0.5))
+        ev.append((t0 + 0.10, 'slam', 0.8))
+        for sh in sc.get('shots', []):
+            if sh['t'] > 0.2:
+                ev.append((t0 + sh['t'] - 0.08, 'whoosh', 0.38))
+        for pr in sc.get('props', []):
+            if pr['kind'] in ('coin', 'bill', 'box', 'phone', 'laptop', 'warning', 'siren', 'card', 'bubble', 'check', 'cross', 'chart'):
+                ev.append((t0 + pr.get('t', 0), 'pop', 0.45))
+        if sc.get('stamp'):
+            k = sc['stamp']['kind']
+            ev.append((t0 + sc['stamp']['t'], 'slam', 1.0))
+            ev.append((t0 + sc['stamp']['t'] + 0.08, 'ding' if k == 'legal' else 'buzz', 0.55))
+        t0 += sc['dur']
+    return ev, t0
 
 
 S.draw_figure = draw_figure
 S.background = background
 S.render_scene_frame = render_scene_frame
+S.synth = synth
+S.build_sfx = build_sfx
 
 if __name__ == '__main__':
     S.main()
