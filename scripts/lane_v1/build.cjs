@@ -75,6 +75,32 @@ function gestFor(i, sc, dur, words) {
   return { x0: entrance ? -150 : x, gest: g, hasProps };
 }
 
+/** Camera shot list: cut on every sentence start (and mid-way through long sentences) between wide, face close-up and prop close-up. */
+function shotsFor(i, sc, words, hasProps, verdictSent) {
+  const ws = sc.narration.split(/\s+/).filter(Boolean);
+  const cuts = []; // word indexes where a new shot may start, with sentence number
+  let sIdx = 0, first = true, runLen = 0;
+  ws.forEach((w, idx) => {
+    if (first) { cuts.push({ idx, s: sIdx }); first = false; runLen = 0; }
+    else if (runLen === 7 && ws.length - idx > 5 && !/[.!?]["”']?$/.test(ws[idx - 1])) cuts.push({ idx, s: sIdx, mid: true });
+    runLen++;
+    if (/[.!?]["”']?$/.test(w)) { first = true; sIdx++; }
+  });
+  const seq = hasProps ? ['face', 'prop', 'wide', 'face', 'prop', 'wide'] : ['face', 'low', 'wide', 'face', 'low', 'wide'];
+  const shots = [{ t: 0, cam: i === 0 ? 'face' : 'wide' }];
+  let n = i === 0 ? 1 : 0;
+  cuts.forEach((c, k) => {
+    if (k === 0 && i !== 0) return;
+    if (i === 0 && k === 0) return;
+    const t = +Math.max(0.5, words[Math.min(c.idx, words.length - 1)][1] - 0.05).toFixed(2);
+    if (t <= shots[shots.length - 1].t + 0.9) return;
+    const cam = c.s === verdictSent && !c.mid ? 'wide' : seq[n % seq.length];
+    shots.push({ t, cam });
+    n++;
+  });
+  return shots;
+}
+
 async function buildSpec(plan, workDir) {
   U.ensureDir(workDir);
   const scenes = [];
@@ -93,14 +119,16 @@ async function buildSpec(plan, workDir) {
     const gp = gestFor(i, sc, dur, words);
     const entry = { dur, title: sc.heading, words, bg: sc.verdict === 'legal' ? 'teal' : BAD.includes(sc.verdict) ? 'crimson' : sc.verdict === 'depends' ? 'amber' : 'indigo', actors: [{ x0: gp.x0, gest: gp.gest }], props: layoutProps(sc, dur), board: i > 0 && gp.hasProps };
     if (sc.num) entry.num = sc.num;
+    let vi = -1;
     if (sc.verdict !== 'none') {
       const sents = sc.narration.trim().match(/[^.!?]+[.!?]+["”']?/g) || [sc.narration];
-      let vi = sents.length - 1;
+      vi = sents.length - 1;
       while (vi > 0 && !/(legal|illegal|fraud|scam|risk|depends|varies|fine|safe|allowed|against the law|crime)/i.test(sents[vi])) vi--;
       const nBefore = sents.slice(0, vi).join(' ').split(/\s+/).filter(Boolean).length;
       const t = Math.min(dur - 0.9, (words[Math.max(0, Math.min(words.length - 1, nBefore))][1]) + 0.1);
-      entry.stamp = { t: +Math.max(1.4, t).toFixed(2), kind: sc.verdict };
+      entry.stamp = { t: +Math.max(1.4, t).toFixed(2), kind: sc.verdict, y: 1272, scale: 0.55 };
     }
+    entry.shots = shotsFor(i, sc, words, gp.hasProps, vi);
     scenes.push(entry);
   }
   const total = durs.reduce((a, b) => a + b, 0);
