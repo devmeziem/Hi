@@ -177,9 +177,10 @@ Allowed visuals per scene (the stickman is always on screen):
 - verdict: ${VERDICTS.join(', ')}. When a scene has a verdict, its LAST sentence states it in words ("That one is illegal in many places.", "Selling templates is legal."), because the stamp lands as that sentence starts.
 
 Rules:
-- Narration: every scene after the hook is 2-3 short sentences (about 14-26 words); the hook is one short question or surprising line (4-14 words); total 55-120 words; spoken aloud, no emojis, no hashtags, no URLs. Length example for ONE scene about a different topic, do not reuse it: "Selling printable planners online is legal. Many beginners make roughly a few hundred dollars a month. That one is legal."
+- Narration: every scene after the hook is 2-3 short sentences (about 14-26 words); the hook is one short question or surprising line (4-14 words); total 55-120 words; spoken aloud, no emojis, no hashtags, no URLs. Length example for ONE scene about a different topic (copy only the length, never the words): "Reselling thrifted clothes online is allowed almost everywhere. Sellers often earn around a hundred dollars a month, and returns eat some of it. So this one is legal."
 - Scenes about wrongdoing: careful wording (often, can, may, usually, in many countries), no brand or person names. Describe how the pattern works and why the person doing it is the one at risk.
 - Legal ones: realistic and honest about effort, earnings vary, mention a catch.
+- Accuracy: freelancing, selling products online, investing in stocks or crypto, surveys, print-on-demand and tutoring are legal in most countries (they can still be risky or lose money; say risky, not illegal). Only call something illegal or a scam when the pattern itself is: reshipping or money-mule jobs, pyramid schemes, fake reviews for pay, unlicensed financial advice in many places, account selling that breaks platform rules, advance-fee job offers.
 - Mostly digital hustles. Never claim guaranteed income. Never say "100%". Never give tax or legal advice for a specific person.
 - The last scene says that rules differ by country and to check your local rules.
 - "heading" is the on-screen title of the scene (4-44 characters, plain words).
@@ -189,14 +190,14 @@ What people type into YouTube search right now (use for ideas and wording when t
 ${hint}
 Return JSON only:
 {"topic": "short topic phrase", "hustles": ["name"], "scenes": [{"num": null, "heading": "...", "narration": "...", "verdict": "none", "pose_a": "idle", "pose_b": "think", "mouth": "smile", "props": [{"kind": "phone"}], "amount": null}]}`;
-    const j = normalize(await AI.llmJson(system, user, { maxTokens: 2600 }), format);
+    const j = normalize(await AI.llmJson(system, user, { maxTokens: 2600, prefer: ['gemini', 'groq'] }), format);
     if (!j || !j.scenes) { hint = 'Previous attempt was not valid JSON. '; continue; }
     const problem = validate(j, format, recent);
     if (problem) { hint = `Previous attempt was rejected for these reasons - fix ALL of them: ${problem}\n`; U.log('plan rejected: ' + problem); continue; }
     const judge = await AI.llmJson(
       'You are a careful fact-checker and YouTube policy reviewer for a finance channel.',
       `Review this Short script for a global audience.\n${j.scenes.map((s, i) => `${i + 1}. [${s.verdict}] ${s.narration}`).join('\n')}\n\nCheck: (1) every legal/illegal verdict is accurate for most countries as worded, or clearly says it depends; (2) no income promises, invented statistics, personal advice or real brand/person accusations; (3) the narration matches each scene's verdict; (4) it reads as natural, grammatical English with a clear point. JSON only: {"ok": true or false, "problem": "what to fix"}`,
-      { maxTokens: 250 }
+      { maxTokens: 250, prefer: ['groq', 'gemini'] }
     );
     if (!judge || judge.ok !== true) { hint = `Previous attempt was rejected by the reviewer${judge && judge.problem ? ': ' + judge.problem : ''}. Rewrite it.\n`; U.log('plan judged unsafe/unclear: ' + (judge && judge.problem)); continue; }
     return j;
