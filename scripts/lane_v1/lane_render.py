@@ -178,9 +178,6 @@ def background(style):
     arr[GROUND_Y:, :, :] = (arr[GROUND_Y:, :, :] * 0.62).astype(np.uint8)
     arr[GROUND_Y - 3:GROUND_Y + 3, :, :] = 255
     im = Image.fromarray(arr).resize((W * SS, H * SS), Image.BILINEAR)
-    d = ImageDraw.Draw(im)
-    for i, (x, y, r) in enumerate([(110, 260, 46), (960, 170, 30), (900, 900, 22), (80, 1000, 28), (990, 560, 36)]):
-        dcircle(d, x, y, r, fill=tuple(min(255, c + 22) for c in top))
     _BG_CACHE[style] = im
     return im
 
@@ -260,6 +257,103 @@ def draw_caption(d, chunks, tl):
         x += wd + sp + 8
 
 
+BUBBLES = [(110, 260, 46), (960, 170, 30), (900, 900, 22), (80, 1000, 28), (990, 560, 36), (500, 130, 24), (300, 620, 20)]
+
+
+def decor(img, sc, tl, off):
+    """Scenery that changes per scene and scrolls (parallax) while the presenter walks."""
+    style = sc.get('bg', 'indigo')
+    top = theme_of(style)[0]
+    d = ImageDraw.Draw(img)
+    bgv = sc.get('bgv', 0)
+    if bgv == 0:  # city skyline behind the presenter
+        dark = tuple(int(c * 0.55) for c in top)
+        win = tuple(min(255, int(c * 0.55) + 46) for c in top)
+        shift = off * 0.28
+        base = int(shift // 170)
+        frac = shift - base * 170
+        for k in range(-1, 8):
+            idx = k + base
+            x = k * 170 - frac
+            h = 230 + (idx * 97 % 5) * 70
+            d.rectangle([x * SS, (GROUND_Y - h) * SS, (x + 150) * SS, GROUND_Y * SS], fill=dark)
+            for wy in range(int(GROUND_Y - h + 34), GROUND_Y - 40, 58):
+                for wx in (x + 28, x + 84):
+                    if (idx * 7 + wy // 58) % 3:
+                        d.rectangle([wx * SS, wy * SS, (wx + 26) * SS, (wy + 30) * SS], fill=win)
+    else:  # soft translucent pattern layer
+        lay = Image.new('RGBA', (W // 2, H // 2), (0, 0, 0, 0))
+        ld = ImageDraw.Draw(lay)
+        if bgv == 1:
+            for k in range(-4, 10):
+                x0 = k * 220 - (off * 0.3) % 220
+                ld.polygon([(x0 / 2, 0), ((x0 + 90) / 2, 0), ((x0 + 90 - 520) / 2, GROUND_Y / 2), ((x0 - 520) / 2, GROUND_Y / 2)], fill=(255, 255, 255, 26))
+        else:
+            sx = (off * 0.3) % 120
+            for gy in range(60, GROUND_Y, 120):
+                for gx in range(-120, W + 120, 120):
+                    ld.ellipse([(gx - sx) / 2 - 5, gy / 2 - 5, (gx - sx) / 2 + 5, gy / 2 + 5], fill=(255, 255, 255, 40))
+        lay = lay.resize((W * SS, H * SS), Image.BILINEAR)
+        img.alpha_composite(lay)
+        d = ImageDraw.Draw(img)
+    light = tuple(min(255, c + 22) for c in top)
+    for i, (x, y, r) in enumerate(BUBBLES):
+        xx = (x - off * (0.35 + 0.1 * (i % 3))) % 1200 - 60
+        dcircle(d, xx, y + math.sin(tl * 0.8 + i) * 8, r, fill=light)
+    for k in range(-1, 6):  # floor marks scroll at full speed
+        x = k * 260 - off % 260
+        d.rectangle([x * SS, (GROUND_Y + 78) * SS, (x + 120) * SS, (GROUND_Y + 92) * SS], fill=(118, 120, 150))
+
+
+def apply_transition(out, sc, tl):
+    """Scene-in transition over the previous scene's backdrop: swipe, push, fade or iris."""
+    kind, T = sc.get('tin'), 0.42
+    if not kind or tl >= T:
+        return out
+    u = ease_io(tl / T)
+    w, h = out.size
+    back = background(sc.get('prev_bg', 'indigo')).convert('RGB')
+    if kind == 'fade':
+        return Image.blend(back.point(lambda v: int(v * 0.35)), out, u)
+    if kind == 'iris':
+        mask = Image.new('L', (w, h), 0)
+        r = u * 1.3 * h
+        ImageDraw.Draw(mask).ellipse([w / 2 - r, h * 0.45 - r, w / 2 + r, h * 0.45 + r], fill=255)
+        res = back.copy()
+        res.paste(out, (0, 0), mask)
+        if u < 0.98:
+            ImageDraw.Draw(res).ellipse([w / 2 - r, h * 0.45 - r, w / 2 + r, h * 0.45 + r], outline=(255, 255, 255), width=int(10 * SS))
+        return res
+    canvas = back.copy()
+    if kind == 'push':
+        canvas = Image.new('RGB', (w, h), (6, 8, 24))
+        canvas.paste(back, (-int(u * 0.4 * w), 0))
+    x = int((1 - u) * w)
+    canvas.paste(out, (x, 0))
+    cd = ImageDraw.Draw(canvas)
+    if u < 0.97:
+        cd.rectangle([x - 18 * SS, 0, x, h], fill=(255, 255, 255))
+        for j in range(7):  # speed lines trailing the swipe
+            ly = int(h * (0.1 + 0.13 * j))
+            cd.rectangle([min(x - 18 * SS - 2, x - int((200 + 90 * j % 5) * SS * (1 - u))), ly, x - 18 * SS, ly + 6 * SS], fill=(255, 255, 255))
+    return canvas
+
+
+def draw_prop(d, pr, tl, gframe, hands):
+    if pr.get('kind') == 'follow':
+        s = prop_scale(pr, tl)
+        if s <= 0.01:
+            return
+        x, y = pr.get('x', 480), pr.get('y', 575)
+        text = 'FOLLOW @only_lanecash'
+        px = 44 * s
+        wd, ht = twidth(text, px) + 80 * s, 88 * s
+        d.rounded_rectangle([(x - wd / 2) * SS, (y - ht / 2) * SS, (x + wd / 2) * SS, (y + ht / 2) * SS], radius=ht / 2 * SS, fill=TIE, outline=RIM, width=max(1, int(5 * s * SS)))
+        dtext(d, x, y + 1, text, px, RIM)
+        return
+    return S.draw_prop(d, pr, tl, gframe, hands)
+
+
 def cam_target(kind, head):
     if kind == 'hookface':
         return (head[0] + 20, head[1] + 60, 2.45)
@@ -311,6 +405,10 @@ def render_scene_frame(sc, tl, gframe, sc_index):
     img = background(sc.get('bg', 'indigo')).copy().convert('RGBA')
     d = ImageDraw.Draw(img)
     _TIE_STYLE[0] = sc.get('tie', 'tie')
+    walk = sc.get('walk', 0)
+    off = sc_index * 700 + 560 * walk * (ease_out(tl / walk) if tl < walk else 1.0)
+    decor(img, sc, tl, off)
+    d = ImageDraw.Draw(img)
     if sc.get('money'):
         money_rain(d, tl)
     wide_now = cam_kind(sc, tl) == 'wide'
@@ -340,7 +438,10 @@ def render_scene_frame(sc, tl, gframe, sc_index):
         scl = a.get('scale', SCALE)
         if '_anim' in a:
             st = a['_anim'][min(int(round(tl * FPS)), len(a['_anim']) - 1)]
-            J = figure(st['pose'], st['x'], 1, scl)
+            pose = st['pose']
+            if walk and tl < walk + 0.25:  # walking in place while the background moves
+                pose = lerp_pose(walk_pose(tl, pose), pose, ease_io(clamp((tl - walk) / 0.25)))
+            J = figure(pose, st['x'], 1, scl)
             hands['lHand'], hands['rHand'] = J['lHand'], J['rHand']
             head = J['head']
             draw_figure(d, J, 1, scl, st, blink, gframe)
@@ -381,6 +482,7 @@ def render_scene_frame(sc, tl, gframe, sc_index):
     x0 = clamp(cx * SS - cw / 2 + ox, 0, W * SS - cw)
     y0 = clamp(cy * SS - ch / 2 + oy, 0, H * SS - ch)
     out = img.convert('RGB').resize((W * SS, H * SS), Image.BILINEAR, box=(x0, y0, x0 + cw, y0 + ch))
+    out = apply_transition(out, sc, tl)
     draw_caption(ImageDraw.Draw(out), sc['_chunks'], tl)  # captions stay fixed on screen whatever the camera does
     return out.resize((W, H), Image.LANCZOS)
 
@@ -407,7 +509,7 @@ def build_sfx(spec):
             if sh['t'] > 0.2:
                 ev.append((t0 + sh['t'] - 0.08, 'whoosh', 0.38))
         for pr in sc.get('props', []):
-            if pr['kind'] in ('coin', 'bill', 'box', 'phone', 'laptop', 'warning', 'siren', 'card', 'bubble', 'check', 'cross', 'chart'):
+            if pr['kind'] in ('coin', 'bill', 'box', 'phone', 'laptop', 'warning', 'siren', 'card', 'bubble', 'check', 'cross', 'chart', 'follow'):
                 ev.append((t0 + pr.get('t', 0), 'pop', 0.45))
         if sc.get('stamp'):
             k = sc['stamp']['kind']
