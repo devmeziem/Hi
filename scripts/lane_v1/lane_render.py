@@ -148,11 +148,27 @@ def cam_target(kind, head):
         return (780, 960, 1.85)
     if kind == 'low':
         return (540, 1010, 1.25)
-    return (540, 883, 1.0)
+    return (540, 900, 1.08)
+
+
+def shots_of(sc):
+    shots = list(sc.get('shots') or [])
+    if sc.get('stamp'):  # the verdict stamp always lands on a wide shot so it is fully visible
+        ts = sc['stamp']['t'] - 0.05
+        shots = [x for x in shots if x['t'] < ts] + [{'t': ts, 'cam': 'wide'}]
+    return shots
+
+
+def cam_kind(sc, tl):
+    kind = 'wide'
+    for sh in shots_of(sc):
+        if sh['t'] <= tl:
+            kind = sh['cam']
+    return kind
 
 
 def cam_at(sc, tl, head):
-    shots = sc.get('shots') or []
+    shots = shots_of(sc)
     cur = cam_target('wide', head)
     prev = cur
     t_start = 0.0
@@ -172,12 +188,13 @@ def cam_at(sc, tl, head):
 def render_scene_frame(sc, tl, gframe, sc_index):
     img = background(sc.get('bg', 'indigo')).copy().convert('RGBA')
     d = ImageDraw.Draw(img)
-    if sc.get('num') is not None:
+    wide_now = cam_kind(sc, tl) == 'wide'
+    if sc.get('num') is not None and wide_now:
         k = clamp(tl / 0.35)
         r = 78 * clamp(out_back(k), 0, 1.2)
         dcircle(d, 540, 300, r, outline=AMBER, fill=(40, 34, 10), w=9)
         dtext(d, 540, 304, str(sc['num']), 96 * clamp(out_back(k), 0, 1.2), AMBER)
-    if sc.get('title'):
+    if sc.get('title') and wide_now:
         lines = wrap(sc['title'].upper(), 74, 930)
         k = clamp((tl - 0.04) / 0.26)
         sz = 74 * (1 + 0.55 * (1 - ease_out(k)))
