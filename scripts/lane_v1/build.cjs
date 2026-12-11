@@ -9,8 +9,10 @@ const VOICE = { voice: process.env.LANE_VOICE || 'en-US-ChristopherNeural', rate
 const LEAD = 0.2; // silence before the voice in each scene
 const TAIL = 0.3; // breathing room after the voice
 const PITCH_UP = Math.min(1.3, Math.max(1.0, parseFloat(process.env.LANE_PITCHUP || '1.13'))); // cartoon voice: higher pitch, same speed
-// fixed-but-varied outro (spoken, no AI call): names the channel
-const OUTROS = ['Follow Lane Cash for more.', 'Want more? Follow Lane Cash.', 'New hustles checked often. Follow Lane Cash.', 'Follow Lane Cash so you never miss the next one.'];
+// ending screen: spoken line names the channel (auto-detected), card theme and pill style rotate per video
+const OUTROS = ['Follow {n} for more.', 'Want more? Follow {n}.', 'New videos all the time. Follow {n}.', 'Follow {n} so you never miss the next one.'];
+const OUTRO_BG = ['black', 'black', 'black', 'wine', 'forest', 'navy', 'plum'];
+const PILLS = ['red', 'white', 'green'];
 const TRANS = ['swipe', 'push', 'fade', 'iris'];
 const BAD = ['illegal', 'scam', 'risky'];
 const MONEY_RE = /\b(money|cash|income|earn\w*|paid|pay|profit|dollars?|rich|salary|invest\w*|sell\w*|sales|revenue|freelanc\w*|\$)/i;
@@ -51,7 +53,6 @@ function layoutProps(sc, dur, last) {
   if (bubble) out.push({ kind: 'bubble', t: t0 + 0.5, x: 695, y: 800, text: bubble.text, tail: 'left' });
   kinds.filter((p) => p.kind === 'warning' || p.kind === 'siren').forEach((a, i) => out.push({ kind: a.kind, t: +(dur * 0.35 + i * 0.3).toFixed(2), x: a.kind === 'siren' ? 600 : 800, y: 1100, s: 0.9 }));
   if (sc.amount) out.push({ kind: 'counter', t: 1.4, x: 695, y: 1165, from: 0, to: sc.amount.to, prefix: sc.amount.prefix, suffix: sc.amount.suffix || '', size: 62 });
-  if (last) out.push({ kind: 'follow', t: +Math.max(0.8, dur * 0.35).toFixed(2), x: 480, y: 575 });
   return out;
 }
 
@@ -119,18 +120,22 @@ function shotsFor(i, sc, words, hasProps, verdictSent) {
   return shots;
 }
 
-async function buildSpec(plan, workDir) {
+async function buildSpec(plan, workDir, channel) {
+  channel = channel || {};
+  const chName = String(channel.title || 'us').replace(/[^\p{L}\p{N} '&.-]/gu, ' ').replace(/\s+/g, ' ').trim() || 'us';
+  const chHandle = String(channel.handle || '').trim();
   U.ensureDir(workDir);
   const scenes = [];
   const durs = [];
   const files = [];
   const leads = [];
   let prevBg = 'indigo', prevTrans = '';
-  const outro = OUTROS[Math.floor(Math.random() * OUTROS.length)];
-  for (let i = 0; i < plan.scenes.length; i++) {
-    const sc = Object.assign({}, plan.scenes[i]);
-    const isLast = i === plan.scenes.length - 1;
-    if (isLast && !/lane cash/i.test(sc.narration)) sc.narration = sc.narration.replace(/\s+$/, '') + ' ' + outro;
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  const all = plan.scenes.map((x) => Object.assign({}, x));
+  all.push({ heading: '', narration: pick(OUTROS).replace('{n}', chName), verdict: 'none', pose_a: 'point_up', pose_b: 'celebrate', mouth: 'smile', props: [], isOutro: true });
+  for (let i = 0; i < all.length; i++) {
+    const sc = all[i];
+    const isLast = false;
     const f = path.join(workDir, `lane_v${i}.mp3`);
     await Audio.speak(sc.narration, f, VOICE);
     // per clip: cut leading/trailing silence and cap long pauses, then cartoon pitch-up at constant speed + punchy compression
@@ -156,6 +161,13 @@ async function buildSpec(plan, workDir) {
     prevBg = entry.bg;
     if (MONEY_RE.test(sc.narration + ' ' + (sc.heading || '')) || sc.amount) entry.money = true;
     if (sc.num) entry.num = sc.num;
+    if (sc.isOutro) {
+      entry.bg = pick(OUTRO_BG);
+      entry.bgv = 0;
+      entry.board = false;
+      entry.money = false;
+      entry.outro = { t: 0.3, word1: 'FOLLOW', word2: pick(['FOR MORE', 'FOR MORE', 'FOR PART 2', 'DON\'T MISS OUT']), handle: chHandle || chName, pill: pick(PILLS) };
+    }
     let vi = -1;
     if (sc.verdict !== 'none') {
       const sents = sc.narration.trim().match(/[^.!?]+[.!?]+["”']?/g) || [sc.narration];
@@ -165,7 +177,7 @@ async function buildSpec(plan, workDir) {
       const t = Math.min(dur - 0.9, (words[Math.max(0, Math.min(words.length - 1, nBefore))][1]) + 0.1);
       entry.stamp = { t: +Math.max(1.4, t).toFixed(2), kind: sc.verdict, x: 320, y: 1165, scale: 0.5 };
     }
-    entry.shots = shotsFor(i, sc, words, gp.hasProps, vi);
+    entry.shots = sc.isOutro ? [{ t: 0, cam: 'wide' }] : shotsFor(i, sc, words, gp.hasProps, vi);
     scenes.push(entry);
   }
   const total = durs.reduce((a, b) => a + b, 0);

@@ -1,5 +1,5 @@
 'use strict';
-/** AI-written title / description / tags for @only_lanecash. No templates, no fallback: throws if the AI cannot deliver. */
+/** AI-written title / description / tags for a finance channel. No templates, no fallback: throws if the AI cannot deliver. */
 const path = require('path');
 const U = require('../stoic_v2/util.cjs');
 const AI = require('../stoic_v2/ai.cjs');
@@ -9,7 +9,7 @@ const EMOJI = new RegExp('[' + [[0x1F000, 0x1FFFF], [0x2600, 0x27BF], [0x23E9, 0
 const BANNED = /\b(guarantee[sd]?|get rich|rich quick|risk[- ]free|secret|hack|millionaire|\$\d+k)\b/i;
 const DISCLAIMER = 'Figures are approximate and vary a lot by country. This is general information, not financial or legal advice - rules and taxes differ where you live, so check your local rules.';
 const BRAND = ['#OnlyLaneCash'];
-const FOLLOW = 'Follow @only_lanecash for more side income ideas, and which ones are legal, which are not, and which only look safe.';
+const followLine = (ch) => `Follow ${(ch && (ch.handle || ch.title)) || 'us'} for more side income ideas, and which ones are legal, which are not, and which only look safe.`;
 const NICHE = ['#MakeMoneyOnline', '#SideIncome', '#OnlineJobs', '#FinanceTips', '#SideHustleIdeas', '#MoneyTips', '#WorkFromHome'];
 const VERDICT_LABEL = { legal: 'LEGAL', illegal: 'ILLEGAL', scam: 'SCAM PATTERN', risky: 'RISKY', depends: 'DEPENDS ON THE COUNTRY' };
 
@@ -43,11 +43,11 @@ function hashtags(llm) {
   return out.slice(0, 9);
 }
 
-async function generateMeta(plan) {
+async function generateMeta(plan, channel) {
   const recent = loadTitles().titles.slice(-12).map((x) => x.t);
   const steps = plan.scenes.filter((s) => s.verdict !== 'none');
   const facts = plan.scenes.map((s, i) => `${i + 1}. [${s.verdict}] ${s.heading}: ${s.narration}`).join('\n');
-  const system = 'You write YouTube metadata for @only_lanecash, a global finance channel about side income that separates legal, illegal and "looks legal but is not" side hustles. Natural, grammatical English. No clickbait lies, no ALL CAPS titles, no emojis, no hashtags in the title, no angle brackets, no income promises. Never name real companies or people.';
+  const system = 'You write YouTube metadata for a global finance channel about side income that separates legal, illegal and "looks legal but is not" side hustles. Natural, grammatical English. No clickbait lies, no ALL CAPS titles, no emojis, no hashtags in the title, no angle brackets, no income promises. Never name real companies or people.';
   let hint = '';
   for (let attempt = 0; attempt < 3; attempt++) {
     const user = `Write metadata for a 30-45 second Short (format: ${plan.format}, topic: ${plan.topic}).
@@ -78,9 +78,9 @@ ${hint}Return JSON: {"title": "...", "description": "...", "searches": ["8 phras
     let description = clean(String(j.description).replace(/#\S+/g, '').replace(EMOJI, ''));
     description = description.replace(/([.!?]) /g, '$1 ');
     const verdictLines = steps.map((s, i) => `${plan.format === 'verdict_list' && s.num ? s.num : i + 1}. ${s.heading} - ${VERDICT_LABEL[s.verdict] || s.verdict.toUpperCase()}`).join('\n');
-    const full = `${description}\n\nQuick verdicts:\n${verdictLines}\n\n${DISCLAIMER}\n\nRelated searches:\n${searches.slice(0, 5).join('\n')}\n\n${FOLLOW}\n\n${hs.join(' ')}`;
+    const full = `${description}\n\nQuick verdicts:\n${verdictLines}\n\n${DISCLAIMER}\n\nRelated searches:\n${searches.slice(0, 5).join('\n')}\n\n${followLine(channel)}\n\n${hs.join(' ')}`;
     const all = [];
-    tags.concat(searches, ['side hustle', 'side income', 'legal or illegal', 'only lanecash']).forEach((t) => {
+    tags.concat(searches, ['side hustle', 'side income', 'legal or illegal', (channel && channel.title) ? String(channel.title).toLowerCase() : 'side hustle ideas']).forEach((t) => {
       const x = clean(t).toLowerCase().replace(/^#/, '').slice(0, 40);
       if (x && !all.includes(x)) all.push(x);
     });
