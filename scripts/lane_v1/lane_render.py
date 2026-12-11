@@ -4,13 +4,16 @@ Lane renderer entry point: the cartoon presenter look (suit, bow tie, glasses), 
 layered on top of stickman.py (animation, lip-sync, props, captions, audio all come from there).
 usage: python3 lane_render.py spec.json out.mp4 [--voice voice.wav] [--still SECONDS out.png]
 """
-import os, sys, math
+import os, sys, math, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from PIL import Image, ImageDraw
 import stickman as S
 from stickman import *  # noqa: F401,F403
 _BG_CACHE = S._BG_CACHE
+for _f in ('/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf', '/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf', '/usr/share/fonts/opentype/inter/Inter-Bold.otf'):
+    if os.path.exists(_f):  # preferred: Inter (clean, Helvetica-like, as in the reference reels), then Liberation, then DejaVu
+        S._FONT_FILES.insert(0, _f)
 
 
 BLACK = (10, 10, 14)
@@ -30,28 +33,35 @@ def tube(d, pts, w, fill=BLACK, rim=4.5):
     dline(d, pts, w, fill, 0, 0, 0)
 
 
-def draw_figure(d, J, f, sc, st, blink, frame, col=INK):
-    """Black stickman presenter: thick black limbs, big round head with white eyes and a mouth, bold red tie."""
-    if not isinstance(st, dict):
-        st = dict(mood=st, open=0.0, zn=0.0, look=0.3, beat=0.0)
-    sx = J['hip'][0]
-    d.ellipse([(sx - 120 * sc) * SS, (GROUND_Y - 4) * SS, (sx + 120 * sc) * SS, (GROUND_Y + 24 * sc) * SS], fill=(8, 8, 24))
-    wl, wa, wt = 21 * sc, 19 * sc, 27 * sc
-    for k, fk in (('rKnee', 'rFoot'), ('lKnee', 'lFoot')):
-        tube(d, [J['hip'], J[k], J[fk], (J[fk][0] + f * 24 * sc, J[fk][1])], wl)
-    hip, sh = J['hip'], J['sh']
-    tube(d, [hip, sh], wt)
-    tube(d, [sh, J['nk']], 17 * sc)
-    for ek, hk in (('lElbow', 'lHand'), ('rElbow', 'rHand')):
-        tube(d, [sh, J[ek], J[hk]], wa)
-        hx2, hy2 = J[hk]
-        dcircle(d, hx2, hy2, 15 * sc, fill=RIM)
-        dcircle(d, hx2, hy2, 11 * sc, fill=BLACK)
-    # bold tie: knot at the neck, long blade down the chest
+_TIE_STYLE = ['tie']
+
+
+def _tieshape(d, J, sc, style, front):
+    sh, hip = J['sh'], J['hip']
     ax, ay = hip[0] - sh[0], hip[1] - sh[1]
     ln = math.hypot(ax, ay) or 1
     ux, uy = ax / ln, ay / ln
     px, py = -uy, ux
+    if style == 'bow':
+        if not front:
+            return
+        c = _mid(sh, J['nk'], 0.15)
+        c = (c[0] + ux * 10 * sc, c[1] + uy * 10 * sc)
+        for sgn in (-1, 1):
+            poly = [(c[0] + sgn * px * 7 * sc, c[1] + sgn * py * 7 * sc),
+                    (c[0] + sgn * px * 50 * sc - ux * 25 * sc, c[1] + sgn * py * 50 * sc - uy * 25 * sc),
+                    (c[0] + sgn * px * 50 * sc + ux * 25 * sc, c[1] + sgn * py * 50 * sc + uy * 25 * sc)]
+            sp = [pt(x, y) for x, y in poly]
+            d.polygon(sp, fill=TIE)
+            d.line(sp + [sp[0]], fill=RIM, width=int(3.5 * sc * SS), joint='curve')
+            dline(d, [(c[0] + sgn * px * 22 * sc - ux * 6 * sc, c[1] + sgn * py * 22 * sc - uy * 6 * sc), (c[0] + sgn * px * 40 * sc - ux * 10 * sc, c[1] + sgn * py * 40 * sc - uy * 10 * sc)], 3.5 * sc, TIE_HI, 0, 0, 0)
+        kn = [(c[0] + px * 13 * sc - ux * 15 * sc, c[1] + py * 13 * sc - uy * 15 * sc), (c[0] - px * 13 * sc - ux * 15 * sc, c[1] - py * 13 * sc - uy * 15 * sc), (c[0] - px * 13 * sc + ux * 15 * sc, c[1] - py * 13 * sc + uy * 15 * sc), (c[0] + px * 13 * sc + ux * 15 * sc, c[1] + py * 13 * sc + uy * 15 * sc)]
+        sp = [pt(x, y) for x, y in kn]
+        d.polygon(sp, fill=TIE)
+        d.line(sp + [sp[0]], fill=RIM, width=int(3.5 * sc * SS), joint='curve')
+        return
+    if front:
+        return
     k0 = _mid(sh, J['nk'], 0.25)
     knot = [(k0[0] + px * 12 * sc, k0[1] + py * 12 * sc), (k0[0] - px * 12 * sc, k0[1] - py * 12 * sc), (k0[0] - px * 9 * sc + ux * 20 * sc, k0[1] - py * 9 * sc + uy * 20 * sc), (k0[0] + px * 9 * sc + ux * 20 * sc, k0[1] + py * 9 * sc + uy * 20 * sc)]
     e0 = (k0[0] + ux * 18 * sc, k0[1] + uy * 18 * sc)
@@ -62,6 +72,33 @@ def draw_figure(d, J, f, sc, st, blink, frame, col=INK):
         d.polygon(sp, fill=TIE)
         d.line(sp + [sp[0]], fill=RIM, width=int(3.5 * sc * SS), joint='curve')
     dline(d, [(e0[0] + ux * 8 * sc, e0[1] + uy * 8 * sc), (e1[0] - ux * 8 * sc, e1[1] - uy * 8 * sc)], 4 * sc, TIE_HI, 0, 0, 0)
+
+
+def draw_figure(d, J, f, sc, st, blink, frame, col=INK):
+    """Black stickman presenter. The whole body is ONE solid black silhouette with a single white outline
+    (no white lines between the legs), a big round head, white eyes, teeth-only talking mouth, and a long tie or bow tie."""
+    if not isinstance(st, dict):
+        st = dict(mood=st, open=0.0, zn=0.0, look=0.3, beat=0.0)
+    style = _TIE_STYLE[0]
+    hip, sh = J['hip'], J['sh']
+    d.ellipse([(hip[0] - 120 * sc) * SS, (GROUND_Y - 4) * SS, (hip[0] + 120 * sc) * SS, (GROUND_Y + 24 * sc) * SS], fill=(8, 8, 24))
+    wl, wa, wt = 23 * sc, 19 * sc, 28 * sc
+    parts = []
+    for k, fk in (('rKnee', 'rFoot'), ('lKnee', 'lFoot')):
+        parts.append(([hip, J[k], J[fk], (J[fk][0] + f * 26 * sc, J[fk][1])], wl))
+    parts += [([hip, sh], wt), ([sh, J['nk']], 17 * sc)]
+    for ek, hk in (('lElbow', 'lHand'), ('rElbow', 'rHand')):
+        parts.append(([sh, J[ek], J[hk]], wa))
+    rim = 5.0 * sc
+    for pts_, w in parts:
+        dline(d, pts_, w + rim * 2, RIM, 0, 0, 0)
+    for hk in ('lHand', 'rHand'):
+        dcircle(d, J[hk][0], J[hk][1], 13 * sc + rim, fill=RIM)
+    for pts_, w in parts:
+        dline(d, pts_, w, BLACK, 0, 0, 0)
+    for hk in ('lHand', 'rHand'):
+        dcircle(d, J[hk][0], J[hk][1], 13 * sc, fill=BLACK)
+    _tieshape(d, J, sc, style, False)
     # head
     hx, hy = J['head']
     hy -= J['hr'] * 0.18
@@ -93,11 +130,15 @@ def draw_figure(d, J, f, sc, st, blink, frame, col=INK):
     op = st.get('open', 0.0)
     if op > 0.10:
         zn = st.get('zn', 0.0)
-        mw = r * (0.34 - 0.12 * op * (1 - zn))
-        mh = r * (0.05 + 0.30 * op)
-        d.ellipse([(mx - mw) * SS, (my - mh) * SS, (mx + mw) * SS, (my + mh) * SS], fill=MOUTH_IN, outline=RIM, width=int(4.5 * sc * SS))
-        if op > 0.5:
-            d.ellipse([(mx - mw * 0.55) * SS, (my + mh * 0.25) * SS, (mx + mw * 0.55) * SS, (my + mh * 0.85) * SS], fill=(240, 110, 124))
+        mw = r * (0.46 + 0.16 * zn) / 2
+        mh = r * (0.12 + 0.22 * op) / 2
+        d.rounded_rectangle([(mx - mw) * SS, (my - mh) * SS, (mx + mw) * SS, (my + mh) * SS], radius=min(mh, r * 0.12) * SS, fill=BLACK, outline=RIM, width=int(4.5 * sc * SS))
+        pad = 3 * sc
+        th = max(5 * sc, (2 * mh - 2 * pad) * (0.5 + 0.4 * zn))
+        d.rounded_rectangle([(mx - mw + pad) * SS, (my - mh + pad) * SS, (mx + mw - pad) * SS, (my - mh + pad + th) * SS], radius=3 * sc * SS, fill=RIM)
+        for i in range(1, 5):
+            tx = mx - mw + pad + (2 * mw - 2 * pad) * i / 5
+            dline(d, [(tx, my - mh + pad), (tx, my - mh + pad + th)], 1.8 * sc, BLACK, 0, 0, 0, cap=False)
     elif mood == 'frown':
         pts = [(mx + math.cos(a_) * r * 0.30, my + r * 0.16 - math.sin(a_) * r * 0.20) for a_ in np.linspace(0.3, math.pi - 0.3, 9)]
         dline(d, pts, 6 * sc, RIM, 0, 0, 0)
@@ -106,6 +147,7 @@ def draw_figure(d, J, f, sc, st, blink, frame, col=INK):
     else:
         pts = [(mx + math.cos(a_) * r * 0.36, my - r * 0.10 + math.sin(a_) * r * 0.24) for a_ in np.linspace(0.2, math.pi - 0.2, 9)]
         dline(d, pts, 6 * sc, RIM, 0, 0, 0)
+    _tieshape(d, J, sc, style, True)
 
 
 THEMES = {
@@ -128,7 +170,9 @@ def background(style):
     xs = np.linspace(-1, 1, W)[None, :, None]
     base = np.array(top, float) * (1 - ys) + np.array(bot, float) * ys
     glow = np.clip(1 - (xs ** 2 * 0.9 + (ys - 0.42) ** 2 * 1.6), 0, 1) ** 2 * 38
-    arr = np.clip(base + glow, 0, 255).astype(np.uint8)
+    spot = np.clip(1 - (((xs + 0.25) / 0.85) ** 2 + ((ys - 0.50) / 0.30) ** 2), 0, 1) ** 1.6 * 46  # soft studio light behind the presenter
+    vig = 1 - 0.34 * np.clip((xs ** 2) * 0.55 + ((ys - 0.5) * 1.5) ** 2 * 0.55, 0, 1)
+    arr = np.clip((base + glow + spot) * vig, 0, 255).astype(np.uint8)
     arr = np.broadcast_to(arr, (H, W, 3)).copy()
     # floor
     arr[GROUND_Y:, :, :] = (arr[GROUND_Y:, :, :] * 0.62).astype(np.uint8)
@@ -141,11 +185,88 @@ def background(style):
     return im
 
 
+GOLD = (255, 205, 40)
+MONEY_G = (70, 224, 120)
+
+
+def money_rain(d, tl):
+    """Slow falling $ symbols behind the presenter (money topics). Dim colours, kept inside the safe zone."""
+    for k in range(14):
+        x = 90 + (k * 137) % 780
+        sp = 70 + (k * 53) % 60
+        y = 170 + (k * 211 + tl * sp) % 1090
+        px = 40 + (k * 29) % 34
+        col = (150, 124, 36) if k % 3 else (46, 150, 88)
+        dtext(d, x, y, '$', px, col, stroke=0)
+
+
+KEY_MONEY = re.compile(r"^(\$|money|cash|earn\w*|income|profit|paid|pay|rich|dollars?|million|salary|free|passive|sales?|sell\w*|revenue)", re.I)
+KEY_BAD = re.compile(r"^(illegal|scam\w*|fraud\w*|risk\w*|jail|ban\w*|fake|lose|lost|crime|arrest\w*|banned|danger\w*|trap|never|stop|warning)", re.I)
+WHITE, YEL = (255, 255, 255), (255, 214, 10)
+
+
+def chunk_words(words):
+    """Short caption groups: at most 3 words / 20 characters, broken at punctuation."""
+    chunks, cur, n = [], [], 0
+    for w in words:
+        if cur and (n + len(w[0]) > 20 or len(cur) >= 3):
+            chunks.append(cur)
+            cur, n = [], 0
+        cur.append(w)
+        n += len(w[0]) + 1
+        if w[0].endswith(('.', '?', '!', ',', ':', ';')):
+            chunks.append(cur)
+            cur, n = [], 0
+    if cur:
+        chunks.append(cur)
+    return chunks
+
+
+CAP_Y, CAP_CX, CAP_MAXW = 1420, 480, 840  # centred left of the like/comment/share column and above the channel/title strip
+
+
+def word_col(w, on):
+    t = re.sub(r"[^\w$]", "", w)
+    if KEY_BAD.match(t):
+        return (255, 92, 92)
+    if KEY_MONEY.match(t) or t.startswith('$') or re.match(r"^\d", t):
+        return MONEY_G
+    return YEL if on else WHITE
+
+
+def draw_caption(d, chunks, tl):
+    active = None
+    for ch in chunks:
+        if ch[0][1] <= tl:
+            active = ch
+    if not active or tl > active[-1][2] + 0.4:
+        return
+    ws = [w[0].upper() for w in active]
+    px = 92
+    while px > 54 and twidth(' '.join(ws), px) + 8 * (len(ws) - 1) > CAP_MAXW:
+        px -= 4
+    pop = 1 + 0.16 * (1 - ease_out((tl - active[0][1]) / 0.14))
+    sp = twidth(' ', px)
+    total = sum(twidth(w, px) for w in ws) + (sp + 8) * (len(ws) - 1)
+    x = CAP_CX - total / 2
+    for w, tw in zip(active, ws):
+        wd = twidth(tw, px)
+        on = w[1] <= tl < w[2] + 0.04
+        col = word_col(w[0], on)
+        s_ = pop * (1.1 if on else 1.0)
+        cx = x + wd / 2
+        dtext(d, cx, CAP_Y + 7, tw, px * s_, (0, 0, 0), stroke=13, stroke_fill=(0, 0, 0))
+        dtext(d, cx, CAP_Y, tw, px * s_, col, stroke=11, stroke_fill=(8, 8, 16))
+        x += wd + sp + 8
+
+
 def cam_target(kind, head):
+    if kind == 'hookface':
+        return (head[0] + 20, head[1] + 60, 2.45)
     if kind == 'face':
         return (head[0] + 30, head[1] + 70, 2.05)
     if kind == 'prop':
-        return (780, 960, 1.85)
+        return (700, 960, 1.85)
     if kind == 'low':
         return (540, 1010, 1.25)
     return (540, 900, 1.08)
@@ -171,23 +292,27 @@ def cam_at(sc, tl, head):
     shots = shots_of(sc)
     cur = cam_target('wide', head)
     prev = cur
-    t_start = 0.0
+    t_start, tdur, tpun = 0.0, 0.42, 0.07
     for sh in shots:
         if sh['t'] <= tl:
             prev = cur
             cur = cam_target(sh['cam'], head)
             t_start = sh['t']
+            tdur, tpun = sh.get('dur', 0.42), sh.get('punch', 0.07)
         else:
             break
-    u = ease_io((tl - t_start) / 0.42) if t_start > 0 else 1.0
+    u = ease_io((tl - t_start) / tdur) if t_start > 0 else 1.0
     cx, cy, z = lerp(prev[0], cur[0], u), lerp(prev[1], cur[1], u), lerp(prev[2], cur[2], u)
-    punch = 0.07 * (1 - ease_out((tl - t_start) / 0.22)) if t_start > 0 else 0.0
+    punch = tpun * (1 - ease_out((tl - t_start) / 0.22)) if t_start > 0 else 0.0
     return cx, cy, z * (1 + punch)
 
 
 def render_scene_frame(sc, tl, gframe, sc_index):
     img = background(sc.get('bg', 'indigo')).copy().convert('RGBA')
     d = ImageDraw.Draw(img)
+    _TIE_STYLE[0] = sc.get('tie', 'tie')
+    if sc.get('money'):
+        money_rain(d, tl)
     wide_now = cam_kind(sc, tl) == 'wide'
     if sc.get('num') is not None and wide_now:
         k = clamp(tl / 0.35)
@@ -207,7 +332,7 @@ def render_scene_frame(sc, tl, gframe, sc_index):
     blink = ((tl + sc_index * 0.9) % 3.3) < 0.12
     if sc.get('board'):
         u = ease_out(tl / 0.4)
-        bx0, bx1 = 520, 520 + 520 * u
+        bx0, bx1 = 470, 470 + 450 * u
         if bx1 - bx0 > 8:
             d.rounded_rectangle([(bx0 + 12) * SS, 652 * SS, (bx1 + 12) * SS, 1274 * SS], radius=34 * SS, fill=(6, 8, 24))
             d.rounded_rectangle([bx0 * SS, 640 * SS, bx1 * SS, 1262 * SS], radius=34 * SS, fill=(18, 22, 58), outline=(255, 255, 255), width=7 * SS)
@@ -293,6 +418,7 @@ def build_sfx(spec):
 
 
 S.draw_figure = draw_figure
+S.chunk_words = chunk_words
 S.background = background
 S.render_scene_frame = render_scene_frame
 S.synth = synth

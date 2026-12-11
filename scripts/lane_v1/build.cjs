@@ -9,6 +9,9 @@ const VOICE = { voice: process.env.LANE_VOICE || 'en-US-ChristopherNeural', rate
 const LEAD = 0.3; // silence before the voice in each scene
 const TAIL = 0.65; // breathing room after the voice
 const BAD = ['illegal', 'scam', 'risky'];
+const MONEY_RE = /\b(money|cash|income|earn\w*|paid|pay|profit|dollars?|rich|salary|invest\w*|sell\w*|sales|revenue|freelanc\w*|\$)/i;
+// presenter tie: long tie or bow tie, picked per video (LANE_TIE=tie|bow forces one)
+const TIE = ['tie', 'bow'].includes(process.env.LANE_TIE) ? process.env.LANE_TIE : (Math.random() < 0.5 ? 'tie' : 'bow');
 
 function wordTimes(narr, start, d) {
   const ws = narr.split(/\s+/).filter(Boolean);
@@ -33,17 +36,17 @@ function layoutProps(sc, dur) {
   const holds = sc.pose_a === 'hold' || sc.pose_b === 'hold';
   const y = bubble ? 1050 : 1010;
   if (chart && prim) {
-    out.push({ kind: 'chart', t: t0 + 0.5, x: 780, y: 850, s: 0.7 });
-    out.push({ kind: prim.kind, t: t0, x: 780, y: 1060, s: 1.0 });
+    out.push({ kind: 'chart', t: t0 + 0.5, x: 695, y: 850, s: 0.7 });
+    out.push({ kind: prim.kind, t: t0, x: 695, y: 1060, s: 1.0 });
   } else if (chart) {
-    out.push({ kind: 'chart', t: t0, x: 780, y: 960, s: 0.9 });
+    out.push({ kind: 'chart', t: t0, x: 695, y: 960, s: 0.9 });
   } else if (prim) {
     if (prim.kind === 'box' && holds) out.push({ kind: 'box', t: t0, attach: 'rHand', s: 0.8 });
-    else out.push({ kind: prim.kind, t: t0, x: 780, y: prim.kind === 'phone' ? y - 20 : y, s: prim.kind === 'phone' ? 1.1 : 1.0 });
+    else out.push({ kind: prim.kind, t: t0, x: 695, y: prim.kind === 'phone' ? y - 20 : y, s: prim.kind === 'phone' ? 1.1 : 1.0 });
   }
-  if (bubble) out.push({ kind: 'bubble', t: t0 + 0.5, x: 780, y: 800, text: bubble.text, tail: 'left' });
-  kinds.filter((p) => p.kind === 'warning' || p.kind === 'siren').forEach((a, i) => out.push({ kind: a.kind, t: +(dur * 0.35 + i * 0.3).toFixed(2), x: a.kind === 'siren' ? 660 : 860, y: 1100, s: 0.9 }));
-  if (sc.amount) out.push({ kind: 'counter', t: 1.4, x: 780, y: 1205, from: 0, to: sc.amount.to, prefix: sc.amount.prefix, suffix: sc.amount.suffix || '', size: 84 });
+  if (bubble) out.push({ kind: 'bubble', t: t0 + 0.5, x: 695, y: 800, text: bubble.text, tail: 'left' });
+  kinds.filter((p) => p.kind === 'warning' || p.kind === 'siren').forEach((a, i) => out.push({ kind: a.kind, t: +(dur * 0.35 + i * 0.3).toFixed(2), x: a.kind === 'siren' ? 600 : 800, y: 1100, s: 0.9 }));
+  if (sc.amount) out.push({ kind: 'counter', t: 1.4, x: 695, y: 1165, from: 0, to: sc.amount.to, prefix: sc.amount.prefix, suffix: sc.amount.suffix || '', size: 62 });
   return out;
 }
 
@@ -87,13 +90,23 @@ function shotsFor(i, sc, words, hasProps, verdictSent) {
     if (/[.!?]["”']?$/.test(w)) { first = true; sIdx++; }
   });
   const seq = hasProps ? ['face', 'prop', 'wide', 'face', 'prop', 'wide'] : ['face', 'low', 'wide', 'face', 'low', 'wide'];
-  const shots = [{ t: 0, cam: i === 0 ? 'face' : 'wide' }];
-  let n = i === 0 ? 1 : 0;
+  const shots = [{ t: 0, cam: 'wide' }];
+  let n = 0;
+  let hookEnd = 0;
+  if (i === 0) {
+    // hook: show the full set-up first, punch-zoom onto the presenter while he drops the hook, then pull back out
+    const hi = ws.findIndex((w) => /[.!?]["”']?$/.test(w));
+    const lastIdx = Math.min(words.length - 1, hi < 0 ? ws.length - 1 : hi);
+    const firstT = words[0][1];
+    const tIn = +Math.min(firstT + 0.5, Math.max(0.5, [0.6, 1.0, 1.6][Math.floor(Math.random() * 3)])).toFixed(2);
+    hookEnd = +Math.max(tIn + 1.1, words[lastIdx][2] + 0.1).toFixed(2);
+    shots.push({ t: tIn, cam: 'hookface', dur: 0.16, punch: 0.12 });
+    shots.push({ t: hookEnd, cam: 'wide', dur: 0.26, punch: 0.05 });
+  }
   cuts.forEach((c, k) => {
-    if (k === 0 && i !== 0) return;
-    if (i === 0 && k === 0) return;
+    if (k === 0) return;
     const t = +Math.max(0.5, words[Math.min(c.idx, words.length - 1)][1] - 0.05).toFixed(2);
-    if (t <= shots[shots.length - 1].t + 0.9) return;
+    if (t <= Math.max(hookEnd, shots[shots.length - 1].t) + 0.9) return;
     const cam = c.s === verdictSent && !c.mid ? 'wide' : seq[n % seq.length];
     shots.push({ t, cam });
     n++;
@@ -117,7 +130,8 @@ async function buildSpec(plan, workDir) {
     durs.push(dur);
     const words = wordTimes(sc.narration, LEAD, d);
     const gp = gestFor(i, sc, dur, words);
-    const entry = { dur, title: sc.heading, words, bg: sc.verdict === 'legal' ? 'teal' : BAD.includes(sc.verdict) ? 'crimson' : sc.verdict === 'depends' ? 'amber' : 'indigo', actors: [{ x0: gp.x0, gest: gp.gest }], props: layoutProps(sc, dur), board: i > 0 && gp.hasProps };
+    const entry = { dur, title: sc.heading, words, bg: sc.verdict === 'legal' ? 'teal' : BAD.includes(sc.verdict) ? 'crimson' : sc.verdict === 'depends' ? 'amber' : 'indigo', actors: [{ x0: gp.x0, gest: gp.gest }], props: layoutProps(sc, dur), board: i > 0 && gp.hasProps, tie: TIE };
+    if (MONEY_RE.test(sc.narration + ' ' + (sc.heading || '')) || sc.amount) entry.money = true;
     if (sc.num) entry.num = sc.num;
     let vi = -1;
     if (sc.verdict !== 'none') {
@@ -126,7 +140,7 @@ async function buildSpec(plan, workDir) {
       while (vi > 0 && !/(legal|illegal|fraud|scam|risk|depends|varies|fine|safe|allowed|against the law|crime)/i.test(sents[vi])) vi--;
       const nBefore = sents.slice(0, vi).join(' ').split(/\s+/).filter(Boolean).length;
       const t = Math.min(dur - 0.9, (words[Math.max(0, Math.min(words.length - 1, nBefore))][1]) + 0.1);
-      entry.stamp = { t: +Math.max(1.4, t).toFixed(2), kind: sc.verdict, y: 1272, scale: 0.55 };
+      entry.stamp = { t: +Math.max(1.4, t).toFixed(2), kind: sc.verdict, x: 320, y: 1165, scale: 0.5 };
     }
     entry.shots = shotsFor(i, sc, words, gp.hasProps, vi);
     scenes.push(entry);
