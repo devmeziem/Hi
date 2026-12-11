@@ -1,9 +1,9 @@
 'use strict';
 /**
- * @only_lanecash stickman Shorts.
+ * Finance side-income stickman Shorts.
  *   MODE=verify   -> only report which channel the CH1 secrets belong to
  *   MODE=dry_run  -> write plan, voice, video and metadata (artifact), upload nothing   [default]
- *   MODE=publish  -> same, then upload (strict channel check against EXPECTED_YT_HANDLE) and save topic history
+ *   MODE=publish  -> same, then upload (channel name/handle auto-detected) and save topic history
  * Test hook: LANE_PLAN_FILE=path.json skips the AI script writer (still validated).
  */
 const fs = require('fs');
@@ -39,7 +39,9 @@ async function main() {
   U.writeJson(path.join(work, 'plan.json'), plan);
   U.log(`plan ok: ${plan.topic} | ${plan.hustles.join(', ')}`);
 
-  const { spec, voice, total } = await Build.buildSpec(plan, work);
+  const channel = await require('./publish.cjs').channelInfo();
+  U.log(`channel: ${channel.title} ${channel.handle} (${channel.detected ? 'auto-detected' : 'default'})`);
+  const { spec, voice, total } = await Build.buildSpec(plan, work, channel);
   const specPath = path.join(work, 'spec.json');
   U.writeJson(specPath, spec);
   const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 12);
@@ -67,7 +69,7 @@ async function main() {
   qa.checks.forEach((c) => U.log(`qa ${c.ok ? 'PASS' : 'FAIL'}: ${c.name} (${c.detail})`));
   if (!qa.ok) throw new Error('Video quality gate failed: ' + qa.checks.filter((c) => !c.ok).map((c) => `${c.name} [${c.detail}]`).join('; '));
 
-  const meta = await Meta.generateMeta(plan);
+  const meta = await Meta.generateMeta(plan, channel);
   const rec = { mode, format: plan.format, topic: plan.topic, hustles: plan.hustles, seconds: +total.toFixed(1), file: path.basename(video), meta };
   U.writeJson(path.join(outDir, 'lane_last.json'), rec);
   Report.attach(path.join(outDir, 'lane_last.json'), 'lane_last.json');

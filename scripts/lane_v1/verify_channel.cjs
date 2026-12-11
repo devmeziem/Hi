@@ -1,5 +1,5 @@
 'use strict';
-/** Reports which YouTube channel the CH1 secrets belong to (and whether it matches @only_lanecash). Uploads nothing. */
+/** Reports which YouTube channel the CH1 secrets belong to . Uploads nothing. */
 const fs = require('fs');
 const P = require('./publish.cjs');
 
@@ -7,7 +7,6 @@ async function main() {
   const lines = [];
   const say = (s) => { console.log(s); lines.push(s); };
   say('## Channel check for the finance (CH1) YouTube secrets');
-  say(`Expected handle: ${P.WANT()}`);
   let ok = false;
   try {
     const token = await P.getToken();
@@ -21,8 +20,8 @@ async function main() {
       say(`Channel handle: ${me.handle || '(none set)'}`);
       say(`Channel id: ${me.id}`);
       say(`Subscribers: ${me.subs}  |  Videos: ${me.videos}`);
-      ok = me.handle === P.WANT();
-      say(ok ? 'RESULT: MATCH - these secrets belong to the expected channel.' : `RESULT: MISMATCH - these secrets belong to ${me.handle}, not ${P.WANT()}. Do not publish with them.`);
+      ok = !/mindwakers/i.test(me.handle);
+      say(ok ? 'RESULT: OK - videos will be named and uploaded for this channel (auto-detected).' : 'RESULT: these secrets belong to the Stoic channel. Do not publish with them.');
     }
   } catch (e) {
     say('Error: ' + e.message);
