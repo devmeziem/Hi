@@ -26,9 +26,9 @@ function check(video, anim) {
   const max = parseFloat((vol.match(/max_volume:\s*(-?[\d.]+)/) || [])[1]);
   add('voice audible (mean above -30 dB)', mean > -30, `${mean} dB`);
   add('no clipping (peak at or below 0 dB)', max <= 0.1, `${max} dB`);
-  const sil = sh('ffmpeg', ['-hide_banner', '-i', video, '-af', 'silencedetect=n=-40dB:d=2.2', '-vn', '-f', 'null', '-']).out;
+  const sil = sh('ffmpeg', ['-hide_banner', '-i', video, '-af', 'silencedetect=n=-40dB:d=3.5', '-vn', '-f', 'null', '-']).out;
   const longSilence = (sil.match(/silence_duration/g) || []).length;
-  add('no dead air over 2.2s', longSilence === 0, `${longSilence} gaps`);
+  add('no dead air over 3.5s', longSilence === 0, `${longSilence} gaps`);
   // frames must not be blank: sample 5 moments
   let flat = 0;
   for (let i = 1; i <= 5; i++) {

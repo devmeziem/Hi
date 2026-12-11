@@ -5,9 +5,13 @@ const path = require('path');
 const U = require('../stoic_v2/util.cjs');
 const Audio = require('../stoic_v2/audio.cjs');
 
-const VOICE = { voice: process.env.LANE_VOICE || 'en-US-ChristopherNeural', rate: process.env.LANE_RATE || '+8%', pitch: process.env.LANE_PITCH || '+6Hz' };
-const LEAD = 0.3; // silence before the voice in each scene
-const TAIL = 0.65; // breathing room after the voice
+const VOICE = { voice: process.env.LANE_VOICE || 'en-US-ChristopherNeural', rate: process.env.LANE_RATE || '+10%', pitch: process.env.LANE_PITCH || '+8Hz' };
+const LEAD = 0.2; // silence before the voice in each scene
+const TAIL = 0.3; // breathing room after the voice
+const PITCH_UP = Math.min(1.3, Math.max(1.0, parseFloat(process.env.LANE_PITCHUP || '1.13'))); // cartoon voice: higher pitch, same speed
+// fixed-but-varied outro (spoken, no AI call): names the channel
+const OUTROS = ['Follow Lane Cash for more.', 'Want more? Follow Lane Cash.', 'New hustles checked often. Follow Lane Cash.', 'Follow Lane Cash so you never miss the next one.'];
+const TRANS = ['swipe', 'push', 'fade', 'iris'];
 const BAD = ['illegal', 'scam', 'risky'];
 const MONEY_RE = /\b(money|cash|income|earn\w*|paid|pay|profit|dollars?|rich|salary|invest\w*|sell\w*|sales|revenue|freelanc\w*|\$)/i;
 // presenter tie: long tie or bow tie, picked per video (LANE_TIE=tie|bow forces one)
@@ -26,7 +30,7 @@ function wordTimes(narr, start, d) {
   });
 }
 
-function layoutProps(sc, dur) {
+function layoutProps(sc, dur, last) {
   const kinds = sc.props || [];
   const out = [];
   const t0 = 0.7;
@@ -47,6 +51,7 @@ function layoutProps(sc, dur) {
   if (bubble) out.push({ kind: 'bubble', t: t0 + 0.5, x: 695, y: 800, text: bubble.text, tail: 'left' });
   kinds.filter((p) => p.kind === 'warning' || p.kind === 'siren').forEach((a, i) => out.push({ kind: a.kind, t: +(dur * 0.35 + i * 0.3).toFixed(2), x: a.kind === 'siren' ? 600 : 800, y: 1100, s: 0.9 }));
   if (sc.amount) out.push({ kind: 'counter', t: 1.4, x: 695, y: 1165, from: 0, to: sc.amount.to, prefix: sc.amount.prefix, suffix: sc.amount.suffix || '', size: 62 });
+  if (last) out.push({ kind: 'follow', t: +Math.max(0.8, dur * 0.35).toFixed(2), x: 480, y: 575 });
   return out;
 }
 
@@ -98,7 +103,7 @@ function shotsFor(i, sc, words, hasProps, verdictSent) {
     const hi = ws.findIndex((w) => /[.!?]["”']?$/.test(w));
     const lastIdx = Math.min(words.length - 1, hi < 0 ? ws.length - 1 : hi);
     const firstT = words[0][1];
-    const tIn = +Math.min(firstT + 0.5, Math.max(0.5, [0.6, 1.0, 1.6][Math.floor(Math.random() * 3)])).toFixed(2);
+    const tIn = +Math.max(0.45, firstT - 0.28).toFixed(2);
     hookEnd = +Math.max(tIn + 1.1, words[lastIdx][2] + 0.1).toFixed(2);
     shots.push({ t: tIn, cam: 'hookface', dur: 0.16, punch: 0.12 });
     shots.push({ t: hookEnd, cam: 'wide', dur: 0.26, punch: 0.05 });
@@ -119,18 +124,36 @@ async function buildSpec(plan, workDir) {
   const scenes = [];
   const durs = [];
   const files = [];
+  const leads = [];
+  let prevBg = 'indigo', prevTrans = '';
+  const outro = OUTROS[Math.floor(Math.random() * OUTROS.length)];
   for (let i = 0; i < plan.scenes.length; i++) {
-    const sc = plan.scenes[i];
+    const sc = Object.assign({}, plan.scenes[i]);
+    const isLast = i === plan.scenes.length - 1;
+    if (isLast && !/lane cash/i.test(sc.narration)) sc.narration = sc.narration.replace(/\s+$/, '') + ' ' + outro;
     const f = path.join(workDir, `lane_v${i}.mp3`);
     await Audio.speak(sc.narration, f, VOICE);
-    const d = U.duration(f);
-    if (!d || d < 1.5) throw new Error(`Voice-over for scene ${i + 1} is too short (${d}s).`);
-    const dur = +(LEAD + d + TAIL).toFixed(2);
-    files.push(f);
+    // per clip: cut leading/trailing silence and cap long pauses, then cartoon pitch-up at constant speed + punchy compression
+    const proc = path.join(workDir, `lane_p${i}.wav`);
+    const chain = `silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:stop_periods=-1:stop_duration=0.3:stop_threshold=-45dB:stop_silence=0.12,aresample=44100,asetrate=${Math.round(44100 * PITCH_UP)},aresample=44100,atempo=${(1 / PITCH_UP).toFixed(4)},acompressor=threshold=-21dB:ratio=3.5:attack=4:release=70:makeup=4,equalizer=f=3200:t=q:w=1.1:g=3,equalizer=f=140:t=q:w=1:g=2,aformat=sample_fmts=s16:channel_layouts=mono`;
+    U.ffmpeg(['-i', f, '-af', chain, '-ar', '44100', '-ac', '1', proc]);
+    const d = U.duration(proc);
+    if (!d || d < 1.2) throw new Error(`Voice-over for scene ${i + 1} is too short (${d}s).`);
+    const lead = i === 0 ? [0.8, 1.0, 1.3][Math.floor(Math.random() * 3)] : LEAD; // hook: show the set-up a moment before he speaks
+    const dur = +(lead + d + TAIL).toFixed(2);
+    files.push(proc);
     durs.push(dur);
-    const words = wordTimes(sc.narration, LEAD, d);
+    leads.push(lead);
+    const words = wordTimes(sc.narration, lead, d);
     const gp = gestFor(i, sc, dur, words);
-    const entry = { dur, title: sc.heading, words, bg: sc.verdict === 'legal' ? 'teal' : BAD.includes(sc.verdict) ? 'crimson' : sc.verdict === 'depends' ? 'amber' : 'indigo', actors: [{ x0: gp.x0, gest: gp.gest }], props: layoutProps(sc, dur), board: i > 0 && gp.hasProps, tie: TIE };
+    const entry = { dur, title: sc.heading, words, bg: sc.verdict === 'legal' ? 'teal' : BAD.includes(sc.verdict) ? 'crimson' : sc.verdict === 'depends' ? 'amber' : 'indigo', actors: [{ x0: gp.x0, gest: gp.gest }], props: layoutProps(sc, dur, isLast), board: i > 0 && gp.hasProps, tie: TIE, bgv: i % 3, prev_bg: prevBg };
+    if (i > 0) {
+      const opts = TRANS.filter((t) => t !== prevTrans);
+      entry.tin = opts[Math.floor(Math.random() * opts.length)];
+      prevTrans = entry.tin;
+      if (Math.random() < 0.6) entry.walk = 1.0; // presenter walks in place while the scenery scrolls past
+    }
+    prevBg = entry.bg;
     if (MONEY_RE.test(sc.narration + ' ' + (sc.heading || '')) || sc.amount) entry.money = true;
     if (sc.num) entry.num = sc.num;
     let vi = -1;
@@ -150,7 +173,7 @@ async function buildSpec(plan, workDir) {
   // one voice track: each clip delayed by LEAD and padded to its scene length
   const inputs = [];
   files.forEach((f) => inputs.push('-i', f));
-  const fc = files.map((_, i) => `[${i}:a]aresample=44100,asetrate=48070,aresample=44100,atempo=0.9174,acompressor=threshold=-21dB:ratio=3.5:attack=4:release=70:makeup=4,equalizer=f=3000:t=q:w=1.1:g=3,equalizer=f=140:t=q:w=1:g=2,aformat=sample_fmts=fltp:channel_layouts=mono,adelay=${Math.round(LEAD * 1000)},apad=whole_dur=${durs[i]},atrim=0:${durs[i]}[a${i}]`).join(';') + ';' + files.map((_, i) => `[a${i}]`).join('') + `concat=n=${files.length}:v=0:a=1[o]`;
+  const fc = files.map((_, i) => `[${i}:a]aformat=sample_fmts=fltp:channel_layouts=mono,adelay=${Math.round(leads[i] * 1000)},apad=whole_dur=${durs[i]},atrim=0:${durs[i]}[a${i}]`).join(';') + ';' + files.map((_, i) => `[a${i}]`).join('') + `concat=n=${files.length}:v=0:a=1[o]`;
   const voice = path.join(workDir, 'lane_voice.wav');
   U.ffmpeg(inputs.concat(['-filter_complex', fc, '-map', '[o]', '-ar', '44100', '-c:a', 'pcm_s16le', voice]));
   return { spec: { scenes }, voice, total };
