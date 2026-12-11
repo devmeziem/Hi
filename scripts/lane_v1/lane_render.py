@@ -155,7 +155,13 @@ THEMES = {
     'teal': ((20, 138, 142), (8, 52, 74)),
     'crimson': ((168, 38, 78), (54, 14, 46)),
     'amber': ((196, 120, 28), (74, 40, 26)),
+    'black': ((0, 0, 0), (0, 0, 0)),
+    'wine': ((104, 18, 46), (30, 6, 20)),
+    'forest': ((18, 104, 70), (6, 30, 26)),
+    'navy': ((22, 56, 142), (8, 14, 50)),
+    'plum': ((110, 40, 130), (34, 12, 48)),
 }
+FLAT_THEMES = ('black',)
 
 
 def theme_of(style):
@@ -173,6 +179,8 @@ def background(style):
     spot = np.clip(1 - (((xs + 0.25) / 0.85) ** 2 + ((ys - 0.50) / 0.30) ** 2), 0, 1) ** 1.6 * 46  # soft studio light behind the presenter
     vig = 1 - 0.34 * np.clip((xs ** 2) * 0.55 + ((ys - 0.5) * 1.5) ** 2 * 0.55, 0, 1)
     arr = np.clip((base + glow + spot) * vig, 0, 255).astype(np.uint8)
+    if style in FLAT_THEMES:
+        arr = np.zeros((H, W, 3), np.uint8)
     arr = np.broadcast_to(arr, (H, W, 3)).copy()
     # floor
     arr[GROUND_Y:, :, :] = (arr[GROUND_Y:, :, :] * 0.62).astype(np.uint8)
@@ -339,18 +347,39 @@ def apply_transition(out, sc, tl):
     return canvas
 
 
+PILLS = {
+    'red': ((232, 40, 56), (255, 255, 255)),
+    'white': ((255, 255, 255), (10, 10, 10)),
+    'green': ((70, 224, 120), (8, 24, 14)),
+}
+
+
+def draw_outro(d, o, tl):
+    """Ending card: FOLLOW slams in, FOR MORE pops, handle pill slides up. White text + thick black stroke works on black and on any dark colour."""
+    t0 = o.get('t', 0.35)
+    k = (tl - t0) / 0.18
+    if k > 0:
+        s = lerp(3.2, 1.0, ease_out(clamp(k)))
+        dtext(d, 540, 290, o.get('word1', 'FOLLOW'), 190 * s, (255, 255, 255), stroke=int(14 * s), stroke_fill=(0, 0, 0))
+    k = (tl - t0 - 0.45) / 0.3
+    if k > 0:
+        sc_ = clamp(out_back(clamp(k)), 0, 1.25)
+        dtext(d, 540, 424, o.get('word2', 'FOR MORE'), 92 * sc_, (255, 214, 10), stroke=int(9 * sc_), stroke_fill=(0, 0, 0))
+    k = (tl - t0 - 0.9) / 0.35
+    if k > 0:
+        u = ease_out(clamp(k))
+        fill, ink = PILLS.get(o.get('pill', 'red'), PILLS['red'])
+        text = o.get('handle', '')
+        px = min(56.0, 860.0 / max(1, len(text) * 0.62))
+        pulse = 1 + 0.035 * math.sin((tl - t0) * 7) if k > 1 else 1
+        wd, ht = (twidth(text, px) + 90) * pulse, 96 * pulse
+        y = 530 + 70 * (1 - u)
+        d.rounded_rectangle([(540 - wd / 2) * SS, (y - ht / 2 + 8) * SS, (540 + wd / 2) * SS, (y + ht / 2 + 8) * SS], radius=ht / 2 * SS, fill=(0, 0, 0))
+        d.rounded_rectangle([(540 - wd / 2) * SS, (y - ht / 2) * SS, (540 + wd / 2) * SS, (y + ht / 2) * SS], radius=ht / 2 * SS, fill=fill, outline=(255, 255, 255), width=5 * SS)
+        dtext(d, 540, y + 2, text, px * pulse, ink)
+
+
 def draw_prop(d, pr, tl, gframe, hands):
-    if pr.get('kind') == 'follow':
-        s = prop_scale(pr, tl)
-        if s <= 0.01:
-            return
-        x, y = pr.get('x', 480), pr.get('y', 575)
-        text = 'FOLLOW @only_lanecash'
-        px = 44 * s
-        wd, ht = twidth(text, px) + 80 * s, 88 * s
-        d.rounded_rectangle([(x - wd / 2) * SS, (y - ht / 2) * SS, (x + wd / 2) * SS, (y + ht / 2) * SS], radius=ht / 2 * SS, fill=TIE, outline=RIM, width=max(1, int(5 * s * SS)))
-        dtext(d, x, y + 1, text, px, RIM)
-        return
     return S.draw_prop(d, pr, tl, gframe, hands)
 
 
@@ -407,7 +436,8 @@ def render_scene_frame(sc, tl, gframe, sc_index):
     _TIE_STYLE[0] = sc.get('tie', 'tie')
     walk = sc.get('walk', 0)
     off = sc_index * 700 + 560 * walk * (ease_out(tl / walk) if tl < walk else 1.0)
-    decor(img, sc, tl, off)
+    if sc.get('bg') not in FLAT_THEMES:
+        decor(img, sc, tl, off)
     d = ImageDraw.Draw(img)
     if sc.get('money'):
         money_rain(d, tl)
@@ -456,6 +486,8 @@ def render_scene_frame(sc, tl, gframe, sc_index):
             draw_figure(d, J, f, scl, mouth, blink, gframe)
     for pr in sc.get('props', []):
         draw_prop(d, pr, tl, gframe, hands)
+    if sc.get('outro'):
+        draw_outro(d, sc['outro'], tl)
     flash = 0
     if sc.get('stamp'):
         flash = draw_stamp(img, sc['stamp'], tl)
@@ -472,6 +504,8 @@ def render_scene_frame(sc, tl, gframe, sc_index):
     shakes = [(0.06, 0.30, 12)]  # title slam
     if sc.get('stamp'):
         shakes.append((sc['stamp']['t'], 0.45, 26))
+    if sc.get('outro'):
+        shakes.append((sc['outro'].get('t', 0.35) + 0.12, 0.5, 30))
     for t0, dur, amp0 in shakes:
         k = tl - t0
         if 0 <= k < dur:
@@ -509,8 +543,14 @@ def build_sfx(spec):
             if sh['t'] > 0.2:
                 ev.append((t0 + sh['t'] - 0.08, 'whoosh', 0.38))
         for pr in sc.get('props', []):
-            if pr['kind'] in ('coin', 'bill', 'box', 'phone', 'laptop', 'warning', 'siren', 'card', 'bubble', 'check', 'cross', 'chart', 'follow'):
+            if pr['kind'] in ('coin', 'bill', 'box', 'phone', 'laptop', 'warning', 'siren', 'card', 'bubble', 'check', 'cross', 'chart'):
                 ev.append((t0 + pr.get('t', 0), 'pop', 0.45))
+        if sc.get('outro'):
+            ot = sc['outro'].get('t', 0.35)
+            ev.append((t0 + ot + 0.12, 'slam', 1.0))
+            ev.append((t0 + ot + 0.45, 'pop', 0.5))
+            ev.append((t0 + ot + 0.9, 'whoosh', 0.4))
+            ev.append((t0 + ot + 1.25, 'ding', 0.5))
         if sc.get('stamp'):
             k = sc['stamp']['kind']
             ev.append((t0 + sc['stamp']['t'], 'slam', 1.0))
