@@ -2,7 +2,7 @@
 /**
  * AI script writer for @only_lanecash stickman Shorts.
  * No templates and no fallback copy: the plan is written by the AI, checked by a strict validator and an LLM fact/safety judge,
- * and the run stops (nothing is posted) if three attempts fail.
+ * and the run stops (nothing is posted) if two attempts fail.
  */
 const path = require('path');
 const U = require('../stoic_v2/util.cjs');
@@ -75,6 +75,22 @@ function sanitizeProps(props, hasAmount) {
   return out.slice(0, 3);
 }
 
+const wc = (t) => t.split(/\s+/).filter(Boolean).length;
+const sentences = (t) => (t.match(/[^.!?]+[.!?]+["”']?\s*/g) || [t]).map((x) => x.trim()).filter(Boolean);
+const VERDICT_SENT = /(legal|illegal|fraud|scam|risk|depends|varies|fine|safe|allowed|against the law|crime)/i;
+
+/** Cut instead of rejecting: drop banned-phrase sentences, then trailing sentences (never the verdict one) until the scene fits. */
+function fitScene(s, max) {
+  let ss = sentences(s.narration);
+  const clean = ss.filter((x) => !BANNED.test(x));
+  if (clean.length) ss = clean;
+  const droppable = () => { for (let i = ss.length - 1; i >= 1; i--) if (!(s.verdict !== 'none' && VERDICT_SENT.test(ss[i]))) return i; return -1; };
+  while (wc(ss.join(' ')) > max && ss.length > 1) { const k = droppable(); if (k < 0) break; ss.splice(k, 1); }
+  let out = ss.join(' ');
+  if (wc(out) > max + 8) out = out.split(/\s+/).slice(0, max + 8).join(' ').replace(/[,;:\s]+$/, '') + '.';
+  s.narration = out;
+}
+
 function normalize(j, format) {
   if (!j || !Array.isArray(j.scenes)) return j;
   j.format = format;
@@ -99,7 +115,20 @@ function normalize(j, format) {
       amount
     };
   });
-  // fixed things the model should not be rejected for
+  // fixed things the model should not be rejected for: too long -> cut (never reject, rejecting wastes AI quota)
+  j.scenes.forEach((s, i) => fitScene(s, i === 0 ? 16 : 38));
+  let guard = 12;
+  while (guard-- > 0 && j.scenes.reduce((a, s) => a + wc(s.narration), 0) > 150) {
+    const idx = j.scenes.map((s, i) => [i, wc(s.narration)]).filter(([i]) => i > 0 && i < j.scenes.length - 1).sort((a, b) => b[1] - a[1])[0];
+    if (!idx) break;
+    const sc = j.scenes[idx[0]];
+    const ss = sentences(sc.narration);
+    let k = -1;
+    for (let q = ss.length - 1; q >= 1; q--) if (!(sc.verdict !== 'none' && VERDICT_SENT.test(ss[q]))) { k = q; break; }
+    if (k < 0 || ss.length <= 2) break;
+    ss.splice(k, 1);
+    sc.narration = ss.join(' ');
+  }
   if (format === 'verdict_list') j.scenes.forEach((s, i) => { s.num = i >= 1 && i <= 3 ? i : null; });
   const last = j.scenes[j.scenes.length - 1];
   if (last && !COUNTRY.test(last.narration)) last.narration += ' Rules differ by country, so check your local rules.';
@@ -117,12 +146,12 @@ function validate(j, format, recent) {
   sc.forEach((s, i) => {
     const n = s.narration.split(/\s+/).filter(Boolean).length;
     words += n;
-    if (n < (i === 0 ? 3 : 15) || n > 55) P.push(`Scene ${i + 1} narration is ${n} words (want ${i === 0 ? '3-18' : '25-40'}).`);
+    if (n < (i === 0 ? 3 : 8) || n > 70) P.push(`Scene ${i + 1} narration is ${n} words.`);
     if (s.heading.length < 3) P.push(`Scene ${i + 1} needs a heading.`);
     if (BANNED.test(s.narration) || BANNED.test(s.heading)) P.push(`Scene ${i + 1} uses a banned hype or guarantee phrase.`);
     if (/[<>]|https?:|\.com\b|#/.test(s.narration + s.heading)) P.push(`Scene ${i + 1} contains a URL, hashtag or angle bracket.`);
   });
-  if (words < 60 || words > 175) P.push(`Total narration is ${words} words (want 100-150).`);
+  if (words < 30 || words > 200) P.push(`Total narration is ${words} words.`);
   const kinds = sc.map((s) => s.verdict);
   if (format === 'verdict_list') {
     if (kinds.slice(1, 4).some((k) => k === 'none')) P.push('verdict_list: scenes 2-4 each need a verdict.');
@@ -157,7 +186,7 @@ async function makePlan(format) {
     'You write 40-60 second YouTube Shorts scripts for @only_lanecash, a worldwide finance channel about side income, mostly digital. The channel separates LEGAL side hustles from ILLEGAL ones and from ones that LOOK safe and legal but are not, or depend on the country. ' +
     'Audience is global: never assume one country\'s laws, taxes or currency; dollar amounts are approximate USD ranges. Calm, direct, plain English a teenager understands. You are not a lawyer or financial adviser: describe patterns, never give personal advice, never promise income, never invent statistics or studies, never name real companies, apps or people as scams.';
   let hint = '';
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 2; attempt++) {
     const user = `Write the script plan for one Short.
 FORMAT "${format}": ${FORMATS[format]}
 
@@ -169,7 +198,7 @@ Allowed visuals per scene (the stickman is always on screen):
 - verdict: ${VERDICTS.join(', ')}. When a scene has a verdict, one sentence states it in words ("That one is illegal in many places.") and the stamp lands there.
 
 Rules:
-- Narration is spoken aloud by a lively cartoon-style finance presenter: plain English, no emojis, hashtags or URLs. Hook: one short question or surprising line (4-14 words). Each hustle/explainer scene: 3-4 SHORT punchy sentences, 25-38 words. Total about 100-150 words (the video must stay about 40-60 seconds).
+- Narration is spoken aloud by a lively cartoon-style finance presenter: plain English, no emojis, hashtags or URLs. Hook: one short question or surprising line (4-14 words). Each hustle/explainer scene: 3-4 SHORT punchy sentences, 25-38 words. Total about 90-130 words (the video must stay about 40-55 seconds); longer text is cut automatically.
 - ALWAYS explain the hustle itself first as if the viewer has never heard the word (e.g. "Freelancing means doing a job for a client online, like writing or design, and they pay you per project."), then WHY it is legal or illegal (the real reason), then ONE shocking fact or consequence.
 - Careful wording for wrongdoing (often, can, may, usually, in many countries); no brand or person names; describe how the pattern works and why the person doing it is at risk.
 - Legal ones: realistic and honest about effort; earnings vary; mention a catch.
@@ -196,7 +225,7 @@ Return JSON only:
     if (!judge || judge.ok !== true) { hint = `Previous attempt was rejected by the reviewer${judge && judge.problem ? ': ' + judge.problem : ''}. Rewrite it.\n`; U.log('plan judged unsafe/unclear: ' + (judge && judge.problem)); continue; }
     return j;
   }
-  throw new Error('Script writer failed after 3 attempts (no valid, reviewed plan). Nothing was posted.');
+  throw new Error('Script writer failed after 2 attempts (no valid, reviewed plan). Nothing was posted.');
 }
 
 module.exports = { makePlan, validate, normalize, pickFormat, FORMATS, POSES, PRIMARY, ALERTS, lastSentence };
