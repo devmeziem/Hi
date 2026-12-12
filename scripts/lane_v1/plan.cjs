@@ -35,6 +35,20 @@ const FORMATS = {
     'One LEGAL, mostly digital side hustle explained honestly for a total beginner. Scene 1 = hook (verdict "none"). Scene 2 = what it is in plain words, who pays you, and who it suits. Scene 3 = rough earnings (approximate wording, amount counter) and what affects it. Scene 4 = how to start this week and the main catch, plus ONE surprising fact. Scene 5 = verdict "legal": why it is legal, then a closing sentence that rules and taxes differ by country.'
 };
 
+/** Weekly research lessons (data/lane_playbook.json), if present. A short text, no AI call. */
+function playbookHint() {
+  try {
+    const pb = U.readJson(path.join(U.DATA_DIR, 'lane_playbook.json'), null);
+    if (!pb || !pb.insights) return '';
+    const i = pb.insights, bits = [];
+    if (Array.isArray(i.hook_patterns) && i.hook_patterns.length) bits.push('hook patterns that work: ' + i.hook_patterns.slice(0, 4).join(' / '));
+    if (Array.isArray(i.topics) && i.topics.length) bits.push('topics getting views: ' + i.topics.slice(0, 5).join(', '));
+    if (Array.isArray(i.avoid) && i.avoid.length) bits.push('avoid: ' + i.avoid.slice(0, 3).join(', '));
+    if (Array.isArray(i.comment_themes) && i.comment_themes.length) bits.push('viewers ask about: ' + i.comment_themes.slice(0, 3).join(', '));
+    return bits.length ? ('Lessons from this week\'s top finance Shorts (inspiration only, never copy a video): ' + bits.join('; ') + '.').slice(0, 700) : '';
+  } catch (_) { return ''; }
+}
+
 function lastSentence(n) {
   const m = String(n).trim().match(/[^.!?]+[.!?]+["”']?/g);
   return m ? m[m.length - 1].trim() : String(n).trim();
@@ -212,6 +226,7 @@ Rules:
 - "hustles": 1-4 short names of the side hustles covered (used to avoid repeating topics).
 Avoid repeating these recent topics: ${recent.map((r) => r.t).slice(-15).join(' | ') || '(none yet)'}
 What people type into YouTube search right now (use for ideas and wording when they fit): ${sugg.join('; ') || '(unavailable)'}
+${playbookHint()}
 ${hint}
 Return JSON only:
 {"topic": "short topic phrase", "hustles": ["name"], "scenes": [{"num": null, "heading": "...", "narration": "...", "verdict": "none", "pose_a": "idle", "pose_b": "think", "mouth": "smile", "props": [{"kind": "phone"}], "amount": null}]}`;
