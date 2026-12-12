@@ -99,7 +99,7 @@ function gestFor(i, sc, dur, words, bdc) {
 }
 
 /** Camera shot list: cut on every sentence start (and mid-way through long sentences) between wide, face close-up and prop close-up. */
-function shotsFor(i, sc, words, hasProps, verdictSent) {
+function shotsFor(i, sc, words, hasProps, verdictSent, closeUps) {
   const ws = sc.narration.split(/\s+/).filter(Boolean);
   const cuts = []; // word indexes where a new shot may start, with sentence number
   let sIdx = 0, first = true, runLen = 0;
@@ -109,7 +109,7 @@ function shotsFor(i, sc, words, hasProps, verdictSent) {
     runLen++;
     if (/[.!?]["”']?$/.test(w)) { first = true; sIdx++; }
   });
-  const seq = hasProps ? ['face', 'prop', 'far', 'face', 'prop', 'wide'] : ['face', 'low', 'far', 'face', 'low', 'wide'];
+  const seq = closeUps ? (hasProps ? ['face', 'prop', 'face', 'face', 'prop', 'wide'] : ['face', 'low', 'face', 'face', 'low', 'wide']) : hasProps ? ['face', 'prop', 'far', 'face', 'prop', 'wide'] : ['face', 'low', 'far', 'face', 'low', 'wide'];
   const shots = [{ t: 0, cam: 'wide' }];
   let n = 0;
   let hookEnd = 0;
@@ -136,6 +136,15 @@ function shotsFor(i, sc, words, hasProps, verdictSent) {
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
+/** Style hints from the weekly research (data/lane_playbook.json style_notes): more face close-ups when the top Shorts use faces/characters. */
+function playbookStyle() {
+  try {
+    const pb = U.readJson(path.join(U.DATA_DIR, 'lane_playbook.json'), null);
+    const t = String((pb && pb.insights && pb.insights.style_notes) || '').toLowerCase();
+    return { bright: /bright|high.?contrast|vibrant|colou?rful/.test(t), close: /face|character|close/.test(t) };
+  } catch (_) { return { bright: false, close: false }; }
+}
+
 async function buildSpec(plan, workDir, channel) {
   channel = channel || {};
   const chName = String(channel.title || 'us').replace(/[^\p{L}\p{N} '&.-]/gu, ' ').replace(/\s+/g, ' ').trim() || 'us';
@@ -145,8 +154,10 @@ async function buildSpec(plan, workDir, channel) {
   const durs = [];
   const files = [];
   const leads = [];
-  const bases = [pick(BASES)];
-  bases.push(pick(BASES.filter((b) => b !== bases[0])));
+  const PB = playbookStyle();
+  const basePool = BASES; // teal/amber/crimson stay reserved for verdict scenes
+  const bases = [pick(basePool)];
+  bases.push(pick(basePool.filter((b) => b !== bases[0])));
   const bgStart = Math.floor(Math.random() * 5);
   const bdStyle = pick(BD_STYLES);
   let prevBg = bases[0], prevTrans = '';
@@ -211,7 +222,7 @@ async function buildSpec(plan, workDir, channel) {
       const t = Math.min(dur - 0.9, (words[Math.max(0, Math.min(words.length - 1, nBefore))][1]) + 0.1);
       entry.stamp = { t: +Math.max(1.4, t).toFixed(2), kind: sc.verdict, x: entry.face === -1 ? 760 : 320, y: 1165, scale: 0.5 };
     }
-    entry.shots = sc.isOutro ? [{ t: 0, cam: 'wide' }] : shotsFor(i, sc, words, gp.hasProps, vi);
+    entry.shots = sc.isOutro ? [{ t: 0, cam: 'wide' }] : shotsFor(i, sc, words, gp.hasProps, vi, PB.close);
     if (entry.bd && entry.bd.out) entry.shots.forEach((sh) => { if (sh.cam === 'prop' && sh.t >= entry.bd.out - 0.2) sh.cam = 'wide'; });
     scenes.push(entry);
   }
