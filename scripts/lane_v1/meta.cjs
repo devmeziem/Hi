@@ -13,6 +13,16 @@ const followLine = (ch) => `Follow ${(ch && (ch.handle || ch.title)) || 'us'} fo
 const NICHE = ['#MakeMoneyOnline', '#SideIncome', '#OnlineJobs', '#FinanceTips', '#SideHustleIdeas', '#MoneyTips', '#WorkFromHome'];
 const VERDICT_LABEL = { legal: 'LEGAL', illegal: 'ILLEGAL', scam: 'SCAM PATTERN', risky: 'RISKY', depends: 'DEPENDS ON THE COUNTRY' };
 
+/** Google autocomplete = what people really type into Google. Free, no key, never throws. */
+async function googleSuggest(q) {
+  if (U.offline()) return [];
+  try {
+    const r = await fetch('https://suggestqueries.google.com/complete/search?client=firefox&q=' + encodeURIComponent(q), { signal: AbortSignal.timeout(8000) });
+    const j = await r.json();
+    return (j[1] || []).map((x) => String(x).toLowerCase().trim()).filter((x) => x.length >= 8 && x.length <= 70);
+  } catch (_) { return []; }
+}
+
 const clean = (s) => String(s || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
 
 function loadTitles() {
@@ -78,9 +88,14 @@ ${hint}Return JSON: {"title": "...", "description": "...", "searches": ["8 phras
     let description = clean(String(j.description).replace(/#\S+/g, '').replace(EMOJI, ''));
     description = description.replace(/([.!?]) /g, '$1 ');
     const verdictLines = steps.map((s, i) => `${plan.format === 'verdict_list' && s.num ? s.num : i + 1}. ${s.heading} - ${VERDICT_LABEL[s.verdict] || s.verdict.toUpperCase()}`).join('\n');
-    const full = `${description}\n\nQuick verdicts:\n${verdictLines}\n\n${DISCLAIMER}\n\nRelated searches:\n${searches.slice(0, 5).join('\n')}\n\n${followLine(channel)}\n\n${hs.join(' ')}`;
+    const gq = [];
+    for (const q of [plan.topic, (plan.hustles || [])[0] ? `${plan.hustles[0]} legal` : '', 'side hustle ' + ((plan.hustles || [])[0] || '')].filter((x) => x && x.trim().length > 5)) {
+      (await googleSuggest(q)).forEach((x) => { if (!gq.includes(x) && !searches.includes(x)) gq.push(x); });
+    }
+    const googleLines = gq.slice(0, 6);
+    const full = `${description}\n\nQuick verdicts:\n${verdictLines}\n\n${DISCLAIMER}\n\nRelated searches:\n${searches.slice(0, 5).join('\n')}${googleLines.length ? '\n\nPeople also search on Google:\n' + googleLines.join('\n') : ''}\n\n${followLine(channel)}\n\n${hs.join(' ')}`;
     const all = [];
-    tags.concat(searches, ['side hustle', 'side income', 'legal or illegal', (channel && channel.title) ? String(channel.title).toLowerCase() : 'side hustle ideas']).forEach((t) => {
+    tags.concat(searches, googleLines, ['side hustle', 'side income', 'legal or illegal', (channel && channel.title) ? String(channel.title).toLowerCase() : 'side hustle ideas']).forEach((t) => {
       const x = clean(t).toLowerCase().replace(/^#/, '').slice(0, 40);
       if (x && !all.includes(x)) all.push(x);
     });
