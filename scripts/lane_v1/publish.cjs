@@ -70,12 +70,50 @@ async function assertChannel(token) {
   return Object.assign({ checked: true }, me);
 }
 
+const API = 'https://www.googleapis.com/youtube/v3';
+async function yt(token, method, url, body) {
+  const r = await fetch(url, { method, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(30000) });
+  const t = await r.text();
+  if (!r.ok) throw new Error(`HTTP ${r.status} ${t.slice(0, 160)}`);
+  return t ? JSON.parse(t) : {};
+}
+
+/** Nice-to-have extras after the upload. Every step is optional: a failure is logged and never breaks the run. */
+async function extras(token, id, o) {
+  const step = async (name, fn) => { try { await fn(); U.log(`extra ok: ${name}`); } catch (e) { U.log(`extra skipped (${name}): ${e.message}`); } };
+  await step('language', async () => {
+    const j = await yt(token, 'GET', `${API}/videos?part=snippet&id=${id}`);
+    const sn = j.items && j.items[0] && j.items[0].snippet;
+    if (!sn) throw new Error('video not readable yet');
+    await yt(token, 'PUT', `${API}/videos?part=snippet`, { id, snippet: { title: sn.title, description: sn.description, tags: sn.tags, categoryId: sn.categoryId, defaultLanguage: 'en', defaultAudioLanguage: 'en' } });
+  });
+  if (process.env.LANE_PLAYLIST !== '0') {
+    await step('playlist', async () => {
+      const title = process.env.LANE_PLAYLIST_TITLE || 'Side hustles: legal or illegal?';
+      const list = await yt(token, 'GET', `${API}/playlists?part=snippet&mine=true&maxResults=50`);
+      let pl = (list.items || []).find((x) => x.snippet.title === title);
+      if (!pl) pl = await yt(token, 'POST', `${API}/playlists?part=snippet,status`, { snippet: { title, description: 'Side income ideas explained simply: which are legal, which are not, and which only look safe.' }, status: { privacyStatus: 'public' } });
+      await yt(token, 'POST', `${API}/playlistItems?part=snippet`, { snippet: { playlistId: pl.id, resourceId: { kind: 'youtube#video', videoId: id } } });
+    });
+  }
+  if (process.env.LANE_SRT === '1' && o.srt) {
+    await step('captions (srt)', async () => {
+      const b = 'lane' + Date.now();
+      const meta = JSON.stringify({ snippet: { videoId: id, language: 'en', name: 'English', isDraft: false } });
+      const body = `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: application/octet-stream\r\n\r\n${o.srt}\r\n--${b}--`;
+      const r = await fetch(`https://www.googleapis.com/upload/youtube/v3/captions?part=snippet&uploadType=multipart`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': `multipart/related; boundary=${b}` }, body, signal: AbortSignal.timeout(60000) });
+      if (!r.ok) throw new Error(`HTTP ${r.status} ${(await r.text()).slice(0, 160)}`);
+    });
+  }
+}
+
 async function uploadVideo(o) {
   const token = await getToken();
   await assertChannel(token);
   const id = await dispatcher().uploadToYouTube(token, o.file, o.title, o.description, (o.tags || []).slice(0, 15), 'finance_saas');
   if (!id) throw new Error('YouTube upload returned no video id');
   U.log(`uploaded https://youtu.be/${id}`);
+  await extras(token, id, o);
   return { id };
 }
 
