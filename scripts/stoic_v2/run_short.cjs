@@ -134,6 +134,9 @@ async function image(word, tag, seed) {
 /* ------------------------------ 5-7s card ------------------------------ */
 
 const CENTERS = [0.46, 0.5, 0.54, 0.58]; // vertical centre of the quote block
+// quote-card looks rotate per video so the channel does not read as one template (classic = the original look, kept most often)
+const ACCENTS = ['&H42B9F5&', '&HF0D28C&', '&H4F52E0&', '&H8BCB9C&']; // gold, ice blue, red, sage (ASS BGR)
+const CARD_LOOKS = ['classic', 'classic', 'hero', 'hero', 'heroLeft'];
 
 async function makeCard(q) {
   const id = Date.now();
@@ -141,14 +144,18 @@ async function makeCard(q) {
   const centerFrac = U.pick(CENTERS);
   const plan = await planCard(q);
   const img = await image(plan.art, `card_${id}`, id);
-  const ev = R.classicEvents({ quote: q.quote, authorName: q.authorName, start: 0.1, end: dur, centerY: Math.round(1920 * centerFrac) });
+  const look = U.pick(CARD_LOOKS);
+  const accent = U.pick(ACCENTS);
+  const ev = look === 'classic'
+    ? R.classicEvents({ quote: q.quote, authorName: q.authorName, start: 0.1, end: dur, centerY: Math.round(1920 * centerFrac) })
+    : R.heroEvents({ quote: q.quote, authorName: q.authorName, source: q.source, start: 0.1, end: dur, centerY: Math.round(1920 * centerFrac), align: look === 'heroLeft' ? 'left' : 'center', accent, reveal: Math.min(1.6, dur * 0.3) });
   const ass = path.join(U.WORK_DIR, `card_${id}.ass`);
   fs.writeFileSync(ass, R.assDoc(1080, 1920, ev));
   const preset = Math.floor(Math.random() * A.PRESETS.length);
   const bed = A.makeBed(path.join(U.WORK_DIR, `card_${id}.wav`), dur, preset);
   const out = path.join(U.OUT_DIR, `stoic_card_${id}.mp4`);
   R.renderCard({ img: img.path, ass, bed: bed.path, out, dur, centerFrac, motion: U.pick(R.MOTIONS), grade: Math.floor(Math.random() * R.GRADES.length) });
-  return { file: out, kind: 'card', plan, image: img.source, sound: bed.name, layout: `classic@${centerFrac}`, meta: { kind: 'card', quote: q.quote, authorName: q.authorName, source: q.source, stoic: q.stoic } };
+  return { file: out, kind: 'card', plan, image: img.source, sound: bed.name, layout: `${look}@${centerFrac}`, meta: { kind: 'card', quote: q.quote, authorName: q.authorName, source: q.source, stoic: q.stoic } };
 }
 
 /* ------------------------------ narrated list short ------------------------------ */
@@ -198,13 +205,15 @@ async function makeNarrated(q) {
   for (let i = 0; i < arts.length; i++) imgs.push((await image(arts[i], `nar_${id}_img${i}`, id + i)).path);
 
   // on-screen text: hook, quote (classic), big step number + step line, closing question
+  // caption look rotates per video: case, position, highlight colour
+  const cap = { upper: Math.random() < 0.5, plain: Math.random() < 0.4, y: U.pick([1180, 1300, 1450]), accent: U.pick(ACCENTS) };
   const ev = [].concat(R.captionEvents(plan.hook, 0.25, P[0] - 0.1, { upper: true, plain: true, maxWords: 4, maxChars: 18, an: 5, y: 960, fs: 84 }));
   ev.push(...R.classicEvents({ quote: q.quote, authorName: q.authorName, start: P[0], end: P[0] + P[1] + 0.1 }));
   let t = P[0] + P[1];
   plan.steps.forEach((s, i) => {
     ev.push({ t0: t, t1: t + P[2 + i] + 0.1, style: 'C', text: `{\\an8\\pos(540,300)\\fs300\\bord10\\shad4}${s.n}` });
-    ev.push(...R.captionEvents(s.line, t + 1.0, t + vSteps[i].d + 0.1, { plain: true, maxWords: 4, maxChars: 24, y: 1300, fs: 68 }));
-    if (i === plan.steps.length - 1) ev.push(...R.captionEvents(plan.cta, t + vSteps[i].d + lastGap, t + vSteps[i].d + lastGap + vCta.d + 0.1, { plain: true, maxWords: 4, maxChars: 24, y: 1300, fs: 68 }));
+    ev.push(...R.captionEvents(s.line, t + 1.0, t + vSteps[i].d + 0.1, { plain: cap.plain, accent: cap.accent, upper: cap.upper, maxWords: 4, maxChars: 24, y: cap.y, fs: 68 }));
+    if (i === plan.steps.length - 1) ev.push(...R.captionEvents(plan.cta, t + vSteps[i].d + lastGap, t + vSteps[i].d + lastGap + vCta.d + 0.1, { plain: cap.plain, accent: cap.accent, upper: cap.upper, maxWords: 4, maxChars: 24, y: cap.y, fs: 68 }));
     t += P[2 + i];
   });
   const ass = path.join(U.WORK_DIR, `nar_${id}.ass`);
