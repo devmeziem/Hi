@@ -15,6 +15,17 @@ const OUTROS = ['Follow {n} for more.', 'Want more? Follow {n}.', 'New videos al
 const BASES = ['indigo', 'navy', 'plum', 'forest', 'wine', 'teal'];
 const OUTRO_BG = ['black', 'black', 'black', 'wine', 'forest', 'navy', 'plum'];
 const PILLS = ['red', 'white', 'green'];
+const BD_STYLES = ['grow', 'pop', 'slide', 'drop']; // how the board enters/leaves; one style per video
+
+/** Make the TTS read money and symbols like a person: $20 -> 20 dollars, 5% -> 5 percent, /mo -> a month. */
+function speakable(t) {
+  return String(t)
+    .replace(/\$\s?(\d[\d,]*(?:\.\d+)?)(?:\s?([kKmM])\b)?/g, (m, n, u) => { const num = n.replace(/,/g, ''); const unit = u ? (/k/i.test(u) ? ' thousand' : ' million') : ''; return `${n}${unit} ${num === '1' && !u ? 'dollar' : 'dollars'}`; })
+    .replace(/(\d)\s?%/g, '$1 percent')
+    .replace(/\/\s?mo(nth)?\b/gi, ' a month').replace(/\/\s?(yr|year)\b/gi, ' a year').replace(/\/\s?(day|hr|hour|week)\b/gi, ' a $1')
+    .replace(/~\s?/g, 'about ')
+    .replace(/\s+/g, ' ').trim();
+}
 const TRANS = ['swipe', 'push', 'fade', 'iris'];
 const BAD = ['illegal', 'scam', 'risky'];
 const MONEY_RE = /\b(money|cash|income|earn\w*|paid|pay|profit|dollars?|rich|salary|invest\w*|sell\w*|sales|revenue|freelanc\w*|\$)/i;
@@ -70,13 +81,14 @@ function sentenceStarts(narr, words) {
 }
 
 /** Presenter gesture plan: pose changes land on sentence starts, verdict reaction on the last sentence. */
-function gestFor(i, sc, dur, words) {
+function gestFor(i, sc, dur, words, bdc) {
   const hasProps = (sc.props || []).length > 0 || !!sc.amount;
-  const x = hasProps ? (i === 0 ? 360 : 330) : 540;
+  const x0_ = hasProps ? (i === 0 ? 360 : 330) : 540;
+  const x = bdc && bdc.side < 0 ? 1080 - x0_ : x0_; // board on the left -> presenter on the right, facing it
   const endMouth = sc.verdict === 'legal' ? 'smile' : BAD.includes(sc.verdict) ? 'frown' : sc.verdict === 'depends' ? 'flat' : sc.mouth;
   const holdsBox = (sc.props || []).some((p) => p.kind === 'box') && (sc.pose_a === 'hold' || sc.pose_b === 'hold');
   const starts = sentenceStarts(sc.narration, words);
-  const mid = hasProps ? ['present', 'point'] : ['present', 'point_up'];
+  const mid = !hasProps ? ['present', 'point_up'] : (bdc && bdc.dy < 0 ? ['present', 'point_hi'] : ['present', 'point']);
   const entrance = false; // no empty first frames: the presenter is always on screen
   const g = [{ t: 0, pose: 'idle', x, mood: 'smile' }];
   const push = (t, pose, mood) => g.push({ t: +Math.max(t, g[g.length - 1].t + 0.35).toFixed(2), pose, mood });
@@ -136,6 +148,7 @@ async function buildSpec(plan, workDir, channel) {
   const bases = [pick(BASES)];
   bases.push(pick(BASES.filter((b) => b !== bases[0])));
   const bgStart = Math.floor(Math.random() * 5);
+  const bdStyle = pick(BD_STYLES);
   let prevBg = bases[0], prevTrans = '';
   const all = plan.scenes.map((x) => Object.assign({}, x));
   all.push({ heading: '', narration: pick(OUTROS).replace('{n}', chName), verdict: 'none', pose_a: 'point_up', pose_b: 'celebrate', mouth: 'smile', props: [], isOutro: true });
@@ -144,7 +157,7 @@ async function buildSpec(plan, workDir, channel) {
     const sc = all[i];
     const isLast = false;
     const f = path.join(workDir, `lane_v${i}.mp3`);
-    await Audio.speak(sc.narration, f, VOICE);
+    await Audio.speak(speakable(sc.narration), f, VOICE);
     // per clip: cut leading/trailing silence and cap long pauses, then cartoon pitch-up at constant speed + punchy compression
     const proc = path.join(workDir, `lane_p${i}.wav`);
     const chain = `silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:stop_periods=-1:stop_duration=0.3:stop_threshold=-45dB:stop_silence=0.12,aresample=44100,asetrate=${Math.round(44100 * PITCH_UP)},aresample=44100,atempo=${(1 / PITCH_UP).toFixed(4)},acompressor=threshold=-21dB:ratio=3.5:attack=4:release=70:makeup=4,equalizer=f=3200:t=q:w=1.1:g=3,equalizer=f=140:t=q:w=1:g=2,aformat=sample_fmts=s16:channel_layouts=mono`;
@@ -162,8 +175,17 @@ async function buildSpec(plan, workDir, channel) {
       photoFile = await Broll.fetchPhoto(`${(plan.hustles || [])[0] || plan.topic} ${sc.heading || ''}`.trim(), path.join(workDir, `broll_${i}.jpg`));
       if (photoFile) { brollLeft--; sc.props = (sc.props || []).concat([{ kind: 'photo' }]); }
     }
-    const gp = gestFor(i, sc, dur, words);
-    const entry = { dur, title: sc.heading, words, bg: sc.verdict === 'legal' ? 'teal' : BAD.includes(sc.verdict) ? 'crimson' : sc.verdict === 'depends' ? 'amber' : bases[i % 2], actors: [{ x0: gp.x0, gest: gp.gest }], props: layoutProps(sc, dur, isLast).concat(photoFile ? [{ kind: 'photo', file: photoFile, t: 0.7, x: 695, y: 950 }] : []), board: i > 0 && gp.hasProps, tie: TIE, bgv: (bgStart + i) % 5, prev_bg: prevBg };
+    const hasBoard = i > 0 && !sc.isOutro && ((sc.props || []).length > 0 || !!sc.amount);
+    const side = hasBoard && Math.random() < 0.5 ? -1 : 1;
+    const bdc = hasBoard ? { side, dy: pick([-100, 0, 60]) } : null;
+    const gp = gestFor(i, sc, dur, words, bdc);
+    const shiftP = (p) => (bdc && p.x !== undefined ? Object.assign({}, p, { x: p.x + (side < 0 ? -310 : 0), y: p.y + bdc.dy }) : p);
+    const entry = { dur, title: sc.heading, words, bg: sc.verdict === 'legal' ? 'teal' : BAD.includes(sc.verdict) ? 'crimson' : sc.verdict === 'depends' ? 'amber' : bases[i % 2], actors: [{ x0: gp.x0, gest: gp.gest }], props: layoutProps(sc, dur, isLast).concat(photoFile ? [{ kind: 'photo', file: photoFile, t: 0.7, x: 695, y: 950 }] : []).map(shiftP), board: i > 0 && gp.hasProps, tie: TIE, bgv: (bgStart + i) % 5, prev_bg: prevBg };
+    if (bdc) {
+      const out = dur > 3.4 && Math.random() < 0.55 ? +(dur - 0.55).toFixed(2) : null; // swoosh out near the end of some scenes
+      entry.bd = { style: bdStyle, dx: side < 0 ? -310 : 0, dy: bdc.dy, out };
+      if (side < 0) entry.face = -1;
+    }
     if (i > 0) {
       const opts = TRANS.filter((t) => t !== prevTrans);
       entry.tin = opts[Math.floor(Math.random() * opts.length)];
@@ -187,9 +209,10 @@ async function buildSpec(plan, workDir, channel) {
       while (vi > 0 && !/(legal|illegal|fraud|scam|risk|depends|varies|fine|safe|allowed|against the law|crime)/i.test(sents[vi])) vi--;
       const nBefore = sents.slice(0, vi).join(' ').split(/\s+/).filter(Boolean).length;
       const t = Math.min(dur - 0.9, (words[Math.max(0, Math.min(words.length - 1, nBefore))][1]) + 0.1);
-      entry.stamp = { t: +Math.max(1.4, t).toFixed(2), kind: sc.verdict, x: 320, y: 1165, scale: 0.5 };
+      entry.stamp = { t: +Math.max(1.4, t).toFixed(2), kind: sc.verdict, x: entry.face === -1 ? 760 : 320, y: 1165, scale: 0.5 };
     }
     entry.shots = sc.isOutro ? [{ t: 0, cam: 'wide' }] : shotsFor(i, sc, words, gp.hasProps, vi);
+    if (entry.bd && entry.bd.out) entry.shots.forEach((sh) => { if (sh.cam === 'prop' && sh.t >= entry.bd.out - 0.2) sh.cam = 'wide'; });
     scenes.push(entry);
   }
   const total = durs.reduce((a, b) => a + b, 0);
