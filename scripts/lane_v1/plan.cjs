@@ -22,10 +22,28 @@ const COUNTRY = /(countr|local (law|rule)|where you live|your (area|region|locat
 const VERDICT_WORDS = /(legal|illegal|fraud|scam|risk|depends|varies|fine|safe|allowed|against the law|crime)/i;
 
 const HUSTLE_SCENE =
-  'Each hustle scene narration has 3 short punchy sentences in this order: (1) WHAT IT IS in plain words for a total beginner, as if they never heard the term (what the person does and who pays them); (2) the verdict and WHY it is legal or illegal (the actual reason, e.g. "you sell a service and pay tax on it" or "you move stolen money for someone else"); (3) ONE SHOCKING fact or consequence that makes the viewer say "wow" (a surprising mechanism or consequence, never an invented statistic or number you cannot support).';
+  'Each hustle scene narration has 4 short punchy sentences in this order: (1) WHAT IT IS in plain words for a total beginner, as if they never heard the term (what the person does and who pays them); (2) a concrete mini-example showing how the money moves; (3) the verdict and WHY it is legal or illegal (the actual reason, e.g. "you sell a product and pay tax on it" or "you move stolen money for someone else"); (4) ONE SHOCKING fact or consequence that makes the viewer say "wow" (a surprising mechanism or consequence, never an invented statistic or number you cannot support).';
 // rotated per video so the hooks do not all sound alike (no extra AI call)
 const HOOK_STYLES = ['a bold claim, e.g. "This side hustle can get you arrested."', 'a direct question to the viewer', 'a "most people get this wrong" line', 'a warning that starts with Stop or Careful', 'a "nobody tells beginners this" line', 'an either-or challenge, e.g. "Legal or illegal? Guess before I tell you."', 'a surprising contrast, e.g. "It looks safe. It is not."'];
-const pickHook = () => HOOK_STYLES[Math.floor(Math.random() * HOOK_STYLES.length)];
+HOOK_STYLES.push('a number hook, e.g. "3 side hustles that look legal but are not."', 'a how-to promise, e.g. "How people really earn from this, and the catch."');
+/** Hook style rotates per video; styles that match this week's research (data/lane_playbook.json hook_patterns) get picked twice as often. */
+function pickHook() {
+  const pool = HOOK_STYLES.slice();
+  try {
+    const pb = U.readJson(path.join(U.DATA_DIR, 'lane_playbook.json'), null);
+    const txt = ((pb && pb.insights && pb.insights.hook_patterns) || []).join(' ').toLowerCase();
+    const add = (re, idx) => { if (re.test(txt) && HOOK_STYLES[idx]) pool.push(HOOK_STYLES[idx]); };
+    add(/question/, 1); add(/secret|proven|wrong|nobody|truth/, 2); add(/number|list|\d/, 7); add(/how[- ]?to|promise/, 8); add(/warn|stop|careful/, 3); add(/contrast|vs|versus|but/, 6);
+  } catch (_) { /* no playbook: plain rotation */ }
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+// subject ideas so videos stop circling around freelancing: 5 unused ones are offered to the AI each run
+const TOPIC_POOL = ['dropshipping', 'print on demand', 'reselling sneakers or thrift finds', 'paid survey sites', 'affiliate marketing', 'crypto airdrops', 'faceless YouTube channels', 'selling AI art', 'flipping domain names', 'online tutoring', 'translation gigs', 'AI data labeling jobs', 'virtual assistant work', 'mystery shopping', 'cashback and reward apps', 'refund scams', 'fake check overpayment scams', 'reshipping jobs', 'money mule offers', 'paid fake reviews', 'clipping other creators for pay', 'selling ebooks on Kindle', 'newsletters', 'app and website testing', 'social media management', 'bank sign-up bonuses', 'selling stock photos', 'dividend investing for beginners', 'peer-to-peer lending', 'rental arbitrage', 'ticket reselling', 'gift card scams', 'pump and dump groups', 'online arbitrage', 'micro-influencing', 'selling templates on Etsy', 'podcast editing', 'proofreading', 'pet sitting apps', 'car wrap advertising offers'];
+function pickTopics(recent) {
+  const seen = (recent || []).map((r) => String(r.t || '').toLowerCase()).join(' | ');
+  const fresh = TOPIC_POOL.filter((t) => !seen.includes(t.split(' ')[0].toLowerCase()));
+  return U.shuffle(fresh.length >= 5 ? fresh : TOPIC_POOL).slice(0, 5);
+}
 const FORMATS = {
   verdict_list:
     'Scene 1 = hook (question or surprising line, verdict "none"). Scenes 2-4 = EXACTLY three side hustles (num 1, 2, 3). ' + HUSTLE_SCENE + ' Each has a matching verdict stamp. Scene 5 = closing line (verdict "none"): rules differ by country, check local rules. Include at least one LEGAL one and at least one ILLEGAL / SCAM / RISKY / DEPENDS one; at least one should FEEL safe and legal but is not (or depends on the country).',
@@ -45,7 +63,8 @@ function playbookHint() {
     if (Array.isArray(i.topics) && i.topics.length) bits.push('topics getting views: ' + i.topics.slice(0, 5).join(', '));
     if (Array.isArray(i.avoid) && i.avoid.length) bits.push('avoid: ' + i.avoid.slice(0, 3).join(', '));
     if (Array.isArray(i.comment_themes) && i.comment_themes.length) bits.push('viewers ask about: ' + i.comment_themes.slice(0, 3).join(', '));
-    return bits.length ? ('Lessons from this week\'s top finance Shorts (inspiration only, never copy a video): ' + bits.join('; ') + '.').slice(0, 700) : '';
+    if (i.style_notes) bits.push('what works visually: ' + String(i.style_notes).slice(0, 160));
+    return bits.length ? ('Lessons from this week\'s top finance Shorts (inspiration only, never copy a video): ' + bits.join('; ') + '.').slice(0, 850) : '';
   } catch (_) { return ''; }
 }
 
@@ -133,9 +152,9 @@ function normalize(j, format) {
     };
   });
   // fixed things the model should not be rejected for: too long -> cut (never reject, rejecting wastes AI quota)
-  j.scenes.forEach((s, i) => fitScene(s, i === 0 ? 16 : 38));
+  j.scenes.forEach((s, i) => fitScene(s, i === 0 ? 16 : 46));
   let guard = 12;
-  while (guard-- > 0 && j.scenes.reduce((a, s) => a + wc(s.narration), 0) > 150) {
+  while (guard-- > 0 && j.scenes.reduce((a, s) => a + wc(s.narration), 0) > 180) {
     const idx = j.scenes.map((s, i) => [i, wc(s.narration)]).filter(([i]) => i > 0 && i < j.scenes.length - 1).sort((a, b) => b[1] - a[1])[0];
     if (!idx) break;
     const sc = j.scenes[idx[0]];
@@ -215,7 +234,9 @@ Allowed visuals per scene (the stickman is always on screen):
 - verdict: ${VERDICTS.join(', ')}. When a scene has a verdict, one sentence states it in words ("That one is illegal in many places.") and the stamp lands there.
 
 Rules:
-- Narration is spoken aloud by a lively cartoon-style finance presenter: plain English, no emojis, hashtags or URLs. Hook (scene 1) for THIS video must be ${pickHook()} (4-14 words). Each hustle/explainer scene: 3-4 SHORT punchy sentences, 25-38 words. Total about 90-130 words (the video must stay about 40-55 seconds); longer text is cut automatically.
+- Narration is spoken aloud by a lively cartoon-style finance presenter: plain English, no emojis, hashtags or URLs. Hook (scene 1) for THIS video must be ${pickHook()} (4-14 words). Each hustle/explainer scene: 4-5 SHORT punchy sentences, 32-45 words. Total about 120-160 words (the video must stay about 45-60 seconds); longer text is cut automatically.
+- SUBJECT: build the video around ONE of these (or something equally specific that is NOT freelancing, writing or generic "online jobs"): ${pickTopics(recent).join('; ')}. Never use freelancing or generic "online jobs" as the subject.
+- EXPLAIN IT PROPERLY: every hustle scene needs a concrete mini-example a beginner can picture ("Say someone buys a phone case for 2 dollars and lists it for 15..."), and says HOW the money actually moves: who pays whom, and for what. No vague filler like "it can be profitable".
 - ALWAYS explain the hustle itself first as if the viewer has never heard the word (e.g. "Freelancing means doing a job for a client online, like writing or design, and they pay you per project."), then WHY it is legal or illegal (the real reason), then ONE shocking fact or consequence.
 - Careful wording for wrongdoing (often, can, may, usually, in many countries); no brand or person names; describe how the pattern works and why the person doing it is at risk.
 - Legal ones: realistic and honest about effort; earnings vary; mention a catch.
