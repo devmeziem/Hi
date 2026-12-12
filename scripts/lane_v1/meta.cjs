@@ -8,7 +8,6 @@ const TITLES_PATH = path.join(U.DATA_DIR, 'lane_titles.json');
 const EMOJI = new RegExp('[' + [[0x1F000, 0x1FFFF], [0x2600, 0x27BF], [0x23E9, 0x23FF]].map(([a, b]) => String.fromCodePoint(a) + '-' + String.fromCodePoint(b)).join('') + String.fromCodePoint(0xFE0F) + String.fromCodePoint(0x200D) + ']', 'gu');
 const BANNED = /\b(guarantee[sd]?|get rich|rich quick|risk[- ]free|secret|hack|millionaire|\$\d+k)\b/i;
 const DISCLAIMER = 'Figures are approximate and vary a lot by country. This is general information, not financial or legal advice - rules and taxes differ where you live, so check your local rules.';
-const BRAND = ['#OnlyLaneCash'];
 const followLine = (ch) => `Follow ${(ch && (ch.handle || ch.title)) || 'us'} for more side income ideas, and which ones are legal, which are not, and which only look safe.`;
 const NICHE = ['#MakeMoneyOnline', '#SideIncome', '#OnlineJobs', '#FinanceTips', '#SideHustleIdeas', '#MoneyTips', '#WorkFromHome'];
 const VERDICT_LABEL = { legal: 'LEGAL', illegal: 'ILLEGAL', scam: 'SCAM PATTERN', risky: 'RISKY', depends: 'DEPENDS ON THE COUNTRY' };
@@ -19,7 +18,7 @@ async function googleSuggest(q) {
   try {
     const r = await fetch('https://suggestqueries.google.com/complete/search?client=firefox&q=' + encodeURIComponent(q), { signal: AbortSignal.timeout(8000) });
     const j = await r.json();
-    return (j[1] || []).map((x) => String(x).toLowerCase().trim()).filter((x) => x.length >= 8 && x.length <= 70);
+    return (j[1] || []).map((x) => String(x).toLowerCase().trim()).filter((x) => x.length >= 8 && x.length <= 70 && !/[.:\/@]/.test(x));
   } catch (_) { return []; }
 }
 
@@ -36,7 +35,7 @@ function recordTitle(title, kind) {
   U.writeJson(TITLES_PATH, d);
 }
 
-function hashtags(llm) {
+function hashtags(llm, channel) {
   const seen = new Set();
   const out = [];
   const add = (t) => {
@@ -46,7 +45,7 @@ function hashtags(llm) {
     out.push(h);
   };
   add('#SideHustle');
-  BRAND.forEach(add);
+  add(String((channel && channel.title) || '').replace(/[^A-Za-z0-9]/g, '')); // brand tag follows the auto-detected channel name
   add('#Shorts');
   (llm || []).forEach(add);
   U.shuffle(NICHE).forEach(add);
@@ -84,7 +83,7 @@ ${hint}Return JSON: {"title": "...", "description": "...", "searches": ["8 phras
     const judge = attempt >= 2 ? { ok: true } : await AI.llmJson('You are a YouTube editor. Reject only titles that are ungrammatical, misleading, promise income, or do not fit the script.', `Title: "${title}"\nScript:\n${facts}\nIs the title natural, grammatical English that truthfully fits this script and makes no income promise? JSON only: {"ok": true or false, "problem": "..."}`, { maxTokens: 120, prefer: ['gemini', 'groq'] });
     if (!judge || judge.ok !== true) { U.log(`meta attempt ${attempt + 1} title judged bad: "${title}" ${judge && judge.problem ? '- ' + judge.problem : ''}`); hint = `Previous title "${title}" was rejected by the editor${judge && judge.problem ? ': ' + judge.problem : ''}. Write a clearer one.\n`; continue; }
     const tags = (Array.isArray(j.tags) ? j.tags : []).map((t) => clean(t).toLowerCase().replace(/^#/, '').slice(0, 28)).filter(Boolean).slice(0, 10);
-    const hs = hashtags(Array.isArray(j.hashtags) ? j.hashtags : []);
+    const hs = hashtags(Array.isArray(j.hashtags) ? j.hashtags : [], channel);
     let description = clean(String(j.description).replace(/#\S+/g, '').replace(EMOJI, ''));
     description = description.replace(/([.!?]) /g, '$1 ');
     const verdictLines = steps.map((s, i) => `${plan.format === 'verdict_list' && s.num ? s.num : i + 1}. ${s.heading} - ${VERDICT_LABEL[s.verdict] || s.verdict.toUpperCase()}`).join('\n');

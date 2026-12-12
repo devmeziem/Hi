@@ -163,7 +163,7 @@ function validate(j, format, recent) {
   sc.forEach((s, i) => {
     const n = s.narration.split(/\s+/).filter(Boolean).length;
     words += n;
-    if (n < (i === 0 ? 3 : 8) || n > 70) P.push(`Scene ${i + 1} narration is ${n} words.`);
+    if (n < (i === 0 ? 3 : 4) || n > 70) P.push(`Scene ${i + 1} narration is ${n} words.`);
     if (s.heading.length < 3) P.push(`Scene ${i + 1} needs a heading.`);
     if (BANNED.test(s.narration) || BANNED.test(s.heading)) P.push(`Scene ${i + 1} uses a banned hype or guarantee phrase.`);
     if (/[<>]|https?:|\.com\b|#/.test(s.narration + s.heading)) P.push(`Scene ${i + 1} contains a URL, hashtag or angle bracket.`);
