@@ -289,6 +289,39 @@ def decor(img, sc, tl, off):
                 for wx in (x + 28, x + 84):
                     if (idx * 7 + wy // 58) % 3:
                         d.rectangle([wx * SS, wy * SS, (wx + 26) * SS, (wy + 30) * SS], fill=win)
+    elif bgv == 3:  # night: stars, moon, far + near skyline
+        light_ = tuple(min(255, c + 90) for c in top)
+        for k in range(26):
+            sx_ = (k * 197 + 60) % 1040 + 20
+            sy_ = (k * 131) % 700 + 40
+            tw = 0.5 + 0.5 * math.sin(tl * 2.0 + k)
+            rr = 2 + 3 * tw
+            dcircle(d, (sx_ - off * 0.04) % 1080, sy_, rr, fill=(255, 255, 235))
+        dcircle(d, 820, 300, 78, fill=(250, 244, 214))
+        dcircle(d, 850, 282, 70, fill=tuple(int(c * 0.9) for c in top))
+        for layer, (mul, sp, hmin) in enumerate(((0.42, 0.12, 170), (0.58, 0.28, 230))):
+            dark = tuple(int(c * mul) for c in top)
+            shift = off * sp
+            base = int(shift // 150)
+            frac = shift - base * 150
+            for k in range(-1, 9):
+                idx = k + base + layer * 5
+                x = k * 150 - frac
+                h = hmin + (idx * 89 % 5) * 55
+                d.rectangle([x * SS, (GROUND_Y - h) * SS, (x + 132) * SS, GROUND_Y * SS], fill=dark)
+    elif bgv == 4:  # sunburst rays + rings
+        lay = Image.new('RGBA', (W // 2, H // 2), (0, 0, 0, 0))
+        ld = ImageDraw.Draw(lay)
+        cxr, cyr = W / 4, 380
+        for k in range(14):
+            a0 = k * 2 * math.pi / 14 + tl * 0.06 + off * 0.0004
+            a1 = a0 + math.pi / 30
+            ld.polygon([(cxr, cyr), (cxr + math.cos(a0) * 1500, cyr + math.sin(a0) * 1500), (cxr + math.cos(a1) * 1500, cyr + math.sin(a1) * 1500)], fill=(255, 255, 255, 24))
+        for rr in (120, 220, 330):
+            ld.ellipse([cxr - rr / 2, cyr - rr / 2, cxr + rr / 2, cyr + rr / 2], outline=(255, 255, 255, 34), width=3)
+        lay = lay.resize((W * SS, H * SS), Image.BILINEAR)
+        img.alpha_composite(lay)
+        d = ImageDraw.Draw(img)
     else:  # soft translucent pattern layer
         lay = Image.new('RGBA', (W // 2, H // 2), (0, 0, 0, 0))
         ld = ImageDraw.Draw(lay)
@@ -308,6 +341,11 @@ def decor(img, sc, tl, off):
     for i, (x, y, r) in enumerate(BUBBLES):
         xx = (x - off * (0.35 + 0.1 * (i % 3))) % 1200 - 60
         dcircle(d, xx, y + math.sin(tl * 0.8 + i) * 8, r, fill=light)
+    for k in range(9):  # drifting sparkles
+        sx_ = (k * 223 + 90 - off * 0.12) % 1100 - 10
+        sy_ = (GROUND_Y - ((k * 157 + tl * (28 + 9 * k % 5)) % (GROUND_Y - 120)))
+        sz_ = 5 + (k % 3) * 3
+        d.polygon([pt(sx_, sy_ - sz_ * 2), pt(sx_ + sz_, sy_), pt(sx_, sy_ + sz_ * 2), pt(sx_ - sz_, sy_)], fill=tuple(min(255, c + 70) for c in top))
     for k in range(-1, 6):  # floor marks scroll at full speed
         x = k * 260 - off % 260
         d.rectangle([x * SS, (GROUND_Y + 78) * SS, (x + 120) * SS, (GROUND_Y + 92) * SS], fill=(118, 120, 150))
@@ -354,6 +392,38 @@ PILLS = {
 }
 
 
+_PHOTO = {}
+
+
+def paste_photo(img, pr, tl, dur):
+    """B-roll photo inside the board: rounded corners, pop-in, slow Ken Burns zoom."""
+    k = (tl - pr.get('t', 0.7)) / 0.3
+    if k <= 0:
+        return
+    f = pr['file']
+    if f not in _PHOTO:
+        _PHOTO[f] = Image.open(f).convert('RGB')
+    im = _PHOTO[f]
+    bw, bh = 410, 560
+    sc_ = clamp(out_back(clamp(k)), 0, 1.08)
+    w, h = int(bw * sc_ * SS), int(bh * sc_ * SS)
+    if w < 20 or h < 20:
+        return
+    z = 1.0 + 0.10 * clamp(tl / max(dur, 1))
+    iw, ih = im.size
+    ar = bw / bh
+    cw = iw if iw / ih < ar else ih * ar
+    ch = cw / ar
+    cw, ch = cw / z, ch / z
+    x0, y0 = (iw - cw) / 2, (ih - ch) / 2
+    tile = im.resize((w, h), Image.BILINEAR, box=(x0, y0, x0 + cw, y0 + ch)).convert('RGBA')
+    mask = Image.new('L', (w, h), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, w - 1, h - 1], radius=int(26 * SS), fill=255)
+    cx_, cy_ = pr.get('x', 695) * SS, pr.get('y', 950) * SS
+    img.paste(tile, (int(cx_ - w / 2), int(cy_ - h / 2)), mask)
+    ImageDraw.Draw(img).rounded_rectangle([int(cx_ - w / 2), int(cy_ - h / 2), int(cx_ + w / 2), int(cy_ + h / 2)], radius=int(26 * SS), outline=(255, 255, 255), width=int(5 * SS))
+
+
 def draw_outro(d, o, tl):
     """Ending card: FOLLOW slams in, FOR MORE pops, handle pill slides up. White text + thick black stroke works on black and on any dark colour."""
     t0 = o.get('t', 0.35)
@@ -392,6 +462,8 @@ def cam_target(kind, head):
         return (700, 960, 1.85)
     if kind == 'low':
         return (540, 1010, 1.25)
+    if kind == 'far':
+        return (540, 960, 1.0)
     return (540, 900, 1.08)
 
 
@@ -416,9 +488,11 @@ def cam_at(sc, tl, head):
     cur = cam_target('wide', head)
     prev = cur
     t_start, tdur, tpun = 0.0, 0.42, 0.07
+    ckind = 'wide'
     for sh in shots:
         if sh['t'] <= tl:
             prev = cur
+            ckind = sh['cam']
             cur = cam_target(sh['cam'], head)
             t_start = sh['t']
             tdur, tpun = sh.get('dur', 0.42), sh.get('punch', 0.07)
@@ -427,7 +501,8 @@ def cam_at(sc, tl, head):
     u = ease_io((tl - t_start) / tdur) if t_start > 0 else 1.0
     cx, cy, z = lerp(prev[0], cur[0], u), lerp(prev[1], cur[1], u), lerp(prev[2], cur[2], u)
     punch = tpun * (1 - ease_out((tl - t_start) / 0.22)) if t_start > 0 else 0.0
-    return cx, cy, z * (1 + punch)
+    push = 0.06 * clamp((tl - t_start) / 2.4) if ckind in ('face', 'hookface', 'prop', 'low') else 0.025 * clamp((tl - t_start) / 3.0)  # slow push-in while a shot holds
+    return cx, cy, z * (1 + punch + push)
 
 
 def render_scene_frame(sc, tl, gframe, sc_index):
@@ -485,7 +560,11 @@ def render_scene_frame(sc, tl, gframe, sc_index):
             head = J['head']
             draw_figure(d, J, f, scl, mouth, blink, gframe)
     for pr in sc.get('props', []):
-        draw_prop(d, pr, tl, gframe, hands)
+        if pr.get('kind') == 'photo':
+            paste_photo(img, pr, tl, sc['dur'])
+            d = ImageDraw.Draw(img)
+        else:
+            draw_prop(d, pr, tl, gframe, hands)
     if sc.get('outro'):
         draw_outro(d, sc['outro'], tl)
     flash = 0
@@ -496,8 +575,10 @@ def render_scene_frame(sc, tl, gframe, sc_index):
         img = Image.blend(img, Image.new('RGBA', img.size, (*col, 255)), 0.22 * flash)
     # camera: shot list (wide / face close-up / prop close-up), handheld drift, slam shakes
     cx, cy, z = cam_at(sc, tl, head)
-    cx += math.sin(tl * 1.3) * 7
-    cy += math.cos(tl * 1.7) * 6
+    close = cam_kind(sc, tl) in ('face', 'hookface', 'prop')
+    amp = 2.0 if close else 1.0  # close-ups get a livelier handheld sway
+    cx += (math.sin(tl * 1.3) * 7 + math.sin(tl * 0.55 + sc_index) * 5 * (amp - 1)) * amp
+    cy += (math.cos(tl * 1.7) * 6 + math.cos(tl * 0.7 + sc_index) * 4 * (amp - 1)) * amp
     z *= 1 + 0.012 * math.sin(tl * 0.9) + 0.05 * (1 - ease_out(tl / 0.18))
     z *= lerp(1.0, sc.get('zoom', 1.05), ease_io(tl / sc['dur']))
     ox = oy = 0.0
@@ -543,7 +624,7 @@ def build_sfx(spec):
             if sh['t'] > 0.2:
                 ev.append((t0 + sh['t'] - 0.08, 'whoosh', 0.38))
         for pr in sc.get('props', []):
-            if pr['kind'] in ('coin', 'bill', 'box', 'phone', 'laptop', 'warning', 'siren', 'card', 'bubble', 'check', 'cross', 'chart'):
+            if pr['kind'] in ('coin', 'bill', 'box', 'phone', 'laptop', 'warning', 'siren', 'card', 'bubble', 'check', 'cross', 'chart', 'photo'):
                 ev.append((t0 + pr.get('t', 0), 'pop', 0.45))
         if sc.get('outro'):
             ot = sc['outro'].get('t', 0.35)
