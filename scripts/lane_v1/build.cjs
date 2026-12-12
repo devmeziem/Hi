@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const U = require('../stoic_v2/util.cjs');
 const Audio = require('../stoic_v2/audio.cjs');
+const Broll = require('./broll.cjs');
 
 const VOICE = { voice: process.env.LANE_VOICE || 'en-US-ChristopherNeural', rate: process.env.LANE_RATE || '+10%', pitch: process.env.LANE_PITCH || '+8Hz' };
 const LEAD = 0.2; // silence before the voice in each scene
@@ -11,6 +12,7 @@ const TAIL = 0.3; // breathing room after the voice
 const PITCH_UP = Math.min(1.3, Math.max(1.0, parseFloat(process.env.LANE_PITCHUP || '1.13'))); // cartoon voice: higher pitch, same speed
 // ending screen: spoken line names the channel (auto-detected), card theme and pill style rotate per video
 const OUTROS = ['Follow {n} for more.', 'Want more? Follow {n}.', 'New videos all the time. Follow {n}.', 'Follow {n} so you never miss the next one.'];
+const BASES = ['indigo', 'navy', 'plum', 'forest', 'wine', 'teal'];
 const OUTRO_BG = ['black', 'black', 'black', 'wine', 'forest', 'navy', 'plum'];
 const PILLS = ['red', 'white', 'green'];
 const TRANS = ['swipe', 'push', 'fade', 'iris'];
@@ -75,7 +77,7 @@ function gestFor(i, sc, dur, words) {
   const holdsBox = (sc.props || []).some((p) => p.kind === 'box') && (sc.pose_a === 'hold' || sc.pose_b === 'hold');
   const starts = sentenceStarts(sc.narration, words);
   const mid = hasProps ? ['present', 'point'] : ['present', 'point_up'];
-  const entrance = i === 1;
+  const entrance = false; // no empty first frames: the presenter is always on screen
   const g = [{ t: 0, pose: 'idle', x, mood: 'smile' }];
   const push = (t, pose, mood) => g.push({ t: +Math.max(t, g[g.length - 1].t + 0.35).toFixed(2), pose, mood });
   push(entrance ? 1.0 : Math.max(0.12, starts[0] - 0.2), sc.pose_a, sc.mouth);
@@ -95,7 +97,7 @@ function shotsFor(i, sc, words, hasProps, verdictSent) {
     runLen++;
     if (/[.!?]["”']?$/.test(w)) { first = true; sIdx++; }
   });
-  const seq = hasProps ? ['face', 'prop', 'wide', 'face', 'prop', 'wide'] : ['face', 'low', 'wide', 'face', 'low', 'wide'];
+  const seq = hasProps ? ['face', 'prop', 'far', 'face', 'prop', 'wide'] : ['face', 'low', 'far', 'face', 'low', 'wide'];
   const shots = [{ t: 0, cam: 'wide' }];
   let n = 0;
   let hookEnd = 0;
@@ -120,6 +122,8 @@ function shotsFor(i, sc, words, hasProps, verdictSent) {
   return shots;
 }
 
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+
 async function buildSpec(plan, workDir, channel) {
   channel = channel || {};
   const chName = String(channel.title || 'us').replace(/[^\p{L}\p{N} '&.-]/gu, ' ').replace(/\s+/g, ' ').trim() || 'us';
@@ -129,10 +133,13 @@ async function buildSpec(plan, workDir, channel) {
   const durs = [];
   const files = [];
   const leads = [];
-  let prevBg = 'indigo', prevTrans = '';
-  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  const bases = [pick(BASES)];
+  bases.push(pick(BASES.filter((b) => b !== bases[0])));
+  const bgStart = Math.floor(Math.random() * 5);
+  let prevBg = bases[0], prevTrans = '';
   const all = plan.scenes.map((x) => Object.assign({}, x));
   all.push({ heading: '', narration: pick(OUTROS).replace('{n}', chName), verdict: 'none', pose_a: 'point_up', pose_b: 'celebrate', mouth: 'smile', props: [], isOutro: true });
+  let brollLeft = 2; // at most 2 photo inserts per video
   for (let i = 0; i < all.length; i++) {
     const sc = all[i];
     const isLast = false;
@@ -150,8 +157,13 @@ async function buildSpec(plan, workDir, channel) {
     durs.push(dur);
     leads.push(lead);
     const words = wordTimes(sc.narration, lead, d);
+    let photoFile = '';
+    if (brollLeft > 0 && i > 0 && !sc.isOutro && (sc.props || []).length === 0 && !sc.amount && Math.random() < 0.6) {
+      photoFile = await Broll.fetchPhoto(`${(plan.hustles || [])[0] || plan.topic} ${sc.heading || ''}`.trim(), path.join(workDir, `broll_${i}.jpg`));
+      if (photoFile) { brollLeft--; sc.props = (sc.props || []).concat([{ kind: 'photo' }]); }
+    }
     const gp = gestFor(i, sc, dur, words);
-    const entry = { dur, title: sc.heading, words, bg: sc.verdict === 'legal' ? 'teal' : BAD.includes(sc.verdict) ? 'crimson' : sc.verdict === 'depends' ? 'amber' : 'indigo', actors: [{ x0: gp.x0, gest: gp.gest }], props: layoutProps(sc, dur, isLast), board: i > 0 && gp.hasProps, tie: TIE, bgv: i % 3, prev_bg: prevBg };
+    const entry = { dur, title: sc.heading, words, bg: sc.verdict === 'legal' ? 'teal' : BAD.includes(sc.verdict) ? 'crimson' : sc.verdict === 'depends' ? 'amber' : bases[i % 2], actors: [{ x0: gp.x0, gest: gp.gest }], props: layoutProps(sc, dur, isLast).concat(photoFile ? [{ kind: 'photo', file: photoFile, t: 0.7, x: 695, y: 950 }] : []), board: i > 0 && gp.hasProps, tie: TIE, bgv: (bgStart + i) % 5, prev_bg: prevBg };
     if (i > 0) {
       const opts = TRANS.filter((t) => t !== prevTrans);
       entry.tin = opts[Math.floor(Math.random() * opts.length)];

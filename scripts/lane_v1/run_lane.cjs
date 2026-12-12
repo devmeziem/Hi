@@ -1,9 +1,9 @@
 'use strict';
 /**
- * Finance side-income stickman Shorts.
+ * @only_lanecash stickman Shorts.
  *   MODE=verify   -> only report which channel the CH1 secrets belong to
  *   MODE=dry_run  -> write plan, voice, video and metadata (artifact), upload nothing   [default]
- *   MODE=publish  -> same, then upload (channel name/handle auto-detected) and save topic history
+ *   MODE=publish  -> same, then upload (strict channel check against EXPECTED_YT_HANDLE) and save topic history
  * Test hook: LANE_PLAN_FILE=path.json skips the AI script writer (still validated).
  */
 const fs = require('fs');
@@ -16,6 +16,20 @@ const Plan = require('./plan.cjs');
 const Build = require('./build.cjs');
 const Meta = require('./meta.cjs');
 const QA = require('./qa.cjs');
+
+function toSrt(spec) {
+  const ts = (t) => { const ms = Math.round(t * 1000); const p = (n, l) => String(n).padStart(l, '0'); return `${p(Math.floor(ms / 3600000), 2)}:${p(Math.floor(ms / 60000) % 60, 2)}:${p(Math.floor(ms / 1000) % 60, 2)},${p(ms % 1000, 3)}`; };
+  let t0 = 0, n = 0, out = '';
+  for (const sc of spec.scenes) {
+    const ws = sc.words || [];
+    for (let i = 0; i < ws.length; i += 5) {
+      const g = ws.slice(i, i + 5);
+      out += `${++n}\n${ts(t0 + g[0][1])} --> ${ts(t0 + g[g.length - 1][2] + 0.1)}\n${g.map((w) => w[0]).join(' ')}\n\n`;
+    }
+    t0 += sc.dur;
+  }
+  return out;
+}
 
 async function main() {
   const mode = (process.env.MODE || 'dry_run').toLowerCase();
@@ -81,7 +95,7 @@ async function main() {
     return;
   }
   const Pub = require('./publish.cjs');
-  const r = await Pub.uploadVideo({ file: video, title: meta.title, description: meta.description, tags: meta.tags });
+  const r = await Pub.uploadVideo({ file: video, title: meta.title, description: meta.description, tags: meta.tags, srt: toSrt(spec) });
   Meta.recordTitle(meta.title, plan.format);
   const hist = U.readJson(path.join(U.DATA_DIR, 'lane_used.json'), { topics: [] });
   hist.topics.push({ t: `${plan.hustles.join(' ')} ${plan.topic}`, f: plan.format, id: r.id, at: new Date().toISOString() });
