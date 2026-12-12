@@ -87,15 +87,19 @@ async function extras(token, id, o) {
     if (!sn) throw new Error('video not readable yet');
     await yt(token, 'PUT', `${API}/videos?part=snippet`, { id, snippet: { title: sn.title, description: sn.description, tags: sn.tags, categoryId: sn.categoryId, defaultLanguage: 'en', defaultAudioLanguage: 'en' } });
   });
-  if (process.env.LANE_PLAYLIST !== '0') {
+  // one playlist per week (new one each Monday); about 1 video in 5 is posted with no playlist at all. LANE_PLAYLIST=0 turns it off.
+  if (process.env.LANE_PLAYLIST !== '0' && Math.random() >= 0.2) {
     await step('playlist', async () => {
-      const title = process.env.LANE_PLAYLIST_TITLE || 'Side hustles: legal or illegal?';
+      const now = new Date();
+      const mon = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - ((now.getUTCDay() + 6) % 7)));
+      const label = mon.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+      const title = (process.env.LANE_PLAYLIST_TITLE || 'Side hustles: legal or illegal?') + ' - week of ' + label;
       const list = await yt(token, 'GET', `${API}/playlists?part=snippet&mine=true&maxResults=50`);
       let pl = (list.items || []).find((x) => x.snippet.title === title);
-      if (!pl) pl = await yt(token, 'POST', `${API}/playlists?part=snippet,status`, { snippet: { title, description: 'Side income ideas explained simply: which are legal, which are not, and which only look safe.' }, status: { privacyStatus: 'public' } });
+      if (!pl) pl = await yt(token, 'POST', `${API}/playlists?part=snippet,status`, { snippet: { title, description: 'This week\'s side income ideas explained simply: which are legal, which are not, and which only look safe.' }, status: { privacyStatus: 'public' } });
       await yt(token, 'POST', `${API}/playlistItems?part=snippet`, { snippet: { playlistId: pl.id, resourceId: { kind: 'youtube#video', videoId: id } } });
     });
-  }
+  } else U.log('extra skipped (playlist): none for this video');
   if (process.env.LANE_SRT === '1' && o.srt) {
     await step('captions (srt)', async () => {
       const b = 'lane' + Date.now();
