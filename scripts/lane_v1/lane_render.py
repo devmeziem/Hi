@@ -16,6 +16,10 @@ for _f in ('/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf', '/usr
         S._FONT_FILES.insert(0, _f)
 
 
+S.POSES['point_hi'] = dict(S.POSES['point'], rA=128, h=2)  # pointing diagonally up (board placed higher)
+S.POSES['point_lo'] = dict(S.POSES['point'], rA=72)    # pointing diagonally down
+S.LOOK_POSES.update({'point_hi', 'point_lo'})
+
 BLACK = (10, 10, 14)
 RIM = (255, 255, 255)
 TIE = (232, 40, 56)
@@ -453,13 +457,15 @@ def draw_prop(d, pr, tl, gframe, hands):
     return S.draw_prop(d, pr, tl, gframe, hands)
 
 
-def cam_target(kind, head):
+def cam_target(kind, head, sc=None):
+    bd = (sc or {}).get('bd') or {}
+    fc = (sc or {}).get('face', 1)
     if kind == 'hookface':
-        return (head[0] + 20, head[1] + 60, 2.45)
+        return (head[0] + 20 * fc, head[1] + 60, 2.45)
     if kind == 'face':
-        return (head[0] + 30, head[1] + 70, 2.05)
+        return (head[0] + 30 * fc, head[1] + 70, 2.05)
     if kind == 'prop':
-        return (700, 960, 1.85)
+        return (700 + bd.get('dx', 0), 960 + bd.get('dy', 0), 1.85)
     if kind == 'low':
         return (540, 1010, 1.25)
     if kind == 'far':
@@ -485,7 +491,7 @@ def cam_kind(sc, tl):
 
 def cam_at(sc, tl, head):
     shots = shots_of(sc)
-    cur = cam_target('wide', head)
+    cur = cam_target('wide', head, sc)
     prev = cur
     t_start, tdur, tpun = 0.0, 0.42, 0.07
     ckind = 'wide'
@@ -493,7 +499,7 @@ def cam_at(sc, tl, head):
         if sh['t'] <= tl:
             prev = cur
             ckind = sh['cam']
-            cur = cam_target(sh['cam'], head)
+            cur = cam_target(sh['cam'], head, sc)
             t_start = sh['t']
             tdur, tpun = sh.get('dur', 0.42), sh.get('punch', 0.07)
         else:
@@ -503,6 +509,56 @@ def cam_at(sc, tl, head):
     punch = tpun * (1 - ease_out((tl - t_start) / 0.22)) if t_start > 0 else 0.0
     push = 0.06 * clamp((tl - t_start) / 2.4) if ckind in ('face', 'hookface', 'prop', 'low') else 0.025 * clamp((tl - t_start) / 3.0)  # slow push-in while a shot holds
     return cx, cy, z * (1 + punch + push)
+
+
+BD_X0, BD_X1, BD_Y0, BD_Y1 = 470, 920, 640, 1262
+
+
+def bd_state(bd, tl):
+    """None = board at rest, 'gone' = already swooshed out, else a transform dict (pop / slide / drop / grow, in and out)."""
+    style = bd.get('style', 'grow')
+    side = -1 if bd.get('dx', 0) < 0 else 1
+    tout = bd.get('out')
+    u_in = clamp(tl / 0.42)
+    u_out = clamp((tl - tout) / 0.4) if tout else 0.0
+    if u_out >= 1:
+        return 'gone'
+    if u_in >= 1 and u_out <= 0:
+        return None
+    bcx, bcy = (BD_X0 + BD_X1) / 2 + bd.get('dx', 0), (BD_Y0 + BD_Y1) / 2 + bd.get('dy', 0)
+    st = dict(a=1.0, sx=1.0, sy=1.0, tx=0.0, ty=0.0, px=bcx, py=bcy)
+    if u_out <= 0:
+        u = u_in
+        if style == 'pop':
+            v = clamp(out_back(u), 0, 1.12)
+            st.update(sx=v, sy=v, a=clamp(u * 3))
+        elif style == 'slide':
+            st.update(tx=(1 - ease_out(u)) * side * 620, a=clamp(u * 4))
+        elif style == 'drop':
+            st.update(ty=-(1 - out_back(u)) * 900, a=clamp(u * 4))
+        else:
+            st.update(sx=ease_out(u), a=clamp(u * 4), px=(BD_X0 if side > 0 else BD_X1) + bd.get('dx', 0))
+    else:
+        e = ease_io(u_out)
+        if style == 'pop':
+            st.update(sx=1 - e, sy=1 - e, a=1 - e)
+        elif style == 'slide':
+            st.update(tx=e * side * 700)
+        elif style == 'drop':
+            st.update(ty=-e * 1000)
+        else:
+            st.update(sx=1 - e, a=1 - e, px=(BD_X0 if side > 0 else BD_X1) + bd.get('dx', 0))
+    return st
+
+
+def xf_layer(layer, st):
+    sx, sy = max(st['sx'], 0.02), max(st['sy'], 0.02)
+    pxs, pys = st['px'] * SS, st['py'] * SS
+    tx, ty = st['tx'] * SS, st['ty'] * SS
+    out = layer.transform(layer.size, Image.AFFINE, (1 / sx, 0, pxs - (pxs + tx) / sx, 0, 1 / sy, pys - (pys + ty) / sy), Image.BILINEAR)
+    if st['a'] < 1:
+        out.putalpha(out.getchannel('A').point(lambda v: int(v * st['a'])))
+    return out
 
 
 def render_scene_frame(sc, tl, gframe, sc_index):
@@ -533,12 +589,18 @@ def render_scene_frame(sc, tl, gframe, sc_index):
     hands = {}
     head = (540, 760)
     blink = ((tl + sc_index * 0.9) % 3.3) < 0.12
-    if sc.get('board'):
-        u = ease_out(tl / 0.4)
-        bx0, bx1 = 470, 470 + 450 * u
-        if bx1 - bx0 > 8:
-            d.rounded_rectangle([(bx0 + 12) * SS, 652 * SS, (bx1 + 12) * SS, 1274 * SS], radius=34 * SS, fill=(6, 8, 24))
-            d.rounded_rectangle([bx0 * SS, 640 * SS, bx1 * SS, 1262 * SS], radius=34 * SS, fill=(18, 22, 58), outline=(255, 255, 255), width=7 * SS)
+    bd = sc.get('bd') or {}
+    bst = bd_state(bd, tl) if sc.get('board') else 'gone'
+    bdx, bdy = bd.get('dx', 0), bd.get('dy', 0)
+    if bst != 'gone':
+        lay = img if bst is None else Image.new('RGBA', img.size, (0, 0, 0, 0))
+        ld = ImageDraw.Draw(lay)
+        ld.rounded_rectangle([(BD_X0 + bdx + 12) * SS, (BD_Y0 + bdy + 12) * SS, (BD_X1 + bdx + 12) * SS, (BD_Y1 + bdy + 12) * SS], radius=34 * SS, fill=(6, 8, 24))
+        ld.rounded_rectangle([(BD_X0 + bdx) * SS, (BD_Y0 + bdy) * SS, (BD_X1 + bdx) * SS, (BD_Y1 + bdy) * SS], radius=34 * SS, fill=(18, 22, 58), outline=(255, 255, 255), width=7 * SS)
+        if bst is not None:
+            img.alpha_composite(xf_layer(lay, bst))
+            d = ImageDraw.Draw(img)
+    fct = sc.get('face', 1)
     for a in sc.get('actors', []):
         scl = a.get('scale', SCALE)
         if '_anim' in a:
@@ -546,10 +608,10 @@ def render_scene_frame(sc, tl, gframe, sc_index):
             pose = st['pose']
             if walk and tl < walk + 0.25:  # walking in place while the background moves
                 pose = lerp_pose(walk_pose(tl, pose), pose, ease_io(clamp((tl - walk) / 0.25)))
-            J = figure(pose, st['x'], 1, scl)
+            J = figure(pose, st['x'], fct, scl)
             hands['lHand'], hands['rHand'] = J['lHand'], J['rHand']
             head = J['head']
-            draw_figure(d, J, 1, scl, st, blink, gframe)
+            draw_figure(d, J, fct, scl, st, blink, gframe)
         else:
             pose, x, f, mouth = actor_at(a, tl)
             pose = dict(pose)
@@ -559,12 +621,18 @@ def render_scene_frame(sc, tl, gframe, sc_index):
             hands['lHand'], hands['rHand'] = J['lHand'], J['rHand']
             head = J['head']
             draw_figure(d, J, f, scl, mouth, blink, gframe)
-    for pr in sc.get('props', []):
-        if pr.get('kind') == 'photo':
-            paste_photo(img, pr, tl, sc['dur'])
-            d = ImageDraw.Draw(img)
-        else:
-            draw_prop(d, pr, tl, gframe, hands)
+    if bst != 'gone' or not sc.get('board'):
+        tgt = img if (bst is None or not sc.get('board')) else Image.new('RGBA', img.size, (0, 0, 0, 0))
+        td = ImageDraw.Draw(tgt)
+        for pr in sc.get('props', []):
+            if pr.get('kind') == 'photo':
+                paste_photo(tgt, pr, tl, sc['dur'])
+                td = ImageDraw.Draw(tgt)
+            else:
+                draw_prop(td, pr, tl, gframe, hands)
+        if tgt is not img:
+            img.alpha_composite(xf_layer(tgt, bst))
+        d = ImageDraw.Draw(img)
     if sc.get('outro'):
         draw_outro(d, sc['outro'], tl)
     flash = 0
@@ -623,6 +691,10 @@ def build_sfx(spec):
         for sh in sc.get('shots', []):
             if sh['t'] > 0.2:
                 ev.append((t0 + sh['t'] - 0.08, 'whoosh', 0.38))
+        if sc.get('board'):
+            ev.append((t0 + 0.05, 'whoosh', 0.35))
+            if (sc.get('bd') or {}).get('out'):
+                ev.append((t0 + sc['bd']['out'], 'whoosh', 0.35))
         for pr in sc.get('props', []):
             if pr['kind'] in ('coin', 'bill', 'box', 'phone', 'laptop', 'warning', 'siren', 'card', 'bubble', 'check', 'cross', 'chart', 'photo'):
                 ev.append((t0 + pr.get('t', 0), 'pop', 0.45))
