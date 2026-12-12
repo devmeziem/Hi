@@ -1,9 +1,13 @@
-name: Lane Cash stickman Shorts (@only_lanecash)
+name: Lane Cash stickman Shorts
 
+# verify  = check which channel the secrets belong to (uploads nothing)
+# dry_run = render a video + metadata as a downloadable artifact (uploads nothing)
+# publish = upload
+# The schedule below runs "publish" automatically. Put # in front of the 3 schedule lines to stop it.
 on:
-   schedule:
-     - cron: '23 8 * * *'
-     - cron: '23 17 * * *'
+  schedule:
+    - cron: '23 8 * * *'
+    - cron: '23 17 * * *'
   workflow_dispatch:
     inputs:
       mode:
@@ -34,7 +38,6 @@ jobs:
     env:
       MODE: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.mode || 'publish' }}
       FORMAT: ${{ github.event.inputs.format != 'auto' && github.event.inputs.format || '' }}
-      EXPECTED_YT_HANDLE: '@only_lanecash'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -67,6 +70,7 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           YOUTUBE_CLIENT_ID_CH1: ${{ secrets.YOUTUBE_CLIENT_ID_CH1 }}
           YOUTUBE_CLIENT_SECRET_CH1: ${{ secrets.YOUTUBE_CLIENT_SECRET_CH1 }}
           YOUTUBE_REFRESH_TOKEN_CH1: ${{ secrets.YOUTUBE_REFRESH_TOKEN_CH1 }}
