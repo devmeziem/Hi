@@ -1,0 +1,96 @@
+{
+  "topic": "Online Pyramid Schemes",
+  "hustles": [
+    "Pyramid Scheme"
+  ],
+  "scenes": [
+    {
+      "num": 1,
+      "heading": "Warning",
+      "narration": "This side hustle can get you arrested.",
+      "verdict": "none",
+      "pose_a": "idle",
+      "pose_b": "worry",
+      "mouth": "frown",
+      "props": [],
+      "amount": null
+    },
+    {
+      "num": 2,
+      "heading": "The Pitch",
+      "narration": "Pyramid schemes promise easy money by recruiting others, with a bubble saying 'Earn cash fast'.",
+      "verdict": "none",
+      "pose_a": "present",
+      "pose_b": "point",
+      "mouth": "smile",
+      "props": [
+        {
+          "kind": "bubble",
+          "text": "Earn cash"
+        }
+      ],
+      "amount": null
+    },
+    {
+      "num": 3,
+      "heading": "How It Works",
+      "narration": "People pay to join, expecting to earn from new recruits, but most lose money.",
+      "verdict": "none",
+      "pose_a": "think",
+      "pose_b": "shrug",
+      "mouth": "flat",
+      "props": [
+        {
+          "kind": "chart"
+        }
+      ],
+      "amount": null
+    },
+    {
+      "num": 4,
+      "heading": "The Risk",
+      "narration": "Participating in pyramid schemes is often illegal and can lead to fines or even jail time, causing financial ruin.",
+      "verdict": "illegal",
+      "pose_a": "recoil",
+      "pose_b": "worry",
+      "mouth": "frown",
+      "props": [
+        {
+          "kind": "warning"
+        }
+      ],
+      "amount": null
+    },
+    {
+      "num": 5,
+      "heading": "Legal Alternative",
+      "narration": "Freelancing is a legal way to earn money online, with varying income, by doing jobs for clients, but it requires effort and skills.",
+      "verdict": "legal",
+      "pose_a": "celebrate",
+      "pose_b": "hold",
+      "mouth": "smile",
+      "props": [
+        {
+          "kind": "laptop"
+        }
+      ],
+      "amount": {
+        "to": 2000,
+        "prefix": "~$",
+        "suffix": "/mo"
+      }
+    },
+    {
+      "num": 6,
+      "heading": "Final Note",
+      "narration": "Remember, rules differ by country, so check your local laws.",
+      "verdict": "none",
+      "pose_a": "idle",
+      "pose_b": "point",
+      "mouth": "flat",
+      "props": [],
+      "amount": null
+    }
+  ],
+  "format": "looks_legal"
+}

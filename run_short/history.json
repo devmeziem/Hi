@@ -1,0 +1,83 @@
+[
+ {
+  "at": "2026-12-09T20:50:55.612Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/48402064578",
+  "sec": 59,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-10T05:07:58.455Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/48476802718",
+  "sec": 144,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-10T10:26:34.919Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/48524855025",
+  "sec": 32,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-10T22:34:16.290Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/48663535672",
+  "sec": 34,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-11T07:13:24.018Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/48734090362",
+  "sec": 167,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-11T11:36:47.262Z",
+  "ok": false,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/48774458693",
+  "sec": 37,
+  "error": "11:36:46 [stoic-v2] FAILED: Metadata generation failed after 3 attempts (no usable title/description). Nothing was posted.",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-11T23:23:35.057Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/48897274580",
+  "sec": 42,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-12T07:09:11.139Z",
+  "ok": false,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/48945136136",
+  "sec": 120,
+  "error": "07:09:10 [stoic-v2] FAILED: Metadata generation failed after 3 attempts (no usable title/description). Nothing was posted.",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-12T11:52:30.135Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/48970864785",
+  "sec": 31,
+  "error": "",
+  "stats": {}
+ }
+]

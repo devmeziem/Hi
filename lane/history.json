@@ -1,0 +1,142 @@
+[
+ {
+  "at": "2026-12-10T12:22:13.048Z",
+  "ok": false,
+  "mode": "dry_run",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/48544489179",
+  "sec": 92,
+  "error": "12:22:12 [lane] FAILED: Video quality gate failed: presenter keeps moving (no still span over 1.6s) [1.8s]",
+  "stats": {
+   "seconds": 33,
+   "format": "verdict_list",
+   "qa_ok": false,
+   "lip_corr": 0.956,
+   "voiced_open_ratio": 1,
+   "quiet_closed_ratio": 0.959,
+   "motion_deg_per_s": 104.4,
+   "longest_still_s": 1.8
+  }
+ },
+ {
+  "at": "2026-12-10T22:15:26.202Z",
+  "ok": true,
+  "mode": "dry_run",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/48659741243",
+  "sec": 182,
+  "error": "",
+  "stats": {
+   "seconds": 84.9,
+   "format": "looks_legal",
+   "qa_ok": true,
+   "lip_corr": 0.936,
+   "voiced_open_ratio": 1,
+   "quiet_closed_ratio": 0.888,
+   "motion_deg_per_s": 81.5,
+   "longest_still_s": 1.7,
+   "title": "Side hustle: fake paid product reviews expose the risks"
+  }
+ },
+ {
+  "at": "2026-12-10T23:35:51.928Z",
+  "ok": true,
+  "mode": "dry_run",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/48672974591",
+  "sec": 296,
+  "error": "",
+  "stats": {
+   "seconds": 62.8,
+   "format": "looks_legal",
+   "qa_ok": true,
+   "lip_corr": 0.937,
+   "voiced_open_ratio": 1,
+   "quiet_closed_ratio": 0.908,
+   "motion_deg_per_s": 78.5,
+   "longest_still_s": 1.67,
+   "title": "Side hustle or scam job"
+  }
+ },
+ {
+  "at": "2026-12-11T11:41:02.917Z",
+  "ok": false,
+  "mode": "dry_run",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/48775132678",
+  "sec": 48,
+  "error": "11:41:01 [lane] FAILED: Script writer failed after 3 attempts (no valid, reviewed plan). Nothing was posted.",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-11T11:55:19.127Z",
+  "ok": false,
+  "mode": "dry_run",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/48776876516",
+  "sec": 228,
+  "error": "11:55:18 [lane] FAILED: Video quality gate failed: no dead air over 2.2s [1 gaps]",
+  "stats": {
+   "seconds": 51.2,
+   "format": "verdict_list",
+   "qa_ok": false,
+   "lip_corr": 0.944,
+   "voiced_open_ratio": 1,
+   "quiet_closed_ratio": 0.911,
+   "motion_deg_per_s": 94.9,
+   "longest_still_s": 2.03
+  }
+ },
+ {
+  "at": "2026-12-11T17:35:56.591Z",
+  "ok": true,
+  "mode": "dry_run",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/48837134344",
+  "sec": 234,
+  "error": "",
+  "stats": {
+   "seconds": 53.4,
+   "format": "legal_howto",
+   "qa_ok": true,
+   "lip_corr": 0.926,
+   "voiced_open_ratio": 1,
+   "quiet_closed_ratio": 0.836,
+   "motion_deg_per_s": 101.5,
+   "longest_still_s": 0.57,
+   "title": "Starting a print on demand side hustle"
+  }
+ },
+ {
+  "at": "2026-12-12T06:19:12.374Z",
+  "ok": true,
+  "mode": "dry_run",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/48940594545",
+  "sec": 161,
+  "error": "",
+  "stats": {
+   "seconds": 28.1,
+   "format": "legal_howto",
+   "qa_ok": true,
+   "lip_corr": 0.934,
+   "voiced_open_ratio": 1,
+   "quiet_closed_ratio": 0.893,
+   "motion_deg_per_s": 123,
+   "longest_still_s": 0.77,
+   "title": "Online job survey sites"
+  }
+ },
+ {
+  "at": "2026-12-12T13:15:46.958Z",
+  "ok": true,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/48978301858",
+  "sec": 200,
+  "error": "",
+  "stats": {
+   "seconds": 36.8,
+   "format": "looks_legal",
+   "qa_ok": true,
+   "lip_corr": 0.933,
+   "voiced_open_ratio": 1,
+   "quiet_closed_ratio": 0.876,
+   "motion_deg_per_s": 107.1,
+   "longest_still_s": 1.07,
+   "title": "Online job that looks legal but isn't"
+  }
+ }
+]

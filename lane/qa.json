@@ -1,0 +1,62 @@
+{
+  "anim": {
+    "lip_corr": 0.933,
+    "voiced_open_ratio": 1,
+    "quiet_closed_ratio": 0.876,
+    "motion_deg_per_s": 107.1,
+    "longest_still_s": 1.07
+  },
+  "ok": true,
+  "checks": [
+    {
+      "name": "size 1080x1920",
+      "ok": true,
+      "detail": "1080x1920"
+    },
+    {
+      "name": "length 15-100s",
+      "ok": true,
+      "detail": "36.8s"
+    },
+    {
+      "name": "has audio track",
+      "ok": true,
+      "detail": "yes"
+    },
+    {
+      "name": "file size 0.3-60 MB",
+      "ok": true,
+      "detail": "12.8 MB"
+    },
+    {
+      "name": "voice audible (mean above -30 dB)",
+      "ok": true,
+      "detail": "-14.8 dB"
+    },
+    {
+      "name": "no clipping (peak at or below 0 dB)",
+      "ok": true,
+      "detail": "-1.2 dB"
+    },
+    {
+      "name": "no dead air over 3.5s",
+      "ok": true,
+      "detail": "0 gaps"
+    },
+    {
+      "name": "no blank frames",
+      "ok": true,
+      "detail": "0 of 5 samples blank"
+    },
+    {
+      "name": "lip-sync follows the voice (corr >= 0.4)",
+      "ok": true,
+      "detail": "0.933"
+    },
+    {
+      "name": "mouth opens on speech (>= 70%)",
+      "ok": true,
+      "detail": "1"
+    }
+  ]
+}
