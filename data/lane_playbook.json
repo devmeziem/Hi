@@ -1,0 +1,111 @@
+{
+  "updated": "2026-12-12T13:00:24.883Z",
+  "window_days": 7,
+  "stats": {
+    "count": 20,
+    "median_seconds": 23,
+    "median_views": 79396,
+    "median_title_words": 11,
+    "pct_question_titles": 5,
+    "pct_number_titles": 50,
+    "top_words": [
+      "money(12)",
+      "moneytips(6)",
+      "2026(4)",
+      "tips(4)",
+      "shorts(4)",
+      "trending(3)",
+      "prosperity(2)",
+      "funny(2)",
+      "comedy(2)",
+      "jokes(2)",
+      "memes(2)",
+      "reels(2)"
+    ]
+  },
+  "vision": {
+    "provider": "cloudflare",
+    "text": "**Commonalities in the Grid of Finance and Side-Income YouTube Shorts**\n\nUpon analyzing the grid, several commonalities emerge among the most-viewed finance and side-income YouTube Shorts this week. These include:\n\n*   **Faces or Characters**: The majority of the thumbnails feature faces or characters, which are used to grab the viewer's attention and convey a sense of personality.\n*   **Big Text Style**: Many of the thumbnails use big text to highlight key words or phrases, making it easy for viewers to quickly understand the content of the video.\n*   **Props**: Some thumbnails feature props such as money, wallets, or calculators, which are used to reinforce the theme of finance and side-income.\n*   **Layout**: The layout of the thumbnails varies, but many use a mix of images and text to create a visually appealing design.\n\n**Tips for Making Your Thumbnail Stand Out**\n\nTo make your thum"
+  },
+  "insights": {
+    "hook_patterns": [
+      "Numbered list: \"5 Ways to Save $100 on Chicken\"",
+      "Question: \"Want More Money? Try This One Trick!\"",
+      "How‑to promise: \"How to Build Wealth in Your 20s\"",
+      "Secret/Proven claim: \"The Secret Money Habit CEOs Swear By\""
+    ],
+    "topics": [
+      "Everyday savings hacks (e.g., cheap chicken tips)",
+      "Astrology‑based prosperity remedies",
+      "Money‑management tips for 20‑30 year olds",
+      "Wealth‑building habits and routines",
+      "Remote‑job platform reviews & side‑gig ideas",
+      "Gaming money glitches (GTA 6 money tricks)"
+    ],
+    "comment_themes": [
+      "Debates on price changes and real‑world costs",
+      "Questions about credit‑card usage and interest",
+      "Skepticism toward remote‑job platform reliability",
+      "Requests for proof or sources of money‑saving claims"
+    ],
+    "avoid": [
+      "Over‑promising unrealistic earnings (\"Earn $1M per minute\")",
+      "Cluttered thumbnails with too many hashtags or emojis",
+      "Titles that hide the actual topic behind vague buzzwords"
+    ],
+    "length_advice": "Keep titles under 60 characters and place the hook in the first 5‑7 words.",
+    "style_notes": "Use bold, high‑contrast text on a bright background with a clear face or prop to instantly convey the finance theme."
+  },
+  "top": [
+    {
+      "title": "100만원 아끼는 치킨 꿀팁",
+      "sec": 41,
+      "perDay": 133089
+    },
+    {
+      "title": "Want to invite Prosperity #prosperity #remedies #astrologyremedies #astrologytips #moneytips #growth",
+      "sec": 28,
+      "perDay": 123052
+    },
+    {
+      "title": "10 Money Tips Every Young Adult Needs! #funny #comedy #jokes #fyp #shorts #memes #reels #trending",
+      "sec": 9,
+      "perDay": 88404
+    },
+    {
+      "title": "Money Habits for building wealth 💰 #habitsthatchangeyourlife #investing #personalgrowth #moneytips",
+      "sec": 29,
+      "perDay": 62972
+    },
+    {
+      "title": "Money Tips for Your 20s! #funny #comedy #jokes #fyp #shorts #short #memes #reels #trending",
+      "sec": 6,
+      "perDay": 55817
+    },
+    {
+      "title": "Stop Leaving Money Behind in GTA 6 💰 #gta6 #shorts",
+      "sec": 26,
+      "perDay": 42291
+    },
+    {
+      "title": "Warren Buffett's 10 life & money tips",
+      "sec": 16,
+      "perDay": 37418
+    },
+    {
+      "title": "#govtjobs 🔥డైరెక్ట్ సర్టిఫికెట్లు వెరిఫై చేసి.. Jobs | ₹44,080/-| ANGRAU Recruitment 2026",
+      "sec": 63,
+      "perDay": 33236
+    },
+    {
+      "title": "Money Plant Vastu Tips & Rules 🌿✨ #shorts #trending #ytshorts #vastu #plants #viral #viralshorts",
+      "sec": 62,
+      "perDay": 31417
+    },
+    {
+      "title": "*NEVER SEEN* NEW GTA 6 MONEY GLITCH! 1 MILLION PER MIN! GTA 6 MONEY GLITCH! GTA 6 GLITCHES!",
+      "sec": 64,
+      "perDay": 26946
+    }
+  ]
+}
