@@ -1,10 +1,5 @@
 name: Lane Cash stickman Shorts (@only_lanecash)
 
-# Run "verify" first: it reports which YouTube channel the CH1 secrets belong to (uploads nothing).
-# Then "dry_run" renders a video + metadata as a downloadable artifact (uploads nothing).
-# "publish" uploads, but ONLY if the token's channel is @only_lanecash.
-#
-# To automate: uncomment the schedule below AFTER you have reviewed a dry-run video.
 on:
    schedule:
      - cron: '23 8 * * *'
