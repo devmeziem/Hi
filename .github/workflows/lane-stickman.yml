@@ -6,9 +6,9 @@ name: Lane Cash stickman Shorts (@only_lanecash)
 #
 # To automate: uncomment the schedule below AFTER you have reviewed a dry-run video.
 on:
-  # schedule:
-  #   - cron: '23 8 * * *'
-  #   - cron: '23 17 * * *'
+   schedule:
+     - cron: '23 8 * * *'
+     - cron: '23 17 * * *'
   workflow_dispatch:
     inputs:
       mode:
