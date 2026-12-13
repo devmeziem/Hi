@@ -5,6 +5,7 @@ const path = require('path');
 const U = require('../stoic_v2/util.cjs');
 const Audio = require('../stoic_v2/audio.cjs');
 const Broll = require('./broll.cjs');
+const Icons = require('./icons.cjs');
 
 const VOICE = { voice: process.env.LANE_VOICE || 'en-US-ChristopherNeural', rate: process.env.LANE_RATE || '+10%', pitch: process.env.LANE_PITCH || '+8Hz' };
 const LEAD = 0.2; // silence before the voice in each scene
@@ -164,6 +165,7 @@ async function buildSpec(plan, workDir, channel) {
   const all = plan.scenes.map((x) => Object.assign({}, x));
   all.push({ heading: '', narration: pick(OUTROS).replace('{n}', chName), verdict: 'none', pose_a: 'point_up', pose_b: 'celebrate', mouth: 'smile', props: [], isOutro: true });
   let brollLeft = 2; // at most 2 photo inserts per video
+  let iconsLeft = 3; // at most 3 free-SVG icon cards per video (scenes that would otherwise have nothing on the board)
   for (let i = 0; i < all.length; i++) {
     const sc = all[i];
     const isLast = false;
@@ -186,12 +188,17 @@ async function buildSpec(plan, workDir, channel) {
       photoFile = await Broll.fetchPhoto(`${(plan.hustles || [])[0] || plan.topic} ${sc.heading || ''}`.trim(), path.join(workDir, `broll_${i}.jpg`));
       if (photoFile) { brollLeft--; sc.props = (sc.props || []).concat([{ kind: 'photo' }]); }
     }
+    let iconRef = '';
+    if (!photoFile && iconsLeft > 0 && i > 0 && !sc.isOutro && (sc.props || []).length === 0 && !sc.amount && Math.random() < 0.7) {
+      iconRef = await Icons.iconFor(`${sc.heading || ''} ${sc.narration}`, path.join(workDir, `icon_${i}.svg`));
+      if (iconRef) { iconsLeft--; sc.props = (sc.props || []).concat([{ kind: 'icon' }]); }
+    }
     const hasBoard = i > 0 && !sc.isOutro && ((sc.props || []).length > 0 || !!sc.amount);
     const side = hasBoard && Math.random() < 0.5 ? -1 : 1;
     const bdc = hasBoard ? { side, dy: pick([-100, 0, 60]) } : null;
     const gp = gestFor(i, sc, dur, words, bdc);
     const shiftP = (p) => (bdc && p.x !== undefined ? Object.assign({}, p, { x: p.x + (side < 0 ? -310 : 0), y: p.y + bdc.dy }) : p);
-    const entry = { dur, title: sc.heading, words, bg: sc.verdict === 'legal' ? 'teal' : BAD.includes(sc.verdict) ? 'crimson' : sc.verdict === 'depends' ? 'amber' : bases[i % 2], actors: [{ x0: gp.x0, gest: gp.gest }], props: layoutProps(sc, dur, isLast).concat(photoFile ? [{ kind: 'photo', file: photoFile, t: 0.7, x: 695, y: 950 }] : []).map(shiftP), board: i > 0 && gp.hasProps, tie: TIE, bgv: (bgStart + i) % 5, prev_bg: prevBg };
+    const entry = { dur, title: sc.heading, words, bg: sc.verdict === 'legal' ? 'teal' : BAD.includes(sc.verdict) ? 'crimson' : sc.verdict === 'depends' ? 'amber' : bases[i % 2], actors: [{ x0: gp.x0, gest: gp.gest }], props: layoutProps(sc, dur, isLast).concat(photoFile ? [{ kind: 'photo', file: photoFile, t: 0.7, x: 695, y: 950 }] : []).concat(iconRef ? [{ kind: 'icon', ref: iconRef, t: 0.7, x: 695, y: 940 }] : []).map(shiftP), board: i > 0 && gp.hasProps, tie: TIE, bgv: (bgStart + i) % 5, prev_bg: prevBg };
     if (bdc) {
       const out = dur > 3.4 && Math.random() < 0.55 ? +(dur - 0.55).toFixed(2) : null; // swoosh out near the end of some scenes
       entry.bd = { style: bdStyle, dx: side < 0 ? -310 : 0, dy: bdc.dy, out };
