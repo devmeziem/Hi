@@ -121,6 +121,22 @@ function fitScene(s, max) {
   s.narration = out;
 }
 
+const WEAK_OPEN = /^(did you know|hey|hi|hello|today|in this video|welcome|so |let's|let us)/i;
+/** Scores a hook line (no AI call): specific, curious, personal, short beats generic. */
+function hookScore(h) {
+  const t = String(h || '').trim();
+  const n = wc(t);
+  if (n < 4 || n > 16 || WEAK_OPEN.test(t) || BANNED.test(t)) return -99;
+  let sc = 0;
+  if (n >= 5 && n <= 11) sc += 2;
+  if (/\byou(r)?\b/i.test(t)) sc += 2;
+  if (/[?]/.test(t)) sc += 1;
+  if (/\d/.test(t)) sc += 2;
+  if (/\b(illegal|arrest|banned|scam|jail|lose|lost|trap|secret|nobody|never|wrong|but|not|stop|careful)\b/i.test(t)) sc += 2;
+  if (/\b(side hustle|online jobs?|make money)\b/i.test(t)) sc -= 1;
+  return sc + Math.random() * 0.5;
+}
+
 function normalize(j, format) {
   if (!j || !Array.isArray(j.scenes)) return j;
   j.format = format;
@@ -146,6 +162,10 @@ function normalize(j, format) {
       amount
     };
   });
+  // best of the hook candidates replaces scene 1 narration (no extra AI call)
+  const cands = (Array.isArray(j.hooks) ? j.hooks : []).concat(j.scenes[0] ? [j.scenes[0].narration] : []).map((x) => String(x || '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const best = cands.map((h) => [hookScore(h), h]).sort((a, b) => b[0] - a[0])[0];
+  if (best && best[0] > -50 && j.scenes[0]) j.scenes[0].narration = best[1];
   // fixed things the model should not be rejected for: too long -> cut (never reject, rejecting wastes AI quota)
   j.scenes.forEach((s, i) => fitScene(s, i === 0 ? 16 : 46));
   let guard = 12;
@@ -233,7 +253,7 @@ Allowed visuals per scene (the stickman is always on screen):
 - verdict: ${VERDICTS.join(', ')}. When a scene has a verdict, one sentence states it in words ("That one is illegal in many places.") and the stamp lands there.
 
 Rules:
-- Narration is spoken aloud by a lively cartoon-style finance presenter: plain English, no emojis, hashtags or URLs. Hook (scene 1) for THIS video must be ${pickHook()} (4-14 words). Each hustle/explainer scene: 4-5 SHORT punchy sentences, 32-45 words. Total about 120-160 words (the video must stay about 45-60 seconds); longer text is cut automatically.
+- Narration is spoken aloud by a lively cartoon-style finance presenter: plain English, no emojis, hashtags or URLs. Hook (scene 1) for THIS video must be ${pickHook()} (5-12 words). A GREAT hook is specific (a concrete thing, person, amount or consequence, not "a side hustle"), opens a question the viewer must see answered, speaks to "you", and never starts with "Did you know", "Hey guys", "Today" or "In this video". Write 3 different hook candidates in the "hooks" field; the best one is used. Each hustle/explainer scene: 4-5 SHORT punchy sentences, 32-45 words. Total about 120-160 words (the video must stay about 45-60 seconds); longer text is cut automatically.
 - SUBJECT: ${subjectLine}
 - EXPLAIN IT PROPERLY: every hustle scene needs a concrete mini-example a beginner can picture ("Say someone buys a phone case for 2 dollars and lists it for 15..."), and says HOW the money actually moves: who pays whom, and for what. No vague filler like "it can be profitable".
 - ALWAYS explain the hustle itself first as if the viewer has never heard the word (e.g. "Freelancing means doing a job for a client online, like writing or design, and they pay you per project."), then WHY it is legal or illegal (the real reason), then ONE shocking fact or consequence.
@@ -250,7 +270,7 @@ What people type into YouTube search right now (use for ideas and wording when t
 ${playbookHint()}
 ${hint}
 Return JSON only:
-{"topic": "short topic phrase", "ranked": false, "hustles": ["name"], "scenes": [{"num": null, "heading": "...", "narration": "...", "verdict": "none", "pose_a": "idle", "pose_b": "think", "mouth": "smile", "props": [{"kind": "phone"}], "amount": null}]}`;
+{"topic": "short topic phrase", "hooks": ["hook 1", "hook 2", "hook 3"], "ranked": false, "hustles": ["name"], "scenes": [{"num": null, "heading": "...", "narration": "...", "verdict": "none", "pose_a": "idle", "pose_b": "think", "mouth": "smile", "props": [{"kind": "phone"}], "amount": null}]}`;
     const j = normalize(await AI.llmJson(system, user, { maxTokens: 2600, prefer: ['gemini', 'groq'] }), format);
     if (!j || !j.scenes) { hint = 'Previous attempt was not valid JSON. '; continue; }
     const problem = validate(j, format, recent);
