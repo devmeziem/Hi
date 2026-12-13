@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install -q pillow numpy
-      - name: Research top finance Shorts
+      - name: Research top finance Shorts and refresh topics
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -35,14 +35,16 @@ jobs:
           YOUTUBE_CLIENT_ID_CH1: ${{ secrets.YOUTUBE_CLIENT_ID_CH1 }}
           YOUTUBE_CLIENT_SECRET_CH1: ${{ secrets.YOUTUBE_CLIENT_SECRET_CH1 }}
           YOUTUBE_REFRESH_TOKEN_CH1: ${{ secrets.YOUTUBE_REFRESH_TOKEN_CH1 }}
-        run: node scripts/lane_v1/research.cjs
-      - name: Save playbook
+        run: |
+          node scripts/lane_v1/research.cjs
+          node scripts/lane_v1/topics_refresh.cjs
+      - name: Save playbook and topics
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/lane_playbook.json 2>/dev/null || true
-          if git diff --staged --quiet; then echo "No playbook changes"; exit 0; fi
-          git commit -m "chore(lane): update weekly playbook [skip ci]"
+          git add data/lane_playbook.json data/lane_topics.json 2>/dev/null || true
+          if git diff --staged --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "chore(lane): update weekly playbook and topics [skip ci]"
           for i in 1 2 3 4 5; do
             if git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"; then exit 0; fi
             sleep $((i * 4))
