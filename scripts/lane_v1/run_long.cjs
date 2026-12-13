@@ -1,7 +1,7 @@
 'use strict';
 /**
  * Finance channel long-form video (16:9). MODE=dry_run (default) renders and writes metadata; MODE=publish also uploads.
- *   LONG_MINUTES=10 (default) or 60.  LONG_TOPIC=...  LONG_FORMAT=deep_dive|roundup|scam_anatomy
+ *   LONG_MINUTES=10 (default) or 60.  LONG_TOPIC=...  LONG_FORMAT=deep_dive|roundup|scam_anatomy|start_small_guide|guru_lessons
  * Test hook: LONG_PLAN_FILE=path.json skips the AI script writer.
  */
 const fs = require('fs');
@@ -47,6 +47,7 @@ function qa(video, expect) {
 
 async function meta(plan, chapters, channel) {
   const brand = channel.detected ? '#' + String(channel.title || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 24) : '';
+  const NEWL = ['start_small_guide', 'guru_lessons'].includes(plan.format);
   const lines = chapters.map((c) => `${ts(c.t)} ${c.title}`);
   if (lines.length && !lines[0].startsWith('0:00')) lines[0] = '0:00 ' + chapters[0].title;
   const desc = [
@@ -57,9 +58,9 @@ async function meta(plan, chapters, channel) {
     '',
     'Educational only. This is not financial or legal advice, and rules and taxes differ by country, so check your local rules before you act.',
     '',
-    [brand.length > 1 ? brand : '', '#sidehustle', '#makemoneyonline'].filter(Boolean).join(' ')
+    [brand.length > 1 ? brand : ''].concat(NEWL ? ['#smallbusiness', '#moneylessons'] : ['#sidehustle', '#makemoneyonline']).filter(Boolean).join(' ')
   ].join('\n').slice(0, 4800);
-  return { title: plan.title.slice(0, 95), description: desc, tags: [...new Set(['side hustle', 'make money online', 'legal or illegal', ...plan.tags])].slice(0, 15) };
+  return { title: plan.title.slice(0, 95), description: desc, tags: [...new Set((NEWL ? ['small business ideas', 'investing for beginners', 'money lessons'] : ['side hustle', 'make money online', 'legal or illegal']).concat(plan.tags))].slice(0, 15) };
 }
 
 async function main() {

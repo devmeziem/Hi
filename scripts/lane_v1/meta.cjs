@@ -10,6 +10,7 @@ const BANNED = /\b(guarantee[sd]?|get rich|rich quick|risk[- ]free|secret|hack|m
 const DISCLAIMER = 'Figures are approximate and vary a lot by country. This is general information, not financial or legal advice - rules and taxes differ where you live, so check your local rules.';
 const followLine = (ch) => `Follow ${(ch && (ch.handle || ch.title)) || 'us'} for more side income ideas, and which ones are legal, which are not, and which only look safe.`;
 const NICHE = ['#MakeMoneyOnline', '#SideIncome', '#OnlineJobs', '#FinanceTips', '#SideHustleIdeas', '#MoneyTips', '#WorkFromHome'];
+const NEWF = { money_quote: ['#MoneyQuotes', '#Investing'], start_small: ['#SmallBusiness', '#StartABusiness', '#LowCapital'], guru_lesson: ['#MoneyLessons', '#Investing', '#BusinessTips'] };
 const VERDICT_LABEL = { legal: 'LEGAL', illegal: 'ILLEGAL', scam: 'SCAM PATTERN', risky: 'RISKY', depends: 'DEPENDS ON THE COUNTRY' };
 
 /** Google autocomplete = what people really type into Google. Free, no key, never throws. */
@@ -35,7 +36,7 @@ function recordTitle(title, kind) {
   U.writeJson(TITLES_PATH, d);
 }
 
-function hashtags(llm, channel) {
+function hashtags(llm, channel, base) {
   const seen = new Set();
   const out = [];
   const add = (t) => {
@@ -44,7 +45,7 @@ function hashtags(llm, channel) {
     seen.add(h.toLowerCase());
     out.push(h);
   };
-  add('#SideHustle');
+  (base && base.length ? base : ['#SideHustle']).forEach(add);
   add(String((channel && channel.title) || '').replace(/[^A-Za-z0-9]/g, '')); // brand tag follows the auto-detected channel name
   add('#Shorts');
   (llm || []).forEach(add);
@@ -54,16 +55,18 @@ function hashtags(llm, channel) {
 
 async function generateMeta(plan, channel) {
   const recent = loadTitles().titles.slice(-12).map((x) => x.t);
-  const steps = plan.scenes.filter((s) => s.verdict !== 'none');
+  const isNew = !!NEWF[plan.format];
+  const steps = isNew ? [] : plan.scenes.filter((s) => s.verdict !== 'none');
   const facts = plan.scenes.map((s, i) => `${i + 1}. [${s.verdict}] ${s.heading}: ${s.narration}`).join('\n');
-  const system = 'You write YouTube metadata for a global finance channel about side income that separates legal, illegal and "looks legal but is not" side hustles. Natural, grammatical English. No clickbait lies, no ALL CAPS titles, no emojis, no hashtags in the title, no angle brackets, no income promises. Never name real companies or people.';
+  const system = isNew ? 'You write YouTube metadata for a global finance and small-business channel for beginners with little money. Natural, grammatical English. No clickbait lies, no ALL CAPS titles, no emojis, no hashtags in the title, no angle brackets, no income promises. You may name the famous person the video is about, but never invent claims about them.' : 'You write YouTube metadata for a global finance channel about side income that separates legal, illegal and "looks legal but is not" side hustles. Natural, grammatical English. No clickbait lies, no ALL CAPS titles, no emojis, no hashtags in the title, no angle brackets, no income promises. Never name real companies or people.';
+  const NEWHINT = { money_quote: 'This is a money quote video: put the person and the idea in the title ("Warren Buffett on price vs value").', start_small: 'This is a start-a-small-business video: the title says the business and low startup cost.', guru_lesson: 'This is a lesson-from-a-famous-investor-or-founder video: the title names the person and the lesson.' }[plan.format] || '';
   let hint = '';
   for (let attempt = 0; attempt < 3; attempt++) {
     const user = `Write metadata for a 30-45 second Short (format: ${plan.format}, topic: ${plan.topic}).
 Script (scene, verdict, text):
 ${facts}
-Title rules: 35-68 characters, a complete natural phrase, reads like a real search or curiosity hook ("3 side hustles: which one is illegal?", "This side hustle looks legal but can get you charged"), a primary keyword in the first 5 words (side hustle / side income / online job), never promise earnings, must truthfully fit this script, not all caps. Do not reuse the shape of recent titles: ${recent.join(' | ') || '(none yet)'}
-Description rules (50-90 words): sentence 1 states plainly what the video explains using the primary keyword; 2-3 sentences on why it matters to someone looking for side income; last line asks one specific question inviting a comment. Do NOT list the hustles or verdicts (added automatically), no hashtags, no emojis, no "In this video", no URLs.
+Title rules: 35-68 characters, a complete natural phrase, reads like a real search or curiosity hook ("3 side hustles: which one is illegal?", "This side hustle looks legal but can get you charged"), a primary keyword in the first 5 words (${isNew ? 'the person or the business idea' : 'side hustle / side income / online job'}), never promise earnings, must truthfully fit this script, not all caps. ${NEWHINT} Do not reuse the shape of recent titles: ${recent.join(' | ') || '(none yet)'}
+Description rules (50-90 words): sentence 1 states plainly what the video explains using the primary keyword; 2-3 sentences on why it matters to a beginner with little money; last line asks one specific question inviting a comment. ${isNew ? '' : 'Do NOT list the hustles or verdicts (added automatically). '}No hashtags, no emojis, no "In this video", no URLs.
 Search phrases: 8 phrases a viewer would really type on YouTube to find this video (3-7 words each, lowercase).
 ${hint}Return JSON: {"title": "...", "description": "...", "searches": ["8 phrases"], "tags": ["8-10 lowercase tags, each <= 28 chars"], "hashtags": ["3-5 niche hashtags with # (no #Shorts, no brand tags)"]}`;
     const j = await AI.llmJson(system, user, { maxTokens: 1500, prefer: ['gemini', 'groq', 'cloudflare'] });
@@ -83,18 +86,18 @@ ${hint}Return JSON: {"title": "...", "description": "...", "searches": ["8 phras
     const judge = attempt >= 1 ? { ok: true } : await AI.llmJson('You are a YouTube editor. Reject only titles that are ungrammatical, misleading, promise income, or do not fit the script.', `Title: "${title}"\nScript:\n${facts}\nIs the title natural, grammatical English that truthfully fits this script and makes no income promise? JSON only: {"ok": true or false, "problem": "..."}`, { maxTokens: 120, prefer: ['gemini', 'groq'] });
     if (!judge || judge.ok !== true) { U.log(`meta attempt ${attempt + 1} title judged bad: "${title}" ${judge && judge.problem ? '- ' + judge.problem : ''}`); hint = `Previous title "${title}" was rejected by the editor${judge && judge.problem ? ': ' + judge.problem : ''}. Write a clearer one.\n`; continue; }
     const tags = (Array.isArray(j.tags) ? j.tags : []).map((t) => clean(t).toLowerCase().replace(/^#/, '').slice(0, 28)).filter(Boolean).slice(0, 10);
-    const hs = hashtags(Array.isArray(j.hashtags) ? j.hashtags : [], channel);
+    const hs = hashtags(Array.isArray(j.hashtags) ? j.hashtags : [], channel, NEWF[plan.format]);
     let description = clean(String(j.description).replace(/#\S+/g, '').replace(EMOJI, ''));
     description = description.replace(/([.!?]) /g, '$1 ');
     const verdictLines = steps.map((s, i) => `${plan.format === 'verdict_list' && s.num ? s.num : i + 1}. ${s.heading} - ${VERDICT_LABEL[s.verdict] || s.verdict.toUpperCase()}`).join('\n');
     const gq = [];
-    for (const q of [plan.topic, (plan.hustles || [])[0] ? `${plan.hustles[0]} legal` : '', 'side hustle ' + ((plan.hustles || [])[0] || '')].filter((x) => x && x.trim().length > 5)) {
+    for (const q of (isNew ? [plan.topic] : [plan.topic, (plan.hustles || [])[0] ? `${plan.hustles[0]} legal` : '', 'side hustle ' + ((plan.hustles || [])[0] || '')]).filter((x) => x && x.trim().length > 5)) {
       (await googleSuggest(q)).forEach((x) => { if (!gq.includes(x) && !searches.includes(x)) gq.push(x); });
     }
     const googleLines = gq.slice(0, 6);
-    const full = `${description}\n\nQuick verdicts:\n${verdictLines}\n\n${DISCLAIMER}\n\nRelated searches:\n${searches.slice(0, 5).join('\n')}${googleLines.length ? '\n\nPeople also search on Google:\n' + googleLines.join('\n') : ''}\n\n${followLine(channel)}\n\n${hs.join(' ')}`;
+    const full = `${description}\n\n${isNew ? '' : 'Quick verdicts:\n' + verdictLines + '\n\n'}${DISCLAIMER}\n\nRelated searches:\n${searches.slice(0, 5).join('\n')}${googleLines.length ? '\n\nPeople also search on Google:\n' + googleLines.join('\n') : ''}\n\n${followLine(channel)}\n\n${hs.join(' ')}`;
     const all = [];
-    tags.concat(searches, googleLines, ['side hustle', 'side income', 'legal or illegal', (channel && channel.title) ? String(channel.title).toLowerCase() : 'side hustle ideas']).forEach((t) => {
+    tags.concat(searches, googleLines, (isNew ? ['money', 'small business ideas', 'investing for beginners'] : ['side hustle', 'side income', 'legal or illegal']).concat([(channel && channel.title) ? String(channel.title).toLowerCase() : 'side hustle ideas'])).forEach((t) => {
       const x = clean(t).toLowerCase().replace(/^#/, '').slice(0, 40);
       if (x && !all.includes(x)) all.push(x);
     });
@@ -104,13 +107,14 @@ ${hint}Return JSON: {"title": "...", "description": "...", "searches": ["8 phras
   }
   // soft fallback: never lose a finished video to metadata
   const h0 = ((plan.hustles || [])[0] || plan.topic || 'this side hustle').replace(/^./, (c) => c.toUpperCase());
-  const title = (plan.format === 'looks_legal' ? `${h0}: looks legal, but is it?` : plan.format === 'legal_howto' ? `${h0}: how it works and the catch` : `${h0} and more: legal or illegal?`).slice(0, 70);
+  const person = ((plan.hustles || [])[0] || '').replace(/(^|\s)\S/g, (c) => c.toUpperCase());
+  const title = plan.format === 'money_quote' ? `${person || 'A famous investor'} on money: a quote worth keeping`.slice(0, 70) : plan.format === 'guru_lesson' ? `${person || 'A famous investor'}: one lesson you can copy`.slice(0, 70) : plan.format === 'start_small' ? `Start small: ${h0.toLowerCase()}`.slice(0, 70) : (plan.format === 'looks_legal' ? `${h0}: looks legal, but is it?` : plan.format === 'legal_howto' ? `${h0}: how it works and the catch` : `${h0} and more: legal or illegal?`).slice(0, 70);
   const intro = plan.scenes.slice(0, 3).map((s) => s.narration).join(' ');
   const description = clean(intro).slice(0, 380);
   const verdictLines = steps.map((s, i) => `${i + 1}. ${s.heading} - ${VERDICT_LABEL[s.verdict] || s.verdict.toUpperCase()}`).join('\n');
-  const hs = hashtags([], channel);
+  const hs = hashtags([], channel, NEWF[plan.format]);
   const gq = (await googleSuggest(plan.topic || h0)).slice(0, 6);
-  const full = `${description}\n\nQuick verdicts:\n${verdictLines}\n\n${DISCLAIMER}${gq.length ? '\n\nPeople also search on Google:\n' + gq.join('\n') : ''}\n\n${followLine(channel)}\n\n${hs.join(' ')}`;
+  const full = `${description}\n\n${isNew ? '' : 'Quick verdicts:\n' + verdictLines + '\n\n'}${DISCLAIMER}${gq.length ? '\n\nPeople also search on Google:\n' + gq.join('\n') : ''}\n\n${followLine(channel)}\n\n${hs.join(' ')}`;
   U.log('meta: AI failed, used plain fallback title: ' + title);
   return { title, description: full.slice(0, 4800), tags: ['side hustle', 'side income', 'legal or illegal'].concat(gq).slice(0, 12), hashtags: hs, searches: gq };
 }

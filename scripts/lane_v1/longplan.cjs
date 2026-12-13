@@ -9,6 +9,7 @@ const path = require('path');
 const U = require('../stoic_v2/util.cjs');
 const AI = require('../stoic_v2/ai.cjs');
 const Topics = require('./topics.cjs');
+const NewT = require('./newtypes.cjs');
 
 const POSES = ['present', 'point', 'think', 'shrug', 'worry', 'point_up', 'cross', 'celebrate'];
 const VERDICTS = ['legal', 'illegal', 'depends', 'risky', 'scam', 'none'];
@@ -21,11 +22,15 @@ const FORMATS = {
   scam_anatomy: 'ANATOMY OF A SCAM PATTERN: the pitch people hear; how it really works behind the scenes; who gets paid and who loses; the warning signs; why the person doing it is at legal risk; what to do instead (a legal alternative); recap.'
 };
 
+Object.assign(FORMATS, NewT.LONG_TEXT); // start_small_guide, guru_lessons
+
 function pickLongFormat() {
   if (process.env.LONG_FORMAT && FORMATS[process.env.LONG_FORMAT]) return process.env.LONG_FORMAT;
   const hist = U.readJson(path.join(U.DATA_DIR, 'lane_used.json'), { topics: [] }).topics.filter((t) => t.long);
   const last = hist.length ? hist[hist.length - 1].f : '';
-  return U.shuffle(Object.keys(FORMATS).filter((f) => f !== last))[0];
+  const pool = Object.keys(FORMATS).filter((f) => f !== last);
+  pool.push(...pool.filter((f) => NewT.NEW_LONG.includes(f))); // the newer types count double
+  return U.shuffle(pool)[0];
 }
 
 function clampStr(s, n) { return String(s || '').replace(/\s+/g, ' ').trim().slice(0, n); }
@@ -65,12 +70,13 @@ async function makeLongPlan(minutes) {
   minutes = Math.max(3, Math.min(70, minutes || 10));
   const format = pickLongFormat();
   const recent = U.readJson(path.join(U.DATA_DIR, 'lane_used.json'), { topics: [] }).topics.slice(-40);
-  const idea = (process.env.LONG_TOPIC ? [{ topic: process.env.LONG_TOPIC, angle: '' }] : Topics.pick(1, recent))[0] || { topic: 'side hustles that look legal', angle: '' };
+  let idea = (process.env.LONG_TOPIC ? [{ topic: process.env.LONG_TOPIC, angle: '' }] : Topics.pick(1, recent))[0] || { topic: 'side hustles that look legal', angle: '' };
+  if (NewT.NEW_LONG.includes(format) && !process.env.LONG_TOPIC) { const sub = await NewT.prepare(format === 'guru_lessons' ? 'guru_lesson' : 'start_small', recent); idea = { topic: sub.topic, angle: '' }; }
   const nCh = minutes <= 12 ? 6 : Math.round(minutes / 4);
   const perCh = Math.round((minutes * WPM) / nCh);
   const mainFacts = await Topics.getFacts(idea.topic);
   U.log(`long plan: ${minutes} min, ${nCh} chapters, ~${perCh} words each, format=${format}, topic=${idea.topic}`);
-  const system = 'You write long YouTube explainers for a worldwide finance channel about side income, mostly digital. The channel separates LEGAL side hustles from ILLEGAL ones and from ones that LOOK legal but are not, or depend on the country. Global audience: never assume one country\'s laws, taxes or currency. Calm, direct, plain English a teenager understands. You are not a lawyer or financial adviser: describe patterns, never give personal advice, never promise income, never invent statistics, studies, cases or quotes, never name real companies, apps or people as scams.';
+  const system = 'You write long YouTube explainers for a worldwide finance and small-business channel for beginners with little money. The channel mostly separates LEGAL side hustles from ILLEGAL ones and from ones that LOOK legal but are not, or depend on the country. Global audience: never assume one country\'s laws, taxes or currency. Calm, direct, plain English a teenager understands. You are not a lawyer or financial adviser: describe patterns, never give personal advice, never promise income, never invent statistics, studies, cases or quotes, never name real companies, apps or people as scams.';
   let outline = null;
   for (let a = 0; a < 2 && !outline; a++) {
     const j = await AI.llmJson(system, `Plan ONE long video (${minutes} minutes, exactly ${nCh} chapters).
@@ -98,7 +104,7 @@ CHAPTER: ${ch.title} - ${ch.brief || ''}
 ${i === 0 ? 'This is the INTRO: open with a strong hook line, then say what the viewer will learn.' : ''}${i === outline.chapters.length - 1 ? 'This is the RECAP: summarise the main takeaways, remind that rules differ by country and to check local rules. Do not say goodbye; a follow line is added automatically.' : ''}
 Grounding facts (use for specifics; do not invent numbers, cases or studies beyond them): ${facts || '(none: stay general and explain the mechanism, no statistics)'}
 Previous chapter was about: ${prevSummary || '(start of video)'}. Do not repeat it.
-Write ${beatsN} BEATS (about ${perCh} words in total). Each beat = 28-42 words of spoken narration in short punchy sentences: explain for a total beginner, give a concrete mini-example (who pays whom, for what), and WHY something is legal or illegal. Vary the sentence openings.
+Write ${beatsN} BEATS (about ${perCh} words in total). Each beat = 28-42 words of spoken narration in short punchy sentences: explain for a total beginner, give a concrete mini-example (who pays whom, for what), and ${NewT.NEW_LONG.includes(format) ? 'one practical tip a beginner can use this week' : 'WHY something is legal or illegal'}. Vary the sentence openings.
 Each beat has ONE visual, chosen to fit what is said; use a mix and never the same visual type three beats in a row:
 - {"type":"icon","heading":"3-6 words","caption":"one short line","icon_keywords":"1-2 words"}
 - {"type":"bullets","heading":"3-6 words","items":["2-4 items, each max 30 chars"]}
@@ -106,7 +112,7 @@ Each beat has ONE visual, chosen to fit what is said; use a mix and never the sa
 - {"type":"compare","left":{"title":"Legal","items":["max 3"]},"right":{"title":"Illegal","items":["max 3"]},"left_good":true}
 - {"type":"flow","heading":"Who pays whom","nodes":["You","Platform","Client"],"edges":["what moves","what moves"],"caption":"one line"}
 - {"type":"quote","text":"the pitch people hear, max 110 chars","caption":"The pitch"}
-"verdict": legal|illegal|risky|depends|scam|none (a stamp shows on screen; use it only on the beat that states the verdict, otherwise "none"). Careful wording for wrongdoing (often, can, may, in many countries). No brand or person names. No emojis, URLs, hashtags. Never promise income. Never say 100 percent. Do not use numbered lists.
+"verdict": legal|illegal|risky|depends|scam|none (a stamp shows on screen; use it only on the beat that states the verdict, otherwise "none"). Careful wording for wrongdoing (often, can, may, in many countries). ${format === 'guru_lessons' ? 'You may name the person the video is about, using only the grounding facts for facts about them.' : 'No brand or person names.'} No emojis, URLs, hashtags. Never promise income. Never say 100 percent. Do not use numbered lists.
 Return JSON only: {"summary":"6 words","beats":[{"narration":"...","vis":{...},"verdict":"none"}]}`, { maxTokens: 3600, prefer: ['groq', 'gemini'] });
       beats = normBeats(j, ch.title);
       if (j && j.summary) prevSummary = clampStr(j.summary, 60);
