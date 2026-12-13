@@ -1,5 +1,5 @@
 'use strict';
-/** AI-written title / description / tags for a finance channel. No templates, no fallback: throws if the AI cannot deliver. */
+/** AI-written title / description / tags for a finance channel. Soft rules: a weak title is trimmed or accepted, and if the AI fails three times a plain title is built from the script, so a finished video is never lost to metadata. */
 const path = require('path');
 const U = require('../stoic_v2/util.cjs');
 const AI = require('../stoic_v2/ai.cjs');
@@ -66,21 +66,21 @@ Title rules: 35-68 characters, a complete natural phrase, reads like a real sear
 Description rules (50-90 words): sentence 1 states plainly what the video explains using the primary keyword; 2-3 sentences on why it matters to someone looking for side income; last line asks one specific question inviting a comment. Do NOT list the hustles or verdicts (added automatically), no hashtags, no emojis, no "In this video", no URLs.
 Search phrases: 8 phrases a viewer would really type on YouTube to find this video (3-7 words each, lowercase).
 ${hint}Return JSON: {"title": "...", "description": "...", "searches": ["8 phrases"], "tags": ["8-10 lowercase tags, each <= 28 chars"], "hashtags": ["3-5 niche hashtags with # (no #Shorts, no brand tags)"]}`;
-    const j = await AI.llmJson(system, user, { maxTokens: 1000, prefer: ['gemini', 'groq'] });
+    const j = await AI.llmJson(system, user, { maxTokens: 1500, prefer: ['gemini', 'groq', 'cloudflare'] });
     if (!j || !j.title || !j.description) { U.log(`meta attempt ${attempt + 1}: AI returned unusable JSON`); hint = 'Previous attempt was unusable JSON. '; continue; }
     let title = clean(j.title).replace(/#\S+/g, '').replace(EMOJI, '').trim();
     title = title.charAt(0).toUpperCase() + title.slice(1);
     const searches = (Array.isArray(j.searches) ? j.searches : []).map((s) => clean(s).toLowerCase().replace(/[^a-z0-9' ]/g, '').trim()).filter((s) => s.split(' ').length >= 2 && s.split(' ').length <= 9 && s.length <= 70).filter((s, i, a) => a.indexOf(s) === i);
+    if (title.length > 70) title = title.slice(0, 70).replace(/\s+\S*$/, '').replace(/[,:;\-\s]+$/, '');
     const problem =
-      title.length < 20 || title.length > 70 ? 'Title must be 20-70 characters (35-65 is ideal).' :
+      title.length < 20 ? 'Title must be 20-70 characters (35-65 is ideal).' :
       title.split(' ').length < 3 ? 'Title needs at least 3 words.' :
       title === title.toUpperCase() ? 'Title must not be all caps.' :
       BANNED.test(title) || BANNED.test(j.description) ? 'Banned hype word (guarantee, get rich, secret, hack, risk-free...).' :
       /\b(profound|insight|worth considering)\b/i.test(j.description) ? 'Description used a banned word.' :
-      recent.some((r) => U.jaccard(r, title) > 0.6) ? 'Title is too similar to a recent title.' :
-      searches.length < 3 ? 'Need at least 3 search phrases (2-8 words each).' : '';
+      attempt < 1 && recent.some((r) => U.jaccard(r, title) > 0.6) ? 'Title is too similar to a recent title.' : '';
     if (problem) { hint = `Previous attempt was rejected: ${problem} Fix it.\n`; U.log(`meta attempt ${attempt + 1} rejected: ${problem} (title: "${title}")`); continue; }
-    const judge = attempt >= 2 ? { ok: true } : await AI.llmJson('You are a YouTube editor. Reject only titles that are ungrammatical, misleading, promise income, or do not fit the script.', `Title: "${title}"\nScript:\n${facts}\nIs the title natural, grammatical English that truthfully fits this script and makes no income promise? JSON only: {"ok": true or false, "problem": "..."}`, { maxTokens: 120, prefer: ['gemini', 'groq'] });
+    const judge = attempt >= 1 ? { ok: true } : await AI.llmJson('You are a YouTube editor. Reject only titles that are ungrammatical, misleading, promise income, or do not fit the script.', `Title: "${title}"\nScript:\n${facts}\nIs the title natural, grammatical English that truthfully fits this script and makes no income promise? JSON only: {"ok": true or false, "problem": "..."}`, { maxTokens: 120, prefer: ['gemini', 'groq'] });
     if (!judge || judge.ok !== true) { U.log(`meta attempt ${attempt + 1} title judged bad: "${title}" ${judge && judge.problem ? '- ' + judge.problem : ''}`); hint = `Previous title "${title}" was rejected by the editor${judge && judge.problem ? ': ' + judge.problem : ''}. Write a clearer one.\n`; continue; }
     const tags = (Array.isArray(j.tags) ? j.tags : []).map((t) => clean(t).toLowerCase().replace(/^#/, '').slice(0, 28)).filter(Boolean).slice(0, 10);
     const hs = hashtags(Array.isArray(j.hashtags) ? j.hashtags : [], channel);
@@ -102,7 +102,17 @@ ${hint}Return JSON: {"title": "...", "description": "...", "searches": ["8 phras
     const kept = all.filter((t) => (n += t.length + 1) < 450).slice(0, 15);
     return { title, description: full.slice(0, 4800), tags: kept, hashtags: hs, searches };
   }
-  throw new Error('Metadata generation failed after 3 attempts (no usable title/description). Nothing was posted.');
+  // soft fallback: never lose a finished video to metadata
+  const h0 = ((plan.hustles || [])[0] || plan.topic || 'this side hustle').replace(/^./, (c) => c.toUpperCase());
+  const title = (plan.format === 'looks_legal' ? `${h0}: looks legal, but is it?` : plan.format === 'legal_howto' ? `${h0}: how it works and the catch` : `${h0} and more: legal or illegal?`).slice(0, 70);
+  const intro = plan.scenes.slice(0, 3).map((s) => s.narration).join(' ');
+  const description = clean(intro).slice(0, 380);
+  const verdictLines = steps.map((s, i) => `${i + 1}. ${s.heading} - ${VERDICT_LABEL[s.verdict] || s.verdict.toUpperCase()}`).join('\n');
+  const hs = hashtags([], channel);
+  const gq = (await googleSuggest(plan.topic || h0)).slice(0, 6);
+  const full = `${description}\n\nQuick verdicts:\n${verdictLines}\n\n${DISCLAIMER}${gq.length ? '\n\nPeople also search on Google:\n' + gq.join('\n') : ''}\n\n${followLine(channel)}\n\n${hs.join(' ')}`;
+  U.log('meta: AI failed, used plain fallback title: ' + title);
+  return { title, description: full.slice(0, 4800), tags: ['side hustle', 'side income', 'legal or illegal'].concat(gq).slice(0, 12), hashtags: hs, searches: gq };
 }
 
 module.exports = { generateMeta, recordTitle, loadTitles };
