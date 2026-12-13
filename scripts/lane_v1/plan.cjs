@@ -8,6 +8,7 @@ const path = require('path');
 const U = require('../stoic_v2/util.cjs');
 const AI = require('../stoic_v2/ai.cjs');
 const Topics = require('./topics.cjs');
+const NewT = require('./newtypes.cjs');
 
 const POSES = ['idle', 'point', 'point_up', 'present', 'shrug', 'worry', 'think', 'celebrate', 'hold', 'recoil', 'cross'];
 const MOUTHS = ['smile', 'flat', 'frown', 'open'];
@@ -46,6 +47,8 @@ const FORMATS = {
   legal_howto:
     'One LEGAL, mostly digital side hustle explained honestly for a total beginner. Scene 1 = hook (verdict "none"). Scene 2 = what it is in plain words, who pays you, and who it suits. Scene 3 = rough earnings (approximate wording, amount counter) and what affects it. Scene 4 = how to start this week and the main catch, plus ONE surprising fact. Scene 5 = verdict "legal": why it is legal, then a closing sentence that rules and taxes differ by country.'
 };
+
+Object.assign(FORMATS, NewT.FORMAT_TEXT); // money_quote, start_small, guru_lesson
 
 /** Weekly research lessons (data/lane_playbook.json), if present. A short text, no AI call. */
 function playbookHint() {
@@ -121,6 +124,7 @@ function fitScene(s, max) {
   s.narration = out;
 }
 
+
 const WEAK_OPEN = /^(did you know|hey|hi|hello|today|in this video|welcome|so |let's|let us)/i;
 /** Scores a hook line (no AI call): specific, curious, personal, short beats generic. */
 function hookScore(h) {
@@ -162,11 +166,11 @@ function normalize(j, format) {
       amount
     };
   });
+  // fixed things the model should not be rejected for: too long -> cut (never reject, rejecting wastes AI quota)
   // best of the hook candidates replaces scene 1 narration (no extra AI call)
   const cands = (Array.isArray(j.hooks) ? j.hooks : []).concat(j.scenes[0] ? [j.scenes[0].narration] : []).map((x) => String(x || '').replace(/\s+/g, ' ').trim()).filter(Boolean);
   const best = cands.map((h) => [hookScore(h), h]).sort((a, b) => b[0] - a[0])[0];
   if (best && best[0] > -50 && j.scenes[0]) j.scenes[0].narration = best[1];
-  // fixed things the model should not be rejected for: too long -> cut (never reject, rejecting wastes AI quota)
   j.scenes.forEach((s, i) => fitScene(s, i === 0 ? 16 : 46));
   let guard = 12;
   while (guard-- > 0 && j.scenes.reduce((a, s) => a + wc(s.narration), 0) > 180) {
@@ -183,7 +187,7 @@ function normalize(j, format) {
   if (format === 'verdict_list' && j.ranked) j.scenes.forEach((s, i) => { s.num = i >= 1 && i <= 3 ? i : null; });
   else j.scenes.forEach((s) => { s.num = null; });
   const last = j.scenes[j.scenes.length - 1];
-  if (last && !COUNTRY.test(last.narration)) last.narration += ' Rules differ by country, so check your local rules.';
+  if (last && format !== 'money_quote' && !COUNTRY.test(last.narration)) last.narration += ' Rules differ by country, so check your local rules.';
   return j;
 }
 
@@ -224,16 +228,58 @@ function pickFormat() {
   if (forced) return forced;
   const hist = U.readJson(path.join(U.DATA_DIR, 'lane_used.json'), { topics: [] }).topics;
   const last = hist.length ? hist[hist.length - 1].f : '';
-  const pool = [['verdict_list', 4], ['looks_legal', 3], ['legal_howto', 2]].filter(([f]) => f !== last);
+  const pool = [['verdict_list', 4], ['looks_legal', 3], ['legal_howto', 2], ['money_quote', 3], ['start_small', 3], ['guru_lesson', 2]].filter(([f]) => f !== last);
   const total = pool.reduce((a, [, w]) => a + w, 0);
   let r = Math.random() * total;
   for (const [f, w] of pool) if ((r -= w) <= 0) return f;
   return pool[0][0];
 }
 
+/** The three newer video types (quote / start small / guru lesson). No judge call (the quote is supplied, facts are grounded), so it costs one AI call per attempt. */
+async function makeNew(format, recent, sugg) {
+  const sub = await NewT.prepare(format, recent);
+  const system = 'You write 40-60 second YouTube Shorts scripts for a worldwide finance and small-business channel. Audience is global and mostly beginners with little money: never assume one country\'s laws, taxes or currency; dollar amounts are approximate USD. Calm, direct, plain English a teenager understands. You are not a financial adviser: never promise income, never invent statistics, quotes, studies or events, never say anything negative or unproven about a real person.';
+  let hint = '';
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const user = `Write the script plan for one Short.
+FORMAT "${format}": ${FORMATS[format]}
+SUBJECT: ${sub.subjectLine}${sub.facts ? '\nGrounding facts (use these for specifics, do not invent beyond them): ' + sub.facts : ''}
+
+Allowed visuals per scene (the stickman is always on screen):
+- pose_a then pose_b: ${POSES.join(', ')}
+- mouth: ${MOUTHS.join(', ')}
+- props (max 3): laptop, phone, box, card, bill, coin, chart, bubble (needs "text", max 38 chars: for a quote use the shortest key phrase of it), warning. At most one of laptop/phone/box/card/bill/coin.
+- optional amount counter {"to": number, "prefix": "~$", "suffix": ""} ONLY approximate, narration must say roughly / around / about / varies.
+- verdict is always "none" for this format.
+Rules:
+- Spoken by a lively cartoon-style presenter: plain English, no emojis, hashtags or URLs. Hook (scene 1) must be ${pickHook()} (5-12 words). A great hook is specific, opens a question the viewer must see answered, speaks to "you", and never starts with "Did you know", "Hey guys", "Today" or "In this video". Write 3 different hook candidates in "hooks"; the best is used.
+- Each other scene: 3-5 SHORT punchy sentences, 28-44 words. Total about 120-160 words. Explain as if the viewer is a total beginner with little money; give a concrete mini example.
+- "heading" is the on-screen title (4-44 characters). "ranked" is false. "hustles": 1-3 short names (the person or the business).
+Avoid repeating these recent topics: ${recent.map((r) => r.t).slice(-12).join(' | ') || '(none yet)'}
+Search ideas people type right now (use when they fit): ${sugg.join('; ') || '(unavailable)'}
+${playbookHint()}
+${hint}
+Return JSON only:
+{"topic": "short topic phrase", "hooks": ["hook 1", "hook 2", "hook 3"], "ranked": false, "hustles": ["name"], "scenes": [{"num": null, "heading": "...", "narration": "...", "verdict": "none", "pose_a": "idle", "pose_b": "think", "mouth": "smile", "props": [{"kind": "phone"}], "amount": null}]}`;
+    const j = normalize(await AI.llmJson(system, user, { maxTokens: 2400, prefer: ['groq', 'cloudflare', 'gemini'] }), format);
+    if (!j || !j.scenes) { hint = 'Previous attempt was not valid JSON. '; continue; }
+    j.topic = sub.topic; j.hustles = sub.hustles;
+    if (sub.quote && j.scenes[1]) { // the quote is ours, never the AI's: make sure scene 2 says it word for word
+      const key = (t) => String(t).toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (!key(j.scenes[1].narration).includes(key(sub.quote.quote))) j.scenes[1].narration = `${sub.quote.person} said: ${sub.quote.quote}`;
+      j.quote = sub.quote;
+    }
+    const problem = validate(j, format, recent);
+    if (problem && attempt < 1) { hint = `Previous attempt was rejected: ${problem}\n`; U.log('plan rejected: ' + problem); continue; }
+    return j;
+  }
+  throw new Error('Script writer failed after 2 attempts (new format). Nothing was posted.');
+}
+
 async function makePlan(format) {
   const recent = U.readJson(path.join(U.DATA_DIR, 'lane_used.json'), { topics: [] }).topics.slice(-30);
   const sugg = await research();
+  if (NewT.NEW_SHORT.includes(format)) return makeNew(format, recent, sugg);
   const ideas = Topics.pick(format === 'verdict_list' ? 3 : 1, recent);
   const facts = await Topics.getFacts(ideas[0] && ideas[0].topic);
   const subjectLine = (format === 'verdict_list' ? 'the three side hustles are: ' : 'build the video around: ') + ideas.map((x) => x.topic + (x.angle ? ' (angle: ' + x.angle + ')' : '')).join('; ') + '. Never use freelancing or generic "online jobs" as the subject.' + (facts ? '\nGrounding facts (use these for specifics, do not invent numbers or cases beyond them): ' + facts : '');
@@ -274,7 +320,7 @@ Return JSON only:
     const j = normalize(await AI.llmJson(system, user, { maxTokens: 2600, prefer: ['gemini', 'groq'] }), format);
     if (!j || !j.scenes) { hint = 'Previous attempt was not valid JSON. '; continue; }
     const problem = validate(j, format, recent);
-    if (problem) { hint = `Previous attempt was rejected for these reasons - fix ALL of them: ${problem}\n`; U.log('plan rejected: ' + problem); continue; }
+    if (problem && (attempt < 1 || j.scenes.length < 4)) { hint = `Previous attempt was rejected for these reasons - fix ALL of them: ${problem}\n`; U.log('plan rejected: ' + problem); continue; }
     if (attempt >= 1) return j;
     const judge = await AI.llmJson(
       'You are a careful fact-checker and YouTube policy reviewer for a finance channel.',
