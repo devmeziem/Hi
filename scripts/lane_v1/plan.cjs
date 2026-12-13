@@ -7,6 +7,7 @@
 const path = require('path');
 const U = require('../stoic_v2/util.cjs');
 const AI = require('../stoic_v2/ai.cjs');
+const Topics = require('./topics.cjs');
 
 const POSES = ['idle', 'point', 'point_up', 'present', 'shrug', 'worry', 'think', 'celebrate', 'hold', 'recoil', 'cross'];
 const MOUTHS = ['smile', 'flat', 'frown', 'open'];
@@ -36,13 +37,6 @@ function pickHook() {
     add(/question/, 1); add(/secret|proven|wrong|nobody|truth/, 2); add(/number|list|\d/, 7); add(/how[- ]?to|promise/, 8); add(/warn|stop|careful/, 3); add(/contrast|vs|versus|but/, 6);
   } catch (_) { /* no playbook: plain rotation */ }
   return pool[Math.floor(Math.random() * pool.length)];
-}
-// subject ideas so videos stop circling around freelancing: 5 unused ones are offered to the AI each run
-const TOPIC_POOL = ['dropshipping', 'print on demand', 'reselling sneakers or thrift finds', 'paid survey sites', 'affiliate marketing', 'crypto airdrops', 'faceless YouTube channels', 'selling AI art', 'flipping domain names', 'online tutoring', 'translation gigs', 'AI data labeling jobs', 'virtual assistant work', 'mystery shopping', 'cashback and reward apps', 'refund scams', 'fake check overpayment scams', 'reshipping jobs', 'money mule offers', 'paid fake reviews', 'clipping other creators for pay', 'selling ebooks on Kindle', 'newsletters', 'app and website testing', 'social media management', 'bank sign-up bonuses', 'selling stock photos', 'dividend investing for beginners', 'peer-to-peer lending', 'rental arbitrage', 'ticket reselling', 'gift card scams', 'pump and dump groups', 'online arbitrage', 'micro-influencing', 'selling templates on Etsy', 'podcast editing', 'proofreading', 'pet sitting apps', 'car wrap advertising offers'];
-function pickTopics(recent) {
-  const seen = (recent || []).map((r) => String(r.t || '').toLowerCase()).join(' | ');
-  const fresh = TOPIC_POOL.filter((t) => !seen.includes(t.split(' ')[0].toLowerCase()));
-  return U.shuffle(fresh.length >= 5 ? fresh : TOPIC_POOL).slice(0, 5);
 }
 const FORMATS = {
   verdict_list:
@@ -131,6 +125,7 @@ function normalize(j, format) {
   if (!j || !Array.isArray(j.scenes)) return j;
   j.format = format;
   j.topic = String(j.topic || '').trim();
+  j.ranked = j.ranked === true; // numbers on screen only for real rankings / countdowns
   j.hustles = (Array.isArray(j.hustles) ? j.hustles : []).map((h) => String(h).trim()).filter(Boolean).slice(0, 4);
   if (!j.hustles.length && j.topic) j.hustles = [j.topic];
   j.scenes = j.scenes.map((s) => {
@@ -140,7 +135,7 @@ function normalize(j, format) {
     const amount = s.amount && Number(s.amount.to) ? { to: Math.min(100000, Math.max(5, Math.round(Number(s.amount.to)))), prefix: '~' + String(s.amount.prefix || '$').replace(/^~/, ''), suffix: String(s.amount.suffix || '').slice(0, 8) } : null;
     const props = (Array.isArray(s.props) ? s.props : []).map((p) => ({ kind: String((p && p.kind) || '').toLowerCase().trim(), text: p && p.text ? String(p.text).trim() : undefined }));
     return {
-      num: Number.isInteger(s.num) ? s.num : null,
+      num: j.ranked && Number.isInteger(s.num) ? s.num : null,
       heading: String(s.heading || '').replace(/\s+/g, ' ').trim().slice(0, 44),
       narration: String(s.narration || '').replace(/\s+/g, ' ').trim(),
       verdict,
@@ -165,7 +160,8 @@ function normalize(j, format) {
     ss.splice(k, 1);
     sc.narration = ss.join(' ');
   }
-  if (format === 'verdict_list') j.scenes.forEach((s, i) => { s.num = i >= 1 && i <= 3 ? i : null; });
+  if (format === 'verdict_list' && j.ranked) j.scenes.forEach((s, i) => { s.num = i >= 1 && i <= 3 ? i : null; });
+  else j.scenes.forEach((s) => { s.num = null; });
   const last = j.scenes[j.scenes.length - 1];
   if (last && !COUNTRY.test(last.narration)) last.narration += ' Rules differ by country, so check your local rules.';
   return j;
@@ -218,6 +214,9 @@ function pickFormat() {
 async function makePlan(format) {
   const recent = U.readJson(path.join(U.DATA_DIR, 'lane_used.json'), { topics: [] }).topics.slice(-30);
   const sugg = await research();
+  const ideas = Topics.pick(format === 'verdict_list' ? 3 : 1, recent);
+  const facts = await Topics.getFacts(ideas[0] && ideas[0].topic);
+  const subjectLine = (format === 'verdict_list' ? 'the three side hustles are: ' : 'build the video around: ') + ideas.map((x) => x.topic + (x.angle ? ' (angle: ' + x.angle + ')' : '')).join('; ') + '. Never use freelancing or generic "online jobs" as the subject.' + (facts ? '\nGrounding facts (use these for specifics, do not invent numbers or cases beyond them): ' + facts : '');
   const system =
     'You write 40-60 second YouTube Shorts scripts for a worldwide finance channel about side income, mostly digital. The channel separates LEGAL side hustles from ILLEGAL ones and from ones that LOOK safe and legal but are not, or depend on the country. ' +
     'Audience is global: never assume one country\'s laws, taxes or currency; dollar amounts are approximate USD ranges. Calm, direct, plain English a teenager understands. You are not a lawyer or financial adviser: describe patterns, never give personal advice, never promise income, never invent statistics or studies, never name real companies, apps or people as scams.';
@@ -235,7 +234,7 @@ Allowed visuals per scene (the stickman is always on screen):
 
 Rules:
 - Narration is spoken aloud by a lively cartoon-style finance presenter: plain English, no emojis, hashtags or URLs. Hook (scene 1) for THIS video must be ${pickHook()} (4-14 words). Each hustle/explainer scene: 4-5 SHORT punchy sentences, 32-45 words. Total about 120-160 words (the video must stay about 45-60 seconds); longer text is cut automatically.
-- SUBJECT: build the video around ONE of these (or something equally specific that is NOT freelancing, writing or generic "online jobs"): ${pickTopics(recent).join('; ')}. Never use freelancing or generic "online jobs" as the subject.
+- SUBJECT: ${subjectLine}
 - EXPLAIN IT PROPERLY: every hustle scene needs a concrete mini-example a beginner can picture ("Say someone buys a phone case for 2 dollars and lists it for 15..."), and says HOW the money actually moves: who pays whom, and for what. No vague filler like "it can be profitable".
 - ALWAYS explain the hustle itself first as if the viewer has never heard the word (e.g. "Freelancing means doing a job for a client online, like writing or design, and they pay you per project."), then WHY it is legal or illegal (the real reason), then ONE shocking fact or consequence.
 - Careful wording for wrongdoing (often, can, may, usually, in many countries); no brand or person names; describe how the pattern works and why the person doing it is at risk.
@@ -244,13 +243,14 @@ Rules:
 - Mostly digital hustles. Never claim guaranteed income. Never say "100%". Never give tax or legal advice for a specific person.
 - The last scene says that rules differ by country and to check your local rules.
 - "heading" is the on-screen title of the scene (4-44 characters, plain words).
+- "ranked": true ONLY if the video is a real ranking or countdown (e.g. "worst to best", "top 3"); otherwise false. Numbers are shown on screen only when ranked is true, and then "num" is the scene's rank (3, 2, 1 or 1, 2, 3).
 - "hustles": 1-4 short names of the side hustles covered (used to avoid repeating topics).
 Avoid repeating these recent topics: ${recent.map((r) => r.t).slice(-15).join(' | ') || '(none yet)'}
 What people type into YouTube search right now (use for ideas and wording when they fit): ${sugg.join('; ') || '(unavailable)'}
 ${playbookHint()}
 ${hint}
 Return JSON only:
-{"topic": "short topic phrase", "hustles": ["name"], "scenes": [{"num": null, "heading": "...", "narration": "...", "verdict": "none", "pose_a": "idle", "pose_b": "think", "mouth": "smile", "props": [{"kind": "phone"}], "amount": null}]}`;
+{"topic": "short topic phrase", "ranked": false, "hustles": ["name"], "scenes": [{"num": null, "heading": "...", "narration": "...", "verdict": "none", "pose_a": "idle", "pose_b": "think", "mouth": "smile", "props": [{"kind": "phone"}], "amount": null}]}`;
     const j = normalize(await AI.llmJson(system, user, { maxTokens: 2600, prefer: ['gemini', 'groq'] }), format);
     if (!j || !j.scenes) { hint = 'Previous attempt was not valid JSON. '; continue; }
     const problem = validate(j, format, recent);
