@@ -7,7 +7,7 @@ usage: python3 lane_render.py spec.json out.mp4 [--voice voice.wav] [--still SEC
 import os, sys, math, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 import stickman as S
 from stickman import *  # noqa: F401,F403
 _BG_CACHE = S._BG_CACHE
@@ -428,6 +428,27 @@ def paste_photo(img, pr, tl, dur):
     ImageDraw.Draw(img).rounded_rectangle([int(cx_ - w / 2), int(cy_ - h / 2), int(cx_ + w / 2), int(cy_ + h / 2)], radius=int(26 * SS), outline=(255, 255, 255), width=int(5 * SS))
 
 
+def paste_icon(img, pr, tl):
+    """Free SVG icon (Lucide/Tabler) inside the board: pops in, floats gently, yellow with a soft glow."""
+    import svgicon
+    k = (tl - pr.get('t', 0.7)) / 0.3
+    if k <= 0:
+        return
+    base = 300
+    ic = svgicon.load_icon(pr.get('ref', ''), base * SS // 2, (255, 214, 10))
+    if ic is None:
+        return
+    s_ = clamp(out_back(clamp(k)), 0, 1.1)
+    w = max(8, int(base * s_ * SS))
+    tile = ic.resize((w, w), Image.LANCZOS)
+    cx_, cy_ = pr.get('x', 695) * SS, (pr.get('y', 940) + math.sin(tl * 2.2) * 9) * SS
+    glow = tile.filter(ImageFilter.GaussianBlur(14 * SS))
+    glow.putalpha(glow.getchannel('A').point(lambda v: int(v * 0.5)))
+    pos = (int(cx_ - w / 2), int(cy_ - w / 2))
+    img.alpha_composite(glow, dest=pos)
+    img.alpha_composite(tile, dest=pos)
+
+
 def draw_outro(d, o, tl):
     """Ending card: FOLLOW slams in, FOR MORE pops, handle pill slides up. White text + thick black stroke works on black and on any dark colour."""
     t0 = o.get('t', 0.35)
@@ -628,6 +649,9 @@ def render_scene_frame(sc, tl, gframe, sc_index):
             if pr.get('kind') == 'photo':
                 paste_photo(tgt, pr, tl, sc['dur'])
                 td = ImageDraw.Draw(tgt)
+            elif pr.get('kind') == 'icon':
+                paste_icon(tgt, pr, tl)
+                td = ImageDraw.Draw(tgt)
             else:
                 draw_prop(td, pr, tl, gframe, hands)
         if tgt is not img:
@@ -696,7 +720,7 @@ def build_sfx(spec):
             if (sc.get('bd') or {}).get('out'):
                 ev.append((t0 + sc['bd']['out'], 'whoosh', 0.35))
         for pr in sc.get('props', []):
-            if pr['kind'] in ('coin', 'bill', 'box', 'phone', 'laptop', 'warning', 'siren', 'card', 'bubble', 'check', 'cross', 'chart', 'photo'):
+            if pr['kind'] in ('coin', 'bill', 'box', 'phone', 'laptop', 'warning', 'siren', 'card', 'bubble', 'check', 'cross', 'chart', 'photo', 'icon'):
                 ev.append((t0 + pr.get('t', 0), 'pop', 0.45))
         if sc.get('outro'):
             ot = sc['outro'].get('t', 0.35)
