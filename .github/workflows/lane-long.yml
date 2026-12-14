@@ -25,6 +25,18 @@ on:
         description: 'Optional topic (leave empty to pick automatically)'
         required: false
         default: ''
+      look:
+        description: 'color = normal look | mono = pure black and white (black background, white lines)'
+        required: true
+        default: 'mono'
+        type: choice
+        options: [mono, color]
+      format:
+        description: 'Video type (auto = the engine picks)'
+        required: true
+        default: 'auto'
+        type: choice
+        options: [auto, deep_dive, roundup, scam_anatomy, start_small_guide, guru_lessons]
 
 concurrency:
   group: lane-long
@@ -42,6 +54,8 @@ jobs:
       MODE: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.mode || 'publish' }}
       LONG_MINUTES: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.minutes || '10' }}
       LONG_TOPIC: ${{ github.event.inputs.topic }}
+      LONG_LOOK: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.look || 'color' }}
+      LONG_FORMAT: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.format != 'auto' && github.event.inputs.format || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
