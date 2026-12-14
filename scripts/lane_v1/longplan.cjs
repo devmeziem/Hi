@@ -84,15 +84,17 @@ FORMAT: ${FORMATS[format]}
 TOPIC: ${idea.topic}${idea.angle ? ' (angle: ' + idea.angle + ')' : ''}
 ${mainFacts ? 'Background facts: ' + mainFacts : ''}
 Avoid these recent topics: ${recent.map((r) => r.t).slice(-12).join(' | ') || '(none)'}
-Chapter 1 is the INTRO (hook, why this matters, what the viewer will learn). The last chapter is the RECAP with the main takeaways.
+Chapter 1 is the INTRO (hook, why this matters, what the viewer will learn). The last chapter is the RECAP with the main takeaways. EVERY chapter must teach something the others do not: no two chapters may make the same point, give the same example or explain the same money flow. Give each chapter its own distinct angle and its own 3 points.
 "ranked": true ONLY if this is a real countdown or ranking (then chapters are numbered on screen); otherwise false.
-Return JSON only: {"title":"YouTube title, max 85 chars, curiosity but honest, no clickbait lies","thumb_text":"2-4 big words","description":"2 sentences for the video description","tags":["8 short tags"],"ranked":false,"chapters":[{"title":"max 6 words","eyebrow":"2-3 word label","search":"2-4 word Wikipedia-style search term for this chapter's facts","brief":"one line: what this chapter covers"}]}`, { maxTokens: 1800, prefer: ['groq', 'gemini'] });
+Return JSON only: {"title":"YouTube title, max 85 chars, curiosity but honest, no clickbait lies","thumb_text":"2-4 big words","description":"2 sentences for the video description","tags":["8 short tags"],"ranked":false,"chapters":[{"title":"max 6 words","eyebrow":"2-3 word label","search":"2-4 word Wikipedia-style search term for this chapter's facts","brief":"one line: what this chapter covers","points":["3 short, DIFFERENT points that ONLY this chapter makes"]}]}`, { maxTokens: 1800, prefer: ['groq', 'gemini'] });
     if (j && Array.isArray(j.chapters) && j.chapters.length >= Math.min(4, nCh) && j.title) outline = j;
   }
   if (!outline) throw new Error('Long script: the outline could not be written. Nothing was posted.');
   outline.chapters = outline.chapters.slice(0, nCh);
   const chapters = [];
   let prevSummary = '';
+  const covered = []; // short points already made, so later chapters never repeat them
+  const seenNarr = [];
   for (let i = 0; i < outline.chapters.length; i++) {
     const ch = outline.chapters[i];
     const facts = (await Topics.getFacts(ch.search || ch.title)) || mainFacts;
@@ -103,8 +105,10 @@ Return JSON only: {"title":"YouTube title, max 85 chars, curiosity but honest, n
 CHAPTER: ${ch.title} - ${ch.brief || ''}
 ${i === 0 ? 'This is the INTRO: open with a strong hook line, then say what the viewer will learn.' : ''}${i === outline.chapters.length - 1 ? 'This is the RECAP: summarise the main takeaways, remind that rules differ by country and to check local rules. Do not say goodbye; a follow line is added automatically.' : ''}
 Grounding facts (use for specifics; do not invent numbers, cases or studies beyond them): ${facts || '(none: stay general and explain the mechanism, no statistics)'}
-Previous chapter was about: ${prevSummary || '(start of video)'}. Do not repeat it.
-Write ${beatsN} BEATS (about ${perCh} words in total). Each beat = 28-42 words of spoken narration in short punchy sentences: explain for a total beginner, give a concrete mini-example (who pays whom, for what), and ${NewT.NEW_LONG.includes(format) ? 'one practical tip a beginner can use this week' : 'WHY something is legal or illegal'}. Vary the sentence openings.
+This chapter covers ONLY these points: ${(Array.isArray(ch.points) && ch.points.length ? ch.points.map((x) => clampStr(x, 90)).join(' | ') : ch.brief || ch.title)}.
+Already said earlier in this video (NEVER repeat, rephrase or give another example of these): ${covered.slice(-16).join(' | ') || '(nothing yet)'}.
+Previous chapter was about: ${prevSummary || '(start of video)'}.
+Write ${beatsN} BEATS (about ${perCh} words in total). Each beat = 28-42 words of spoken narration in short punchy sentences: explain for a total beginner. EVERY beat makes a NEW point that no earlier beat or chapter made. Use a concrete mini-example only when it adds something new. Do not restate whether it is legal, who pays whom, or the platform fee unless that is this chapter's own topic. ${NewT.NEW_LONG.includes(format) ? 'Include a practical tip only if it is new.' : ''} Vary the sentence openings.
 Each beat has ONE visual, chosen to fit what is said; use a mix and never the same visual type three beats in a row:
 - {"type":"icon","heading":"3-6 words","caption":"one short line","icon_keywords":"1-2 words"}
 - {"type":"bullets","heading":"3-6 words","items":["2-4 items, each max 30 chars"]}
@@ -113,14 +117,18 @@ Each beat has ONE visual, chosen to fit what is said; use a mix and never the sa
 - {"type":"flow","heading":"Who pays whom","nodes":["You","Platform","Client"],"edges":["what moves","what moves"],"caption":"one line"}
 - {"type":"quote","text":"the pitch people hear, max 110 chars","caption":"The pitch"}
 "verdict": legal|illegal|risky|depends|scam|none (a stamp shows on screen; use it only on the beat that states the verdict, otherwise "none"). Careful wording for wrongdoing (often, can, may, in many countries). ${format === 'guru_lessons' ? 'You may name the person the video is about, using only the grounding facts for facts about them.' : 'No brand or person names.'} No emojis, URLs, hashtags. Never promise income. Never say 100 percent. Do not use numbered lists.
-Return JSON only: {"summary":"6 words","beats":[{"narration":"...","vis":{...},"verdict":"none"}]}`, { maxTokens: 3600, prefer: ['groq', 'gemini'] });
-      beats = normBeats(j, ch.title);
+Return JSON only: {"summary":"6 words","covered":["3 very short points this chapter made"],"beats":[{"narration":"...","vis":{...},"verdict":"none"}]}`, { maxTokens: 3600, prefer: ['groq', 'gemini'] });
+      beats = normBeats(j, ch.title).filter((b) => !seenNarr.some((s) => U.jaccard(s, b.narration) > 0.4)); // drop near-copies of earlier beats (no AI call)
+      const avg = beats.reduce((x, b) => x + wc(b.narration), 0) / Math.max(1, beats.length);
+      if (beats.length && avg < 18) beats = []; // thin fragments: try again
       if (j && j.summary) prevSummary = clampStr(j.summary, 60);
+      if (beats.length && j && Array.isArray(j.covered)) j.covered.slice(0, 4).forEach((x) => covered.push(clampStr(x, 70)));
     }
+    beats.forEach((b) => seenNarr.push(b.narration));
     if (beats.length >= 3) chapters.push({ title: clampStr(ch.title, 60), eyebrow: clampStr(ch.eyebrow, 30), beats });
     else U.log(`chapter ${i + 1} "${ch.title}" dropped (only ${beats.length} usable beats)`);
   }
-  if (chapters.length < Math.max(3, Math.ceil(outline.chapters.length * 0.7))) throw new Error(`Long script: only ${chapters.length} of ${outline.chapters.length} chapters could be written. Nothing was posted.`);
+  if (chapters.length < Math.max(3, Math.ceil(outline.chapters.length * 0.5))) throw new Error(`Long script: only ${chapters.length} of ${outline.chapters.length} chapters could be written. Nothing was posted.`);
   const words = chapters.reduce((a, c) => a + c.beats.reduce((x, b) => x + wc(b.narration), 0), 0);
   return {
     format, long: true, topic: idea.topic, title: clampStr(outline.title, 95), thumb_text: clampStr(outline.thumb_text || outline.title, 28),
