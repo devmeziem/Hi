@@ -18,9 +18,12 @@ import lane_render as L
 import svgicon
 
 W, H, FPS = 1920, 1080, 24
+MONO = os.environ.get('LONG_LOOK', 'color').lower() == 'mono'  # pure black and white: black background, white lines, no colour at all
 K = 2  # supersampling for the stage and the presenter sprite
 YEL, WHITE, GREEN, RED, AMB = (255, 214, 10), (255, 255, 255), (70, 224, 120), (255, 92, 92), (255, 170, 40)
 PANEL = (18, 22, 58)
+if MONO:
+    YEL, GREEN, RED, AMB, PANEL = (255, 255, 255), (255, 255, 255), (125, 125, 125), (190, 190, 190), (7, 7, 9)
 STAGE = (740, 110, 1100, 700)  # x, y, w, h on screen
 SPR = (600, 740, 600)          # sprite layer w, h, and the figure-space y that maps to layer y = 0
 VCOL = {'legal': (GREEN, 'LEGAL'), 'illegal': (RED, 'ILLEGAL'), 'scam': (RED, 'SCAM'), 'risky': (AMB, 'RISKY'), 'depends': (AMB, 'DEPENDS')}
@@ -265,10 +268,12 @@ def bg(style):
     if style in _BG:
         return _BG[style]
     top, bot = L.theme_of(style)
+    if MONO:
+        top, bot = (0, 0, 0), (9, 9, 11)
     ys = np.linspace(0, 1, H)[:, None, None]
     xs = np.linspace(-1, 1, W)[None, :, None]
     base = np.array(top, float) * (1 - ys) + np.array(bot, float) * ys
-    glow = np.clip(1 - ((xs + 0.35) ** 2 * 0.8 + (ys - 0.45) ** 2 * 1.5), 0, 1) ** 2 * 40
+    glow = np.clip(1 - ((xs + 0.35) ** 2 * 0.8 + (ys - 0.45) ** 2 * 1.5), 0, 1) ** 2 * (22 if MONO else 40)
     vig = 1 - 0.30 * np.clip(xs ** 2 * 0.5 + ((ys - 0.5) * 1.4) ** 2 * 0.5, 0, 1)
     arr = np.clip((base + glow) * vig, 0, 255)
     arr[965:, :, :] *= 0.62
@@ -278,6 +283,8 @@ def bg(style):
 
 
 def decor(img, style, tl, idx):
+    if MONO:
+        return
     top = L.theme_of(style)[0]
     light = tuple(min(255, c + 22) for c in top)
     d = ImageDraw.Draw(img)
@@ -396,7 +403,10 @@ _SPEC = {}
 def _job(a):
     i, f, gf = a
     sc = _SPEC['scenes'][i]
-    return render_frame(sc, f / FPS, gf, i, _SPEC['_total']).tobytes()
+    img = render_frame(sc, f / FPS, gf, i, _SPEC['_total'])
+    if MONO:
+        img = img.convert('L').point(lambda v: min(255, int(v * 1.1))).convert('RGB')
+    return img.tobytes()
 
 
 def prepare(spec, voice):
@@ -433,7 +443,10 @@ def thumb(out, text, theme):
     for i, l in enumerate(ls):
         y = 250 + i * 215
         d.text((70, y), l, font=S.font(190), fill=YEL if i % 2 == 0 else WHITE, anchor='lm', stroke_width=14, stroke_fill=(8, 8, 18))
-    img.convert('RGB').resize((1280, 720), Image.LANCZOS).save(out, quality=90)
+    im = img.convert('RGB')
+    if MONO:
+        im = im.convert('L').convert('RGB')
+    im.resize((1280, 720), Image.LANCZOS).save(out, quality=90)
 
 
 def main():
@@ -452,7 +465,10 @@ def main():
         acc = 0.0
         for i, sc in enumerate(spec['scenes']):
             if t < acc + sc['dur']:
-                render_frame(sc, t - acc, int(t * FPS), i, spec['_total']).save(path)
+                im = render_frame(sc, t - acc, int(t * FPS), i, spec['_total'])
+                if MONO:
+                    im = im.convert('L').point(lambda v: min(255, int(v * 1.1))).convert('RGB')
+                im.save(path)
                 return
             acc += sc['dur']
         return
