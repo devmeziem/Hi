@@ -36,8 +36,37 @@ function pickLongFormat() {
 function clampStr(s, n) { return String(s || '').replace(/\s+/g, ' ').trim().slice(0, n); }
 const wc = (t) => String(t).split(/\s+/).filter(Boolean).length;
 
+const TRANS = ['whip', 'smear', 'fade', 'cut'];
+// AI-drawn scene: a few shapes on a 0-100 grid. Anything invalid is dropped; fewer than 2 good shapes -> caller falls back to a normal visual.
+function normDraw(v) {
+  const n = (x, lo, hi) => { const f = Number(x); return Number.isFinite(f) ? Math.max(lo, Math.min(hi, f)) : null; };
+  const out = [];
+  for (const s of (Array.isArray(v.shapes) ? v.shapes : []).slice(0, 10)) {
+    if (!s || typeof s !== 'object') continue;
+    const k = String(s.k || '').toLowerCase();
+    const x = n(s.x, 0, 100), y = n(s.y, 0, 100);
+    if (x === null || y === null) continue;
+    const t = clampStr(s.t, 26);
+    if (k === 'circle') out.push({ k, x, y, r: n(s.r, 3, 24) || 9, t });
+    else if (k === 'box') out.push({ k, x, y, w: n(s.w, 8, 60) || 24, h: n(s.h, 6, 40) || 14, t });
+    else if (k === 'line' || k === 'arrow') { const x2 = n(s.x2, 0, 100), y2 = n(s.y2, 0, 100); if (x2 !== null && y2 !== null) out.push({ k, x, y, x2, y2, t }); }
+    else if (k === 'text' && t) out.push({ k, x, y, t, s: n(s.s, 20, 64) || 40 });
+    else if (k === 'icon') out.push({ k, x, y, n: clampStr(s.n, 12) || 'coin', r: n(s.r, 4, 24) || 10 });
+  }
+  return out.length >= 2 ? { type: 'draw', title: clampStr(v.title, 44), shapes: out } : null;
+}
+
 function normVis(v, beat, chTitle) {
   v = v && typeof v === 'object' ? v : {};
+  const tr = TRANS.includes(String(v.trans || '').toLowerCase()) ? String(v.trans).toLowerCase() : null;
+  const r = normVis0(v, beat, chTitle);
+  if (tr) r.trans = tr;
+  return r;
+}
+
+function normVis0(v, beat, chTitle) {
+  v = v && typeof v === 'object' ? v : {};
+  if (String(v.type || '').toLowerCase() === 'draw') { const dr = normDraw(v); if (dr) return dr; }
   const t = String(v.type || '').toLowerCase();
   const items = (a, n, m) => (Array.isArray(a) ? a : []).map((x) => clampStr(x, m)).filter(Boolean).slice(0, n);
   if (t === 'bullets' && items(v.items, 4, 34).length >= 2) return { type: 'bullets', heading: clampStr(v.heading || chTitle, 52), items: items(v.items, 4, 34) };
@@ -116,6 +145,8 @@ Each beat has ONE visual, chosen to fit what is said; use a mix and never the sa
 - {"type":"compare","left":{"title":"Legal","items":["max 3"]},"right":{"title":"Illegal","items":["max 3"]},"left_good":true}
 - {"type":"flow","heading":"Who pays whom","nodes":["You","Platform","Client"],"edges":["what moves","what moves"],"caption":"one line"}
 - {"type":"quote","text":"the pitch people hear, max 110 chars","caption":"The pitch"}
+- {"type":"draw","title":"max 5 words","shapes":[...]} YOUR OWN DRAWING, use it for about 1 beat in 4 when a simple diagram explains better. Grid is 0-100 (x right, y down). Shapes: {"k":"circle","x":15,"y":45,"r":10,"t":"You"} {"k":"box","x":50,"y":45,"w":24,"h":14,"t":"Platform"} {"k":"arrow","x":25,"y":45,"x2":38,"y2":45,"t":"work"} {"k":"line",...same as arrow} {"k":"text","x":50,"y":90,"t":"max 25 chars","s":36} {"k":"icon","x":50,"y":80,"n":"coin|check|x|wallet|shield|lock|alert|trend|users|banknote","r":8}. 3-8 shapes, labels max 3 words, keep shapes apart so nothing overlaps.
+Any visual may add "trans":"whip"|"smear"|"fade"|"cut" (how it enters; whip for a fast change of topic, smear for a movement, fade for calm; default fade).
 "verdict": legal|illegal|risky|depends|scam|none (a stamp shows on screen; use it only on the beat that states the verdict, otherwise "none"). Careful wording for wrongdoing (often, can, may, in many countries). ${format === 'guru_lessons' ? 'You may name the person the video is about, using only the grounding facts for facts about them.' : 'No brand or person names.'} No emojis, URLs, hashtags. Never promise income. Never say 100 percent. Do not use numbered lists.
 Return JSON only: {"summary":"6 words","covered":["3 very short points this chapter made"],"beats":[{"narration":"...","vis":{...},"verdict":"none"}]}`, { maxTokens: 3600, prefer: ['groq', 'gemini'] });
       beats = normBeats(j, ch.title).filter((b) => !seenNarr.some((s) => U.jaccard(s, b.narration) > 0.4)); // drop near-copies of earlier beats (no AI call)
