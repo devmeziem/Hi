@@ -2,7 +2,9 @@
 """
 Long-form (16:9, 1920x1080) renderer for the finance channel. Same presenter and lip-sync as the Shorts (stickman.py + lane_render.py),
 shown as a sprite on the left; the right side is a "stage" that shows one explainer visual per beat:
-icon (free SVG), bullets, stat counter, compare (legal vs illegal), flow (who pays whom), quote bubble, call-to-action.
+icon (free SVG), bullets, stat counter, compare (legal vs illegal), flow (who pays whom), quote bubble, call-to-action,
+and draw (shapes written by the AI: circle, box, line, arrow, text, icon; invalid items are skipped).
+A visual may enter with trans = whip | smear (fast slide with a horizontal streak).
 Chapter title cards, karaoke captions, progress bar, slow camera drift.
 usage: python3 lane_long.py spec.json out.mp4 [--voice v.wav] [--bed bed.wav]
        python3 lane_long.py spec.json x.mp4 --still SECONDS out.png
@@ -217,7 +219,68 @@ def v_cta(img, d, v, tl, dur):
         T(d, 550, y + 2, text, px, WHITE)
 
 
-VIS = {'icon': v_icon, 'bullets': v_bullets, 'stat': v_stat, 'compare': v_compare, 'flow': v_flow, 'quote': v_quote, 'cta': v_cta}
+def _num(v, lo, hi, dflt):
+    try:
+        return max(lo, min(hi, float(v)))
+    except Exception:
+        return dflt
+
+
+def v_draw(img, d, v, tl, dur):
+    """AI-written drawing: a short list of shapes (circle, box, line, arrow, text, icon) on a 0-100 grid. Bad items are skipped, never fatal."""
+    X = lambda x: 60 + _num(x, 0, 100, 50) * 9.8
+    Y = lambda y: 120 + _num(y, 0, 100, 50) * 5.2
+    fillc = (12, 12, 14) if MONO else (34, 40, 96)
+    if v.get('title'):
+        T(d, 550, 58, str(v['title'])[:44], 50, YEL, 4)
+    sh = [s for s in (v.get('shapes') or []) if isinstance(s, dict)][:10]
+    n = max(1, len(sh))
+    step = min(0.8, max(0.25, dur * 0.6 / n))
+    for i, s in enumerate(sh):
+        a = appear(tl, 0.3 + i * step, 0.45)
+        if a <= 0:
+            continue
+        k = str(s.get('k', '')).lower()
+        label = str(s.get('t', ''))[:26]
+        x, y = X(s.get('x')), Y(s.get('y'))
+        try:
+            if k == 'circle':
+                r = _num(s.get('r'), 3, 24, 9) * 6 * clamp(out_back(a), 0, 1.1)
+                d.ellipse([(x - r) * K, (y - r) * K, (x + r) * K, (y + r) * K], fill=fillc, outline=WHITE, width=6 * K)
+                if label and a > 0.8:
+                    for j, l in enumerate(wrapt(label, 32, r * 1.7, 2)):
+                        T(d, x, y + (j - (len(wrapt(label, 32, r * 1.7, 2)) - 1) / 2) * 38, l, 32)
+            elif k == 'box':
+                w = _num(s.get('w'), 8, 60, 24) * 9.8 / 2 * clamp(out_back(a), 0, 1.08)
+                h = _num(s.get('h'), 6, 40, 14) * 5.2 / 2 * clamp(out_back(a), 0, 1.08)
+                RR(d, (x - w, y - h, x + w, y + h), 22, fillc, WHITE, 6)
+                if label and a > 0.8:
+                    ls = wrapt(label, 34, w * 1.8, 3)
+                    for j, l in enumerate(ls):
+                        T(d, x, y + (j - (len(ls) - 1) / 2) * 40, l, 34)
+            elif k in ('line', 'arrow'):
+                x2, y2 = X(s.get('x2')), Y(s.get('y2'))
+                ex, ey = x + (x2 - x) * ease_out(a), y + (y2 - y) * ease_out(a)
+                d.line([x * K, y * K, ex * K, ey * K], fill=WHITE, width=7 * K)
+                if k == 'arrow' and a >= 1:
+                    ang = math.atan2(y2 - y, x2 - x)
+                    p = [(x2, y2), (x2 - 34 * math.cos(ang - 0.45), y2 - 34 * math.sin(ang - 0.45)), (x2 - 34 * math.cos(ang + 0.45), y2 - 34 * math.sin(ang + 0.45))]
+                    d.polygon([(px * K, py * K) for px, py in p], fill=WHITE)
+                if label and a > 0.6:
+                    T(d, (x + x2) / 2, (y + y2) / 2 - 30, label, 30, (205, 214, 255) if not MONO else (190, 190, 190))
+            elif k == 'text':
+                px = _num(s.get('s'), 20, 64, 40)
+                for j, l in enumerate(wrapt(label, px, 900, 2)):
+                    T(d, x, y + j * px * 1.15 - (1 - a) * 12, l, px, WHITE, 3)
+            elif k == 'icon':
+                nm = str(s.get('n', 'coin'))
+                nm = nm if nm in svgicon.BUILTIN else 'coin'
+                paste_ic(img, 'builtin:' + nm, x, y, _num(s.get('r'), 4, 24, 10) * 12 * clamp(out_back(a), 0, 1.1), YEL, True, a)
+        except Exception:
+            continue
+
+
+VIS = {'icon': v_icon, 'bullets': v_bullets, 'stat': v_stat, 'compare': v_compare, 'flow': v_flow, 'quote': v_quote, 'cta': v_cta, 'draw': v_draw}
 
 
 def draw_stage(sc, tl):
@@ -246,7 +309,20 @@ def draw_stage(sc, tl):
         out = Image.new('RGBA', lay.size, (0, 0, 0, 0))
         out.alpha_composite(lay2, dest=((w - lay2.width) // 2, (h - lay2.height) // 2))
         lay = out
-    return lay.resize((STAGE[2], STAGE[3]), Image.LANCZOS)
+    lay = lay.resize((STAGE[2], STAGE[3]), Image.LANCZOS)
+    tr = str(v.get('trans', '')).lower()
+    if tr in ('whip', 'smear') and tl < 0.45:
+        u2 = ease_out(clamp(tl / 0.45))
+        room = W - STAGE[0]
+        out = Image.new('RGBA', (room, STAGE[3]), (0, 0, 0, 0))
+        dx = int((1 - u2) * (room - 100 if tr == 'whip' else 260))
+        streak = int((1 - u2) * (14 if tr == 'whip' else 8))
+        for kk in range(streak, -1, -2):  # ghost copies trailing the slide = horizontal smear
+            c = lay.copy()
+            c.putalpha(c.getchannel('A').point(lambda q, kk=kk: int(q * (0.18 if kk else 1.0))))
+            out.alpha_composite(c, dest=(max(0, dx - kk * 22), 0))
+        return out
+    return lay
 
 
 # ------------------------------------------------------------------ presenter sprite
