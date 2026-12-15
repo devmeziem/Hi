@@ -94,21 +94,25 @@ ${qlist}
 Return JSON only:
 {
  "hookLine": "first spoken line, <= 18 words, a pattern-interrupt about a specific real situation, no quote marks",
- "scenes": [ exactly 6 objects: {"heading": "<= 5 words, title case", "beats": "what this section must cover, 2 sentences", "imagePrompts": ["2 different cinematic scene descriptions, <= 24 words each, dark moody photography, no text, no logos, no real people"]} ],
+ "scenes": [ exactly 6 objects: {"heading": "<= 5 words, title case", "beats": "what this section must cover, 2 sentences", "points": ["3 short points ONLY this section makes; no other section may make them"], "imagePrompts": ["2 different cinematic scene descriptions, <= 24 words each, dark moody photography, no text, no logos, no real people"]} ],
  "outro": "<= 45 words: restate the one action to try today and invite viewers to subscribe in a natural way",
  "thumbnail": {"text": "2-4 words ALL CAPS, punchy, no punctuation", "prompt": "<= 30 words: dramatic cinematic composition, strong subject on the right third, dark background, golden accent light, no text"},
  "summary": "2 sentences describing the video"
 }
+EVERY section must teach something new: no two sections may repeat an idea, example, story or quote. Give each section its own 3 distinct points.
 Section order: 1 the problem as the viewer feels it, 2 the Stoic idea (use a verified quote), 3 why it works (plain-language psychology, no fake studies), 4 the practice step by step, 5 common mistakes, 6 a 7-day challenge.`, { maxTokens: 1800 });
   if (!outline || !Array.isArray(outline.scenes) || outline.scenes.length < 5) throw new Error('The AI did not return a usable outline (no working LLM provider?).');
   outline.scenes = outline.scenes.slice(0, 6);
   let prev = '';
+  const said = []; // gist of every earlier section, so later ones never repeat it
+  const usedSent = [];
   for (let i = 0; i < outline.scenes.length; i++) {
     const s = outline.scenes[i];
     let text = '';
     for (let attempt = 0; attempt < 2 && wordCount(text) < 110; attempt++) {
       text = (await AI.llmText(system, `Write the spoken voice-over for section ${i + 1} of 6, "${s.heading}", about 165 words.
-Cover: ${s.beats}
+Cover: ${s.beats}${Array.isArray(s.points) && s.points.length ? '\nThis section makes ONLY these points: ' + s.points.map((x) => String(x).slice(0, 90)).join(' | ') : ''}
+Already said earlier in this video (NEVER repeat, rephrase or give another example of these): ${said.slice(-14).join(' | ') || '(nothing yet)'}.
 Rules: second person, short sentences, plain spoken English. No headings, bullets, stage directions or emojis. Do not say "section" or "chapter". Do not invent facts, studies or statistics.
 Quotes: you may quote ONLY these verified lines, verbatim, naming author and source. Put nothing else in quotation marks.
 ${qlist}
@@ -117,7 +121,14 @@ Return only the narration text.`, { maxTokens: 700 })) || '';
       text = text.replace(/^["“]|["”]$/g, '').replace(/\*\*|__|#+ /g, '').trim();
     }
     if (wordCount(text) < 90) throw new Error(`Section ${i + 1} came back too short (${wordCount(text)} words).`);
-    s.narration = stripUnverifiedQuotes(text, anchors);
+    text = stripUnverifiedQuotes(text, anchors);
+    // drop sentences that are near-copies of earlier ones (no AI call); keep the original if that would leave too little
+    const sents = text.split(/(?<=[.!?])\s+/);
+    const kept = sents.filter((x) => wordCount(x) < 6 || !usedSent.some((u) => U.jaccard(u, x) > 0.5));
+    if (wordCount(kept.join(' ')) >= 90) text = kept.join(' ');
+    sents.forEach((x) => usedSent.push(x));
+    s.narration = text;
+    said.push(`${s.heading}: ${(Array.isArray(s.points) && s.points.length ? s.points.map((x) => String(x).slice(0, 60)).join('; ') : String(s.beats || '').slice(0, 100))}`);
     prev = s.narration;
   }
   const last = outline.scenes[outline.scenes.length - 1];
@@ -173,10 +184,10 @@ async function main() {
   const voice = path.join(U.WORK_DIR, `wk_${id}_voice.wav`);
   U.ffmpeg(inputs.concat(['-filter_complex', fc, '-map', '[v]', '-c:a', 'pcm_s16le', voice]));
 
-  const bed = A.makeLongBed(path.join(U.WORK_DIR, `wk_${id}_bed.wav`), length + 1, Math.floor(Math.random() * A.PRESETS.length));
+  const bed = require('../lane_v1/beds.cjs').pick('stoic_long', length + 1, path.join(U.WORK_DIR, `wk_${id}_music.wav`)) || A.makeLongBed(path.join(U.WORK_DIR, `wk_${id}_bed.wav`), length + 1, Math.floor(Math.random() * A.PRESETS.length));
   const mix = path.join(U.WORK_DIR, `wk_${id}_mix.wav`);
   U.ffmpeg(['-i', voice, '-i', bed.path, '-filter_complex',
-    '[0:a]acompressor=threshold=-18dB:ratio=3,volume=1.1[v];[1:a]volume=0.15[b];[v][b]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95,loudnorm=I=-16:TP=-1.5:LRA=9,aresample=44100[m]',
+    `[0:a]acompressor=threshold=-18dB:ratio=3,volume=1.1[v];[1:a]volume=${/^(gen|own):/.test(bed.name || '') ? 0.09 : 0.15}[b];[v][b]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95,loudnorm=I=-16:TP=-1.5:LRA=9,aresample=44100[m]`,
     '-map', '[m]', '-c:a', 'pcm_s16le', mix]);
 
   // 2. captions + chapter cards (absolute times)

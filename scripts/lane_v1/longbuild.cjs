@@ -108,7 +108,9 @@ async function buildLong(plan, workDir, channel) {
   U.ffmpeg(['-f', 'concat', '-safe', '0', '-i', lf, '-c:a', 'pcm_s16le', voice]);
   let bed = path.join(workDir, 'long_bed.wav');
   const custom = path.join(U.DATA_DIR, 'long_bed.mp3'); // your own music bed: upload it to data/long_bed.mp3 and it is used (looped) instead of the built-in one
-  if (fs.existsSync(custom) && fs.statSync(custom).size > 50000) bed = custom;
+  const picked = require('./beds.cjs').pick('fin_long'); // own tracks in data/beds/fin_long, else a freshly generated rising track
+  if (picked) bed = picked.path;
+  else if (fs.existsSync(custom) && fs.statSync(custom).size > 50000) bed = custom;
   else Audio.makeLongBed(bed, Math.min(t + 5, 240), Math.floor(Math.random() * 6)); // looped by the renderer
   return { spec: { scenes }, voice, bed, total: t, chapters };
 }

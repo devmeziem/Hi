@@ -55,12 +55,13 @@ async function meta(plan, chapters, channel) {
     '',
     'Chapters:',
     ...lines,
+    'Xenvest x LaneCash: one channel, one team. More at https://lanecash.name.ng',
     '',
     'Educational only. This is not financial or legal advice, and rules and taxes differ by country, so check your local rules before you act.',
     '',
-    [brand.length > 1 ? brand : ''].concat(NEWL ? ['#smallbusiness', '#moneylessons'] : ['#sidehustle', '#makemoneyonline']).filter(Boolean).join(' ')
+    [brand.length > 1 ? brand : '', '#Xenvest', '#LaneCash'].concat(NEWL ? ['#smallbusiness', '#moneylessons'] : ['#sidehustle', '#makemoneyonline']).filter(Boolean).join(' ')
   ].join('\n').slice(0, 4800);
-  return { title: plan.title.slice(0, 95), description: desc, tags: [...new Set((NEWL ? ['small business ideas', 'investing for beginners', 'money lessons'] : ['side hustle', 'make money online', 'legal or illegal']).concat(plan.tags))].slice(0, 15) };
+  return { title: plan.title.slice(0, 95), description: desc, tags: [...new Set(['xenvest', 'lanecash'].concat(NEWL ? ['small business ideas', 'investing for beginners', 'money lessons'] : ['side hustle', 'make money online', 'legal or illegal']).concat(plan.tags))].slice(0, 15) };
 }
 
 async function main() {

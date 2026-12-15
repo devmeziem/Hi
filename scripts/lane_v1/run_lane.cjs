@@ -68,6 +68,7 @@ async function main() {
   }
   if (!U.fileOk(video, 50000)) throw new Error('Render produced no video.');
   U.log(`rendered ${video} (${total.toFixed(1)}s)`);
+  require('./beds.cjs').mixUnder(video, 'fin_short', 0.3); // quiet guitar/piano bed under the voice (skipped silently if anything fails)
   Report.attach(specPath, 'spec.json');
   Report.attach(path.join(work, 'plan.json'), 'plan.json');
   Report.attach(video, 'video.mp4');

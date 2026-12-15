@@ -152,7 +152,7 @@ async function makeCard(q) {
   const ass = path.join(U.WORK_DIR, `card_${id}.ass`);
   fs.writeFileSync(ass, R.assDoc(1080, 1920, ev));
   const preset = Math.floor(Math.random() * A.PRESETS.length);
-  const bed = A.makeBed(path.join(U.WORK_DIR, `card_${id}.wav`), dur, preset);
+  const bed = require('../lane_v1/beds.cjs').pick('stoic_short', dur, path.join(U.WORK_DIR, `card_${id}_music.wav`)) || A.makeBed(path.join(U.WORK_DIR, `card_${id}.wav`), dur, preset);
   const out = path.join(U.OUT_DIR, `stoic_card_${id}.mp4`);
   R.renderCard({ img: img.path, ass, bed: bed.path, out, dur, centerFrac, motion: U.pick(R.MOTIONS), grade: Math.floor(Math.random() * R.GRADES.length) });
   return { file: out, kind: 'card', plan, image: img.source, sound: bed.name, layout: `${look}@${centerFrac}`, meta: { kind: 'card', quote: q.quote, authorName: q.authorName, source: q.source, stoic: q.stoic } };
@@ -194,10 +194,10 @@ async function makeNarrated(q) {
   U.ffmpeg([].concat(...sceneFiles.map((f) => ['-i', f])).concat(['-filter_complex',
     sceneFiles.map((_, i) => `${norm(i)}${i === 0 ? ',adelay=250:all=1' : ''},apad=whole_dur=${P[i].toFixed(3)}[a${i}]`).join(';') + ';' + sceneFiles.map((_, i) => `[a${i}]`).join('') + `concat=n=${sceneFiles.length}:v=0:a=1[v]`,
     '-map', '[v]', '-c:a', 'pcm_s16le', voice]));
-  const bed = A.makeBed(path.join(U.WORK_DIR, `nar_${id}_bed.wav`), total + 0.3, Math.floor(Math.random() * A.PRESETS.length), { impact: false });
+  const bed = require('../lane_v1/beds.cjs').pick('stoic_short', total + 0.3, path.join(U.WORK_DIR, `nar_${id}_music.wav`)) || A.makeBed(path.join(U.WORK_DIR, `nar_${id}_bed.wav`), total + 0.3, Math.floor(Math.random() * A.PRESETS.length), { impact: false });
   const mix = path.join(U.WORK_DIR, `nar_${id}_mix.wav`);
   U.ffmpeg(['-i', voice, '-i', bed.path, '-filter_complex',
-    '[0:a]acompressor=threshold=-18dB:ratio=3,volume=1.15[v];[1:a]volume=0.32[b];[v][b]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[m]',
+    `[0:a]acompressor=threshold=-18dB:ratio=3,volume=1.15[v];[1:a]volume=${/^(gen|own):/.test(bed.name || '') ? 0.16 : 0.32}[b];[v][b]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[m]`,
     '-map', '[m]', '-c:a', 'pcm_s16le', mix]);
 
   const arts = [plan.hookArt, plan.quoteArt].concat(plan.steps.map((s) => s.art));

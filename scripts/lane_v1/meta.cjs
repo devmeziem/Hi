@@ -8,7 +8,7 @@ const TITLES_PATH = path.join(U.DATA_DIR, 'lane_titles.json');
 const EMOJI = new RegExp('[' + [[0x1F000, 0x1FFFF], [0x2600, 0x27BF], [0x23E9, 0x23FF]].map(([a, b]) => String.fromCodePoint(a) + '-' + String.fromCodePoint(b)).join('') + String.fromCodePoint(0xFE0F) + String.fromCodePoint(0x200D) + ']', 'gu');
 const BANNED = /\b(guarantee[sd]?|get rich|rich quick|risk[- ]free|secret|hack|millionaire|\$\d+k)\b/i;
 const DISCLAIMER = 'Figures are approximate and vary a lot by country. This is general information, not financial or legal advice - rules and taxes differ where you live, so check your local rules.';
-const followLine = (ch) => `Follow ${(ch && (ch.handle || ch.title)) || 'us'} for more side income ideas, and which ones are legal, which are not, and which only look safe.`;
+const followLine = (ch) => `Follow ${(ch && (ch.handle || ch.title)) || 'us'} for more side income ideas, and which ones are legal, which are not, and which only look safe.\nXenvest x LaneCash: one channel, one team. More at https://lanecash.name.ng`;
 const NICHE = ['#MakeMoneyOnline', '#SideIncome', '#OnlineJobs', '#FinanceTips', '#SideHustleIdeas', '#MoneyTips', '#WorkFromHome'];
 const NEWF = { money_quote: ['#MoneyQuotes', '#Investing'], start_small: ['#SmallBusiness', '#StartABusiness', '#LowCapital'], guru_lesson: ['#MoneyLessons', '#Investing', '#BusinessTips'] };
 const VERDICT_LABEL = { legal: 'LEGAL', illegal: 'ILLEGAL', scam: 'SCAM PATTERN', risky: 'RISKY', depends: 'DEPENDS ON THE COUNTRY' };
@@ -47,10 +47,12 @@ function hashtags(llm, channel, base) {
   };
   (base && base.length ? base : ['#SideHustle']).forEach(add);
   add(String((channel && channel.title) || '').replace(/[^A-Za-z0-9]/g, '')); // brand tag follows the auto-detected channel name
+  add('#Xenvest');
+  add('#LaneCash');
   add('#Shorts');
   (llm || []).forEach(add);
   U.shuffle(NICHE).forEach(add);
-  return out.slice(0, 9);
+  return out.slice(0, 10);
 }
 
 async function generateMeta(plan, channel) {

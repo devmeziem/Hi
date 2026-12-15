@@ -63,6 +63,7 @@ async function uploadVideo(o) {
   const id = await dispatcher().uploadToYouTube(token, o.file, o.title, o.description, tags, 'motivation_stoicism');
   if (!id) throw new Error('YouTube upload returned no video id');
   U.log(`uploaded https://youtu.be/${id}`);
+  await require('../lane_v1/verify_upload.cjs').verify(token, id);
   return { id, token };
 }
 

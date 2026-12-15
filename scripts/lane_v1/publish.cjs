@@ -118,6 +118,7 @@ async function uploadVideo(o) {
   if (!id) throw new Error('YouTube upload returned no video id');
   U.log(`uploaded https://youtu.be/${id}`);
   await extras(token, id, o);
+  await require('./verify_upload.cjs').verify(token, id);
   return { id };
 }
 

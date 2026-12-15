@@ -129,7 +129,8 @@ Return JSON only: {"title":"YouTube title, max 85 chars, curiosity but honest, n
     const facts = (await Topics.getFacts(ch.search || ch.title)) || mainFacts;
     const beatsN = Math.max(4, Math.round(perCh / 36));
     let beats = [];
-    for (let a = 0; a < 2 && beats.length < Math.max(3, beatsN - 3); a++) {
+    for (let a = 0; a < 3 && beats.length < Math.max(3, beatsN - 3); a++) {
+      if (a > 0) await new Promise((r) => setTimeout(r, 25000)); // free-tier rate limits (Groq 429) clear after about 20 s: wait, then try the better model again
       const j = await AI.llmJson(system, `Write chapter ${i + 1} of ${outline.chapters.length} of the video "${outline.title}".
 CHAPTER: ${ch.title} - ${ch.brief || ''}
 ${i === 0 ? 'This is the INTRO: open with a strong hook line, then say what the viewer will learn.' : ''}${i === outline.chapters.length - 1 ? 'This is the RECAP: summarise the main takeaways, remind that rules differ by country and to check local rules. Do not say goodbye; a follow line is added automatically.' : ''}
@@ -159,7 +160,7 @@ Return JSON only: {"summary":"6 words","covered":["3 very short points this chap
     if (beats.length >= 3) chapters.push({ title: clampStr(ch.title, 60), eyebrow: clampStr(ch.eyebrow, 30), beats });
     else U.log(`chapter ${i + 1} "${ch.title}" dropped (only ${beats.length} usable beats)`);
   }
-  if (chapters.length < Math.max(3, Math.ceil(outline.chapters.length * 0.5))) throw new Error(`Long script: only ${chapters.length} of ${outline.chapters.length} chapters could be written. Nothing was posted.`);
+  if (chapters.length < Math.max(4, Math.ceil(outline.chapters.length * 0.66))) throw new Error(`Long script: only ${chapters.length} of ${outline.chapters.length} chapters could be written. Nothing was posted.`);
   const words = chapters.reduce((a, c) => a + c.beats.reduce((x, b) => x + wc(b.narration), 0), 0);
   return {
     format, long: true, topic: idea.topic, title: clampStr(outline.title, 95), thumb_text: clampStr(outline.thumb_text || outline.title, 28),
