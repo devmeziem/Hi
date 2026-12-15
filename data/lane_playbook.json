@@ -1,111 +1,111 @@
 {
-  "updated": "2026-12-13T18:40:32.248Z",
+  "updated": "2026-12-15T01:57:03.738Z",
   "window_days": 7,
   "stats": {
     "count": 20,
-    "median_seconds": 26,
-    "median_views": 141122,
+    "median_seconds": 28,
+    "median_views": 102615,
     "median_title_words": 10,
-    "pct_question_titles": 0,
-    "pct_number_titles": 50,
+    "pct_question_titles": 10,
+    "pct_number_titles": 45,
     "top_words": [
-      "money(9)",
-      "shorts(5)",
+      "money(11)",
+      "shorts(6)",
       "moneytips(4)",
       "tips(4)",
-      "sidehustle(3)",
-      "hustle(3)",
-      "side(2)",
+      "2026(3)",
+      "dinero(3)",
+      "jobs(3)",
+      "trending(3)",
       "prosperity(2)",
-      "start(2)",
-      "free(2)",
-      "museum(2)",
-      "every(2)"
+      "healthcare(2)",
+      "glitch(2)",
+      "funny(2)"
     ]
   },
   "vision": {
     "provider": "cloudflare",
-    "text": "**Commonalities Among the Most-Viewed Finance and Side-Income YouTube Shorts**\n\nUpon examining the grid of thumbnails, several commonalities emerge:\n\n*   **Colours**: A vibrant palette dominates, with a focus on bright, eye-catching hues that grab attention.\n*   **Big text style**: Large, bold fonts are prominently displayed, making key information easily readable at a glance.\n*   **Faces or characters**: Many thumbnails feature human faces or cartoon characters, adding a personal touch and making the content more relatable.\n*   **Props**: Various props are used to illustrate the content, such as money, coins, and other symbols related to finance and side-income.\n*   **Layout**: The layout is often busy and cluttered, with multiple elements competing for attention.\n\n**Tips to Make Your Thumbnails Stand Out**\n\nTo make your thumbnails stand out in this crowded space, consider the following"
+    "text": "The grid of thumbnails/first frames from the most-viewed finance and side-income YouTube Shorts this week share several common elements that make them stand out:\n\n*   **Colours:** A palette of bright and bold colours, including pink, yellow, green, blue, and red, dominates the thumbnails. These colours are often used to draw attention and create visual interest.\n*   **Big text style:** Large, bold text is frequently used in the thumbnails, often with a mix of fonts and sizes to create a dynamic look. The text is usually placed prominently at the top or centre of the thumbnail.\n*   **Faces or characters:** Many of the thumbnails feature faces or characters, which help to personalize the content and make it more relatable to viewers. The faces are often displayed in a way that makes them stand out, such as with a bold outline or a bright background.\n*   **Props:** Some thumbnails include p"
   },
   "insights": {
     "hook_patterns": [
-      "Number + Promise – “5 Quick Ways to Earn $100 Daily”",
-      "Question + Curiosity – “Did You Know This Side‑Hustle Pays $500?”",
-      "Shock word + Benefit – “Earn Money While Gaming – No Cheat Needed!”",
-      "Direct command + Time – “Start a $1k/Month Business in 30 Days”"
+      "How to ___ in ___ seconds – e.g., \"How to earn $100 in 30 seconds\"",
+      "Earn ___ fast with ___ – e.g., \"Earn $500 fast with a soap trick\"",
+      "Secret ___ that ___ – e.g., \"Secret job that pays $40k without experience\"",
+      "Stop ___ and ___ – e.g., \"Stop wasting cash and start saving $200/month\""
     ],
     "topics": [
-      "GTA 6 money glitches & in‑game earn tricks",
-      "Beginner‑friendly side‑hustles you can start at home",
-      "Young‑adult budgeting & 10 essential money tips",
-      "Free or discounted experiences (museum, zoo, etc.)",
-      "Warren Buffett/wealth‑builder principles distilled",
-      "Prosperity & astrology‑based money rituals that trend"
+      "Astrology‑based prosperity rituals",
+      "Everyday‑item money hacks (soap, hand‑washing, etc.)",
+      "Remote customer‑support jobs for non‑experts",
+      "Gaming money glitches (GTA 6) as a side‑income angle",
+      "Government job salary reveals (12th‑pass, ANGRAU, etc.)",
+      "Warren Buffett life & money principles for young adults"
     ],
     "comment_themes": [
-      "Requests for verified, real‑world side‑hustle sources",
-      "Debates on the legality/ethics of game money glitches",
-      "Frustrations about taxes, rent, and “move to cheaper city” advice",
-      "Skepticism toward “magic” prosperity or astrology tips"
+      "Requests for proof or source of the money hack",
+      "Debates over legitimacy vs. scam of quick‑cash tricks",
+      "Cultural/religious praise and gratitude (e.g., “Jai Laxmi”)",
+      "Clarification questions about steps or required tools"
     ],
     "avoid": [
-      "Click‑bait titles that don’t deliver finance content",
-      "Overcrowded thumbnails with too many words or emojis",
-      "Relying solely on meme jokes that hide the value proposition"
+      "Over‑promising impossible earnings (e.g., \"1 M per minute\")",
+      "Repeated astrology/fortune‑telling hooks that dilute credibility",
+      "Generic \"money tips\" titles without a concrete hook or number"
     ],
-    "length_advice": "Keep titles under 45 characters and place the hook in the first 5‑7 words.",
-    "style_notes": "Use bright, high‑contrast backgrounds, large bold sans‑serif text, and a single clear focal image (face or money prop) with minimal clutter."
+    "length_advice": "Keep titles under 60 characters and place the hook in the first 3‑4 words.",
+    "style_notes": "Use bright, contrasting colors, large bold text, and a close‑up face or prop with an emoji to capture attention instantly."
   },
   "top": [
     {
-      "title": "The Smartest Milkmaids 2.0 💀🤌🤌🤦‍♀️ #lifehacks #sidehustle #fail #hololive",
-      "sec": 18,
-      "perDay": 370293
-    },
-    {
-      "title": "Husband Discovers Secret Side Hustle",
-      "sec": 26,
-      "perDay": 322839
-    },
-    {
       "title": "Want to invite Prosperity #prosperity #remedies #astrologyremedies #astrologytips #moneytips #growth",
       "sec": 28,
-      "perDay": 184531
+      "perDay": 181086
     },
     {
-      "title": "Kelsey Grammer tells Americans struggling to get a second job.",
-      "sec": 15,
-      "perDay": 122769
+      "title": "ล้างมือแล้วได้ลุ้นเงิน!",
+      "sec": 27,
+      "perDay": 138293
     },
     {
-      "title": "How to Start GTA 6 Clipping 😋💰",
-      "sec": 47,
-      "perDay": 79213
+      "title": "¡Este JABÓN Esconde DINERO REAL! 😱🧼💵 #shorts",
+      "sec": 28,
+      "perDay": 102533
     },
     {
-      "title": "Free Museum & Zoo Tickets! 🤑🎟️ #savemoney #moneytips #museum",
-      "sec": 30,
-      "perDay": 49931
+      "title": "Remote Healthcare Customer Support Jobs | No Healthcare Experience Required",
+      "sec": 29,
+      "perDay": 99544
+    },
+    {
+      "title": "Lujos que traen dinero...#reflexion #consejos #mentalidad #riqueza #crecimientopersonal #dinero",
+      "sec": 58,
+      "perDay": 39602
     },
     {
       "title": "Stop Leaving Money Behind in GTA 6 💰 #gta6 #shorts",
       "sec": 26,
-      "perDay": 46709
-    },
-    {
-      "title": "10 Money Tips Every Young Adult Needs! #funny #comedy #jokes #fyp #shorts #memes #reels #trending",
-      "sec": 9,
-      "perDay": 46592
+      "perDay": 38487
     },
     {
       "title": "*NEVER SEEN* NEW GTA 6 MONEY GLITCH! 1 MILLION PER MIN! GTA 6 MONEY GLITCH! GTA 6 GLITCHES!",
       "sec": 64,
-      "perDay": 46148
+      "perDay": 37279
     },
     {
-      "title": "Money Habits for building wealth 💰 #habitsthatchangeyourlife #investing #personalgrowth #moneytips",
-      "sec": 29,
-      "perDay": 42960
+      "title": "10 Money Tips Every Young Adult Needs! #funny #comedy #jokes #fyp #shorts #memes #reels #trending",
+      "sec": 9,
+      "perDay": 33755
+    },
+    {
+      "title": "#govtjobs🔥12th పాసైతే చాలు ₹40,000/- జీతం | ఇంకా ఎవ్వరికీ తెలియదు |12th Pass Govt Jobs 2026",
+      "sec": 56,
+      "perDay": 31684
+    },
+    {
+      "title": "అరచేతిలో ఈ గుర్తు ఉందా! #trending #astrology #ytshorts #moneytips",
+      "sec": 17,
+      "perDay": 25494
     }
   ]
 }
