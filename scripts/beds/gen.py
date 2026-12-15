@@ -3,7 +3,7 @@
 Original background music, made from scratch (piano, guitar-like plucks, pads, bass, soft drums). No samples, so no copyright claims.
 numpy only. Every preset is a recipe; a random seed varies melody and chord order so no two videos get the same track.
 
-usage: python3 gen.py --kind fin_short|fin_long|stoic_short|stoic_long|live [--preset name] [--seed N] --out file.(wav|mp3) [--list]
+usage: python3 gen.py --kind fin_short|fin_long|stoic_short|stoic_long|hist_short|live [--preset name] [--seed N] --out file.(wav|mp3) [--list]
 Short kinds make a seamless 25-40 s loop. Long kinds make a 3-5 minute track that starts calm and rises, with no repeated sections.
 """
 import sys, os, argparse, subprocess
@@ -112,11 +112,17 @@ PRESETS = {
     'ss_stone_piano':  dict(kind='stoic_short', bpm=62, root=50, sc='min', inst=('piano',), bass='sub', drums='none', bars=8, mood='calm'),
     'ss_lonely_guitar': dict(kind='stoic_short', bpm=70, root=57, sc='min', inst=('guitar',), bass='sub', drums='none', bars=8, mood='calm'),
     'ss_iron_drone':   dict(kind='stoic_short', bpm=66, root=45, sc='min', inst=('piano', 'guitar'), bass='sub', drums='soft', bars=8, mood='dark'),
+    # ---- Driftreel (history and legends) Shorts: even, calm loops with no rise and no drop, each with its own sound
+    'hs_temple_keys':   dict(kind='hist_short', bpm=58, root=43, sc='min', inst=('piano',), bass='sub', drums='none', bars=8, mood='calm'),
+    'hs_caravan_guitar': dict(kind='hist_short', bpm=76, root=52, sc='min', inst=('guitar',), bass='sub', drums='soft', bars=8, mood='warm'),
+    'hs_dawn_ruins':    dict(kind='hist_short', bpm=64, root=55, sc='maj', inst=('piano',), bass='sub', drums='none', bars=8, mood='calm'),
+    'hs_bronze_age':    dict(kind='hist_short', bpm=70, root=48, sc='min', inst=('piano', 'guitar'), bass='sub', drums='soft', bars=8, mood='dark'),
+    'hs_silk_road':     dict(kind='hist_short', bpm=84, root=50, sc='min', inst=('guitar',), bass='sub', drums='lofi', bars=8, mood='warm'),
     # ---- stoic long
     'sl_marble_hall':  dict(kind='stoic_long', bpm=66, root=50, sc='min', inst=('piano', 'guitar'), bass='sub', drums='soft', mood='rise_soft'),
     'sl_ashes_to_dawn': dict(kind='stoic_long', bpm=72, root=45, sc='min', inst=('guitar', 'piano'), bass='sub', drums='soft', mood='rise_soft'),
 }
-KINDS = {'fin_short': 'fin_short', 'fin_long': 'fin_long', 'stoic_short': 'stoic_short', 'stoic_long': 'stoic_long', 'live': 'fin_long'}
+KINDS = {'hist_short': 'hist_short', 'fin_short': 'fin_short', 'fin_long': 'fin_long', 'stoic_short': 'stoic_short', 'stoic_long': 'stoic_long', 'live': 'fin_long'}
 SECS_LONG = [('intro', 16), ('build1', 16), ('build2', 16), ('drop', 24), ('break', 8), ('drop2', 24), ('drop', 8), ('break', 4), ('intro', 4)]
 SECS_SOFT = [('intro', 16), ('build1', 16), ('groove', 16), ('build2', 8), ('groove', 16), ('break', 8), ('groove', 16), ('intro', 6)]
 GAIN = {'intro': .4, 'build1': .6, 'build2': .8, 'groove': .85, 'drop': 1.0, 'drop2': 1.05, 'break': .5}
