@@ -1,0 +1,208 @@
+diff --git a/scripts/lane_v1/longbuild.cjs b/scripts/lane_v1/longbuild.cjs
+index 60ca476..d48ca4e 100644
+--- a/scripts/lane_v1/longbuild.cjs
++++ b/scripts/lane_v1/longbuild.cjs
+@@ -108,7 +108,9 @@ async function buildLong(plan, workDir, channel) {
+   U.ffmpeg(['-f', 'concat', '-safe', '0', '-i', lf, '-c:a', 'pcm_s16le', voice]);
+   let bed = path.join(workDir, 'long_bed.wav');
+   const custom = path.join(U.DATA_DIR, 'long_bed.mp3'); // your own music bed: upload it to data/long_bed.mp3 and it is used (looped) instead of the built-in one
+-  if (fs.existsSync(custom) && fs.statSync(custom).size > 50000) bed = custom;
++  const picked = require('./beds.cjs').pick('fin_long'); // own tracks in data/beds/fin_long, else a freshly generated rising track
++  if (picked) bed = picked.path;
++  else if (fs.existsSync(custom) && fs.statSync(custom).size > 50000) bed = custom;
+   else Audio.makeLongBed(bed, Math.min(t + 5, 240), Math.floor(Math.random() * 6)); // looped by the renderer
+   return { spec: { scenes }, voice, bed, total: t, chapters };
+ }
+diff --git a/scripts/lane_v1/longplan.cjs b/scripts/lane_v1/longplan.cjs
+index 0cd7956..bf4cce1 100644
+--- a/scripts/lane_v1/longplan.cjs
++++ b/scripts/lane_v1/longplan.cjs
+@@ -129,7 +129,8 @@ Return JSON only: {"title":"YouTube title, max 85 chars, curiosity but honest, n
+     const facts = (await Topics.getFacts(ch.search || ch.title)) || mainFacts;
+     const beatsN = Math.max(4, Math.round(perCh / 36));
+     let beats = [];
+-    for (let a = 0; a < 2 && beats.length < Math.max(3, beatsN - 3); a++) {
++    for (let a = 0; a < 3 && beats.length < Math.max(3, beatsN - 3); a++) {
++      if (a > 0) await new Promise((r) => setTimeout(r, 25000)); // free-tier rate limits (Groq 429) clear after about 20 s: wait, then try the better model again
+       const j = await AI.llmJson(system, `Write chapter ${i + 1} of ${outline.chapters.length} of the video "${outline.title}".
+ CHAPTER: ${ch.title} - ${ch.brief || ''}
+ ${i === 0 ? 'This is the INTRO: open with a strong hook line, then say what the viewer will learn.' : ''}${i === outline.chapters.length - 1 ? 'This is the RECAP: summarise the main takeaways, remind that rules differ by country and to check local rules. Do not say goodbye; a follow line is added automatically.' : ''}
+@@ -159,7 +160,7 @@ Return JSON only: {"summary":"6 words","covered":["3 very short points this chap
+     if (beats.length >= 3) chapters.push({ title: clampStr(ch.title, 60), eyebrow: clampStr(ch.eyebrow, 30), beats });
+     else U.log(`chapter ${i + 1} "${ch.title}" dropped (only ${beats.length} usable beats)`);
+   }
+-  if (chapters.length < Math.max(3, Math.ceil(outline.chapters.length * 0.5))) throw new Error(`Long script: only ${chapters.length} of ${outline.chapters.length} chapters could be written. Nothing was posted.`);
++  if (chapters.length < Math.max(4, Math.ceil(outline.chapters.length * 0.66))) throw new Error(`Long script: only ${chapters.length} of ${outline.chapters.length} chapters could be written. Nothing was posted.`);
+   const words = chapters.reduce((a, c) => a + c.beats.reduce((x, b) => x + wc(b.narration), 0), 0);
+   return {
+     format, long: true, topic: idea.topic, title: clampStr(outline.title, 95), thumb_text: clampStr(outline.thumb_text || outline.title, 28),
+diff --git a/scripts/lane_v1/meta.cjs b/scripts/lane_v1/meta.cjs
+index b57862f..0d69b81 100644
+--- a/scripts/lane_v1/meta.cjs
++++ b/scripts/lane_v1/meta.cjs
+@@ -8,7 +8,7 @@ const TITLES_PATH = path.join(U.DATA_DIR, 'lane_titles.json');
+ const EMOJI = new RegExp('[' + [[0x1F000, 0x1FFFF], [0x2600, 0x27BF], [0x23E9, 0x23FF]].map(([a, b]) => String.fromCodePoint(a) + '-' + String.fromCodePoint(b)).join('') + String.fromCodePoint(0xFE0F) + String.fromCodePoint(0x200D) + ']', 'gu');
+ const BANNED = /\b(guarantee[sd]?|get rich|rich quick|risk[- ]free|secret|hack|millionaire|\$\d+k)\b/i;
+ const DISCLAIMER = 'Figures are approximate and vary a lot by country. This is general information, not financial or legal advice - rules and taxes differ where you live, so check your local rules.';
+-const followLine = (ch) => `Follow ${(ch && (ch.handle || ch.title)) || 'us'} for more side income ideas, and which ones are legal, which are not, and which only look safe.`;
++const followLine = (ch) => `Follow ${(ch && (ch.handle || ch.title)) || 'us'} for more side income ideas, and which ones are legal, which are not, and which only look safe.\nXenvest x LaneCash: one channel, one team. More at https://lanecash.name.ng`;
+ const NICHE = ['#MakeMoneyOnline', '#SideIncome', '#OnlineJobs', '#FinanceTips', '#SideHustleIdeas', '#MoneyTips', '#WorkFromHome'];
+ const NEWF = { money_quote: ['#MoneyQuotes', '#Investing'], start_small: ['#SmallBusiness', '#StartABusiness', '#LowCapital'], guru_lesson: ['#MoneyLessons', '#Investing', '#BusinessTips'] };
+ const VERDICT_LABEL = { legal: 'LEGAL', illegal: 'ILLEGAL', scam: 'SCAM PATTERN', risky: 'RISKY', depends: 'DEPENDS ON THE COUNTRY' };
+@@ -47,10 +47,12 @@ function hashtags(llm, channel, base) {
+   };
+   (base && base.length ? base : ['#SideHustle']).forEach(add);
+   add(String((channel && channel.title) || '').replace(/[^A-Za-z0-9]/g, '')); // brand tag follows the auto-detected channel name
++  add('#Xenvest');
++  add('#LaneCash');
+   add('#Shorts');
+   (llm || []).forEach(add);
+   U.shuffle(NICHE).forEach(add);
+-  return out.slice(0, 9);
++  return out.slice(0, 10);
+ }
+ 
+ async function generateMeta(plan, channel) {
+diff --git a/scripts/lane_v1/publish.cjs b/scripts/lane_v1/publish.cjs
+index 585cef5..85627ef 100644
+--- a/scripts/lane_v1/publish.cjs
++++ b/scripts/lane_v1/publish.cjs
+@@ -118,6 +118,7 @@ async function uploadVideo(o) {
+   if (!id) throw new Error('YouTube upload returned no video id');
+   U.log(`uploaded https://youtu.be/${id}`);
+   await extras(token, id, o);
++  await require('./verify_upload.cjs').verify(token, id);
+   return { id };
+ }
+ 
+diff --git a/scripts/lane_v1/run_lane.cjs b/scripts/lane_v1/run_lane.cjs
+index 3a5b507..6de0941 100644
+--- a/scripts/lane_v1/run_lane.cjs
++++ b/scripts/lane_v1/run_lane.cjs
+@@ -68,6 +68,7 @@ async function main() {
+   }
+   if (!U.fileOk(video, 50000)) throw new Error('Render produced no video.');
+   U.log(`rendered ${video} (${total.toFixed(1)}s)`);
++  require('./beds.cjs').mixUnder(video, 'fin_short', 0.3); // quiet guitar/piano bed under the voice (skipped silently if anything fails)
+   Report.attach(specPath, 'spec.json');
+   Report.attach(path.join(work, 'plan.json'), 'plan.json');
+   Report.attach(video, 'video.mp4');
+diff --git a/scripts/lane_v1/run_long.cjs b/scripts/lane_v1/run_long.cjs
+index 18703e7..776a13e 100644
+--- a/scripts/lane_v1/run_long.cjs
++++ b/scripts/lane_v1/run_long.cjs
+@@ -55,12 +55,13 @@ async function meta(plan, chapters, channel) {
+     '',
+     'Chapters:',
+     ...lines,
++    'Xenvest x LaneCash: one channel, one team. More at https://lanecash.name.ng',
+     '',
+     'Educational only. This is not financial or legal advice, and rules and taxes differ by country, so check your local rules before you act.',
+     '',
+-    [brand.length > 1 ? brand : ''].concat(NEWL ? ['#smallbusiness', '#moneylessons'] : ['#sidehustle', '#makemoneyonline']).filter(Boolean).join(' ')
++    [brand.length > 1 ? brand : '', '#Xenvest', '#LaneCash'].concat(NEWL ? ['#smallbusiness', '#moneylessons'] : ['#sidehustle', '#makemoneyonline']).filter(Boolean).join(' ')
+   ].join('\n').slice(0, 4800);
+-  return { title: plan.title.slice(0, 95), description: desc, tags: [...new Set((NEWL ? ['small business ideas', 'investing for beginners', 'money lessons'] : ['side hustle', 'make money online', 'legal or illegal']).concat(plan.tags))].slice(0, 15) };
++  return { title: plan.title.slice(0, 95), description: desc, tags: [...new Set(['xenvest', 'lanecash'].concat(NEWL ? ['small business ideas', 'investing for beginners', 'money lessons'] : ['side hustle', 'make money online', 'legal or illegal']).concat(plan.tags))].slice(0, 15) };
+ }
+ 
+ async function main() {
+diff --git a/scripts/stoic_v2/publish.cjs b/scripts/stoic_v2/publish.cjs
+index d820bb0..e1cee6d 100644
+--- a/scripts/stoic_v2/publish.cjs
++++ b/scripts/stoic_v2/publish.cjs
+@@ -63,6 +63,7 @@ async function uploadVideo(o) {
+   const id = await dispatcher().uploadToYouTube(token, o.file, o.title, o.description, tags, 'motivation_stoicism');
+   if (!id) throw new Error('YouTube upload returned no video id');
+   U.log(`uploaded https://youtu.be/${id}`);
++  await require('../lane_v1/verify_upload.cjs').verify(token, id);
+   return { id, token };
+ }
+ 
+diff --git a/scripts/stoic_v2/run_short.cjs b/scripts/stoic_v2/run_short.cjs
+index f80bc7a..9147512 100644
+--- a/scripts/stoic_v2/run_short.cjs
++++ b/scripts/stoic_v2/run_short.cjs
+@@ -152,7 +152,7 @@ async function makeCard(q) {
+   const ass = path.join(U.WORK_DIR, `card_${id}.ass`);
+   fs.writeFileSync(ass, R.assDoc(1080, 1920, ev));
+   const preset = Math.floor(Math.random() * A.PRESETS.length);
+-  const bed = A.makeBed(path.join(U.WORK_DIR, `card_${id}.wav`), dur, preset);
++  const bed = require('../lane_v1/beds.cjs').pick('stoic_short', dur, path.join(U.WORK_DIR, `card_${id}_music.wav`)) || A.makeBed(path.join(U.WORK_DIR, `card_${id}.wav`), dur, preset);
+   const out = path.join(U.OUT_DIR, `stoic_card_${id}.mp4`);
+   R.renderCard({ img: img.path, ass, bed: bed.path, out, dur, centerFrac, motion: U.pick(R.MOTIONS), grade: Math.floor(Math.random() * R.GRADES.length) });
+   return { file: out, kind: 'card', plan, image: img.source, sound: bed.name, layout: `${look}@${centerFrac}`, meta: { kind: 'card', quote: q.quote, authorName: q.authorName, source: q.source, stoic: q.stoic } };
+@@ -194,10 +194,10 @@ async function makeNarrated(q) {
+   U.ffmpeg([].concat(...sceneFiles.map((f) => ['-i', f])).concat(['-filter_complex',
+     sceneFiles.map((_, i) => `${norm(i)}${i === 0 ? ',adelay=250:all=1' : ''},apad=whole_dur=${P[i].toFixed(3)}[a${i}]`).join(';') + ';' + sceneFiles.map((_, i) => `[a${i}]`).join('') + `concat=n=${sceneFiles.length}:v=0:a=1[v]`,
+     '-map', '[v]', '-c:a', 'pcm_s16le', voice]));
+-  const bed = A.makeBed(path.join(U.WORK_DIR, `nar_${id}_bed.wav`), total + 0.3, Math.floor(Math.random() * A.PRESETS.length), { impact: false });
++  const bed = require('../lane_v1/beds.cjs').pick('stoic_short', total + 0.3, path.join(U.WORK_DIR, `nar_${id}_music.wav`)) || A.makeBed(path.join(U.WORK_DIR, `nar_${id}_bed.wav`), total + 0.3, Math.floor(Math.random() * A.PRESETS.length), { impact: false });
+   const mix = path.join(U.WORK_DIR, `nar_${id}_mix.wav`);
+   U.ffmpeg(['-i', voice, '-i', bed.path, '-filter_complex',
+-    '[0:a]acompressor=threshold=-18dB:ratio=3,volume=1.15[v];[1:a]volume=0.32[b];[v][b]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[m]',
++    `[0:a]acompressor=threshold=-18dB:ratio=3,volume=1.15[v];[1:a]volume=${/^(gen|own):/.test(bed.name || '') ? 0.16 : 0.32}[b];[v][b]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[m]`,
+     '-map', '[m]', '-c:a', 'pcm_s16le', mix]);
+ 
+   const arts = [plan.hookArt, plan.quoteArt].concat(plan.steps.map((s) => s.art));
+diff --git a/scripts/stoic_v2/run_weekly.cjs b/scripts/stoic_v2/run_weekly.cjs
+index cca538d..c0f59d8 100644
+--- a/scripts/stoic_v2/run_weekly.cjs
++++ b/scripts/stoic_v2/run_weekly.cjs
+@@ -94,21 +94,25 @@ ${qlist}
+ Return JSON only:
+ {
+  "hookLine": "first spoken line, <= 18 words, a pattern-interrupt about a specific real situation, no quote marks",
+- "scenes": [ exactly 6 objects: {"heading": "<= 5 words, title case", "beats": "what this section must cover, 2 sentences", "imagePrompts": ["2 different cinematic scene descriptions, <= 24 words each, dark moody photography, no text, no logos, no real people"]} ],
++ "scenes": [ exactly 6 objects: {"heading": "<= 5 words, title case", "beats": "what this section must cover, 2 sentences", "points": ["3 short points ONLY this section makes; no other section may make them"], "imagePrompts": ["2 different cinematic scene descriptions, <= 24 words each, dark moody photography, no text, no logos, no real people"]} ],
+  "outro": "<= 45 words: restate the one action to try today and invite viewers to subscribe in a natural way",
+  "thumbnail": {"text": "2-4 words ALL CAPS, punchy, no punctuation", "prompt": "<= 30 words: dramatic cinematic composition, strong subject on the right third, dark background, golden accent light, no text"},
+  "summary": "2 sentences describing the video"
+ }
++EVERY section must teach something new: no two sections may repeat an idea, example, story or quote. Give each section its own 3 distinct points.
+ Section order: 1 the problem as the viewer feels it, 2 the Stoic idea (use a verified quote), 3 why it works (plain-language psychology, no fake studies), 4 the practice step by step, 5 common mistakes, 6 a 7-day challenge.`, { maxTokens: 1800 });
+   if (!outline || !Array.isArray(outline.scenes) || outline.scenes.length < 5) throw new Error('The AI did not return a usable outline (no working LLM provider?).');
+   outline.scenes = outline.scenes.slice(0, 6);
+   let prev = '';
++  const said = []; // gist of every earlier section, so later ones never repeat it
++  const usedSent = [];
+   for (let i = 0; i < outline.scenes.length; i++) {
+     const s = outline.scenes[i];
+     let text = '';
+     for (let attempt = 0; attempt < 2 && wordCount(text) < 110; attempt++) {
+       text = (await AI.llmText(system, `Write the spoken voice-over for section ${i + 1} of 6, "${s.heading}", about 165 words.
+-Cover: ${s.beats}
++Cover: ${s.beats}${Array.isArray(s.points) && s.points.length ? '\nThis section makes ONLY these points: ' + s.points.map((x) => String(x).slice(0, 90)).join(' | ') : ''}
++Already said earlier in this video (NEVER repeat, rephrase or give another example of these): ${said.slice(-14).join(' | ') || '(nothing yet)'}.
+ Rules: second person, short sentences, plain spoken English. No headings, bullets, stage directions or emojis. Do not say "section" or "chapter". Do not invent facts, studies or statistics.
+ Quotes: you may quote ONLY these verified lines, verbatim, naming author and source. Put nothing else in quotation marks.
+ ${qlist}
+@@ -117,7 +121,14 @@ Return only the narration text.`, { maxTokens: 700 })) || '';
+       text = text.replace(/^["“]|["”]$/g, '').replace(/\*\*|__|#+ /g, '').trim();
+     }
+     if (wordCount(text) < 90) throw new Error(`Section ${i + 1} came back too short (${wordCount(text)} words).`);
+-    s.narration = stripUnverifiedQuotes(text, anchors);
++    text = stripUnverifiedQuotes(text, anchors);
++    // drop sentences that are near-copies of earlier ones (no AI call); keep the original if that would leave too little
++    const sents = text.split(/(?<=[.!?])\s+/);
++    const kept = sents.filter((x) => wordCount(x) < 6 || !usedSent.some((u) => U.jaccard(u, x) > 0.5));
++    if (wordCount(kept.join(' ')) >= 90) text = kept.join(' ');
++    sents.forEach((x) => usedSent.push(x));
++    s.narration = text;
++    said.push(`${s.heading}: ${(Array.isArray(s.points) && s.points.length ? s.points.map((x) => String(x).slice(0, 60)).join('; ') : String(s.beats || '').slice(0, 100))}`);
+     prev = s.narration;
+   }
+   const last = outline.scenes[outline.scenes.length - 1];
+@@ -173,10 +184,10 @@ async function main() {
+   const voice = path.join(U.WORK_DIR, `wk_${id}_voice.wav`);
+   U.ffmpeg(inputs.concat(['-filter_complex', fc, '-map', '[v]', '-c:a', 'pcm_s16le', voice]));
+ 
+-  const bed = A.makeLongBed(path.join(U.WORK_DIR, `wk_${id}_bed.wav`), length + 1, Math.floor(Math.random() * A.PRESETS.length));
++  const bed = require('../lane_v1/beds.cjs').pick('stoic_long', length + 1, path.join(U.WORK_DIR, `wk_${id}_music.wav`)) || A.makeLongBed(path.join(U.WORK_DIR, `wk_${id}_bed.wav`), length + 1, Math.floor(Math.random() * A.PRESETS.length));
+   const mix = path.join(U.WORK_DIR, `wk_${id}_mix.wav`);
+   U.ffmpeg(['-i', voice, '-i', bed.path, '-filter_complex',
+-    '[0:a]acompressor=threshold=-18dB:ratio=3,volume=1.1[v];[1:a]volume=0.15[b];[v][b]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95,loudnorm=I=-16:TP=-1.5:LRA=9,aresample=44100[m]',
++    `[0:a]acompressor=threshold=-18dB:ratio=3,volume=1.1[v];[1:a]volume=${/^(gen|own):/.test(bed.name || '') ? 0.09 : 0.15}[b];[v][b]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95,loudnorm=I=-16:TP=-1.5:LRA=9,aresample=44100[m]`,
+     '-map', '[m]', '-c:a', 'pcm_s16le', mix]);
+ 
+   // 2. captions + chapter cards (absolute times)
