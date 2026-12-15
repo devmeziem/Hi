@@ -1,0 +1,69 @@
+name: Social (Bluesky + Telegram)
+
+# Xenvest x LaneCash only. Runs at 07:07, 13:07, 19:07 and 01:07 UTC (08:07, 14:07, 20:07, 02:07 Lagos).
+# Every 6 hours: post new YouTube videos and blog posts (daily cap), then follow/like on Bluesky.
+# Manual run: pick check (logins only), post, engage, or both.
+on:
+  schedule:
+    - cron: '7 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'check = test logins only | post | engage | both'
+        default: check
+        type: choice
+        options: [check, post, engage, both]
+      dry:
+        description: 'dry run (log only, nothing is sent)'
+        default: false
+        type: boolean
+
+concurrency:
+  group: social
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  social:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BSKY_HANDLE: ${{ secrets.BSKY_HANDLE }}
+      BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      YOUTUBE_CLIENT_ID_CH1: ${{ secrets.YOUTUBE_CLIENT_ID_CH1 }}
+      YOUTUBE_CLIENT_SECRET_CH1: ${{ secrets.YOUTUBE_CLIENT_SECRET_CH1 }}
+      YOUTUBE_REFRESH_TOKEN_CH1: ${{ secrets.YOUTUBE_REFRESH_TOKEN_CH1 }}
+      SOCIAL_DAILY_MAX: ${{ vars.SOCIAL_DAILY_MAX }}
+      SOCIAL_DRY: ${{ github.event.inputs.dry == 'true' && '1' || '' }}
+      ACTION: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.action || 'both' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check logins
+        if: env.ACTION == 'check'
+        run: node scripts/social/social.cjs check
+      - name: Post new videos and blog posts
+        if: env.ACTION == 'post' || env.ACTION == 'both'
+        run: node scripts/social/social.cjs post
+      - name: Bluesky follow and like
+        if: env.ACTION == 'engage' || env.ACTION == 'both'
+        run: node scripts/social/social.cjs engage
+      - name: Save state
+        if: env.ACTION != 'check' && env.SOCIAL_DRY != '1'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/social_state.json 2>/dev/null || true
+          if git diff --staged --quiet; then echo "No state changes"; exit 0; fi
+          git commit -m "chore(social): update post and follow history [skip ci]"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"; then exit 0; fi
+            sleep $((i * 4))
+          done
+          exit 1
