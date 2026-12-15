@@ -29,6 +29,7 @@ concurrency:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   lane:
@@ -75,17 +76,11 @@ jobs:
           YOUTUBE_CLIENT_SECRET_CH1: ${{ secrets.YOUTUBE_CLIENT_SECRET_CH1 }}
           YOUTUBE_REFRESH_TOKEN_CH1: ${{ secrets.YOUTUBE_REFRESH_TOKEN_CH1 }}
         run: node scripts/lane_v1/run_lane.cjs
-      - name: Keep the rendered video (7 days)
-        if: always() && env.MODE != 'verify'
-        uses: actions/upload-artifact@v4
-        with:
-          name: lane-${{ github.run_id }}
-          path: |
-            rendered_videos/lane_*.mp4
-            rendered_videos/lane_last.json
-            test_artifacts/lane_v1/plan.json
-          if-no-files-found: ignore
-          retention-days: 7
+      - name: Keep files as a temporary release, or clean up after a verified upload
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci/keep_release.sh lane-short lane-stickman.yml "rendered_videos/lane_*.mp4" rendered_videos/lane_last.json test_artifacts/lane_v1/plan.json
       - name: Save topic and title history
         if: env.MODE == 'publish' && success()
         run: |

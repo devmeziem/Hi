@@ -1,0 +1,82 @@
+name: Livestream (upstream.so)
+
+# Run in this order the first time:
+#  1) action = check      -> proves the API key works and lists your connected YouTube channels
+#  2) action = test       -> makes a 50 s test video, goes live UNLISTED for a few minutes, then stops and deletes everything it made
+#  3) action = setup      -> creates the scheduled live stream for the channel (daily or weekly)
+# After that every verified long video is added to that channel's live queue automatically (needs the secret UPSTREAM_API_KEY).
+# Free upstream plan = 24 streaming hours a month and ONE stream: weekly 1.5 h = about 6.5 h a month, daily 1.5 h = 45 h (too much for free).
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'What to do'
+        required: true
+        default: 'check'
+        type: choice
+        options: [check, test, setup, status, start, stop]
+      channel:
+        description: 'fin = Xenvest / LaneCash | stoic = Mindwakers'
+        required: true
+        default: 'fin'
+        type: choice
+        options: [fin, stoic]
+      repeat:
+        description: 'setup only: how often the live runs'
+        required: true
+        default: 'weekly'
+        type: choice
+        options: [weekly, daily]
+      start_time:
+        description: 'setup only: start time in UTC, HH:MM (Lagos is UTC+1, so 17:00 UTC = 18:00 in Lagos)'
+        required: true
+        default: '17:00'
+      hours:
+        description: 'setup only: how long each live is, in hours (1.5 = 90 minutes)'
+        required: true
+        default: '1.5'
+      test_minutes:
+        description: 'test only: how many minutes to stay live'
+        required: true
+        default: '8'
+
+concurrency:
+  group: live-upstream
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    name: upstream.so
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      UPSTREAM_API_KEY: ${{ secrets.UPSTREAM_API_KEY }}
+      UPSTREAM_YT_FIN: ${{ secrets.UPSTREAM_YT_FIN }}
+      UPSTREAM_YT_STOIC: ${{ secrets.UPSTREAM_YT_STOIC }}
+      ACTION: ${{ github.event.inputs.action }}
+      CHANNEL: ${{ github.event.inputs.channel }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install ffmpeg, fonts and Python packages (test only)
+        if: env.ACTION == 'test'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core fonts-liberation
+          pip install -q pillow numpy
+      - name: Run
+        run: |
+          case "$ACTION" in
+            check|status) node scripts/live/live.cjs "$ACTION" ;;
+            start|stop) node scripts/live/live.cjs "$ACTION" "$CHANNEL" ;;
+            setup) node scripts/live/live.cjs setup "$CHANNEL" --repeat "${{ github.event.inputs.repeat }}" --start "${{ github.event.inputs.start_time }}" --hours "${{ github.event.inputs.hours }}" ;;
+            test) node scripts/live/live.cjs test "$CHANNEL" --minutes "${{ github.event.inputs.test_minutes }}" ;;
+          esac

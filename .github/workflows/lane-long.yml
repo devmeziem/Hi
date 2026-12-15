@@ -44,6 +44,7 @@ concurrency:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   long:
@@ -53,6 +54,8 @@ jobs:
     env:
       MODE: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.mode || 'publish' }}
       LONG_MINUTES: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.minutes || '10' }}
+      UPSTREAM_API_KEY: ${{ secrets.UPSTREAM_API_KEY }}
+      DRY_RUN_FLAG: ${{ (github.event_name != 'workflow_dispatch' || github.event.inputs.mode == 'publish') && 'no' || 'yes' }}
       LONG_TOPIC: ${{ github.event.inputs.topic }}
       LONG_LOOK: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.look || 'color' }}
       LONG_FORMAT: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.format != 'auto' && github.event.inputs.format || '' }}
@@ -89,18 +92,17 @@ jobs:
           YOUTUBE_CLIENT_SECRET_CH1: ${{ secrets.YOUTUBE_CLIENT_SECRET_CH1 }}
           YOUTUBE_REFRESH_TOKEN_CH1: ${{ secrets.YOUTUBE_REFRESH_TOKEN_CH1 }}
         run: node scripts/lane_v1/run_long.cjs
-      - name: Keep the video (3 days)
+      - name: Add the video to the livestream queue
+        if: success() && env.UPSTREAM_API_KEY != '' && env.DRY_RUN_FLAG == 'no'
+        continue-on-error: true
+        run: |
+          f=$(ls rendered_videos/lane_long_*.mp4 2>/dev/null | head -1)
+          if [ -n "$f" ]; then node scripts/live/live.cjs push fin --file "$f" --max 20; else echo "no video to queue"; fi
+      - name: Keep files as a temporary release, or clean up after a verified upload
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: lane-long-${{ github.run_id }}
-          path: |
-            rendered_videos/lane_long_*.mp4
-            rendered_videos/lane_long_thumb.jpg
-            rendered_videos/lane_long_last.json
-            test_artifacts/lane_long/plan.json
-          if-no-files-found: ignore
-          retention-days: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci/keep_release.sh lane-long lane-long.yml "rendered_videos/lane_long_*.mp4" rendered_videos/lane_long_thumb.jpg rendered_videos/lane_long_last.json test_artifacts/lane_long/plan.json
       - name: Save topic history
         if: env.MODE == 'publish' && success()
         run: |

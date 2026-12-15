@@ -1,0 +1,34 @@
+name: Apply update (run once)
+
+# Applies the code update stored in scripts/ci/xenvest_update.patch to main, then deletes the patch.
+# Safe to run twice: if the update is already in, it does nothing.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply the patch
+        run: |
+          if [ ! -f scripts/ci/xenvest_update.patch ]; then echo "No patch file: nothing to do."; exit 0; fi
+          if git apply --ignore-whitespace --check scripts/ci/xenvest_update.patch; then
+            git apply --ignore-whitespace scripts/ci/xenvest_update.patch
+            echo "patch applied"
+          else
+            echo "patch does not apply (already applied?). Leaving the code as it is."
+          fi
+          git rm -q -f scripts/ci/xenvest_update.patch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A scripts
+          git commit -m "chore: apply Xenvest/Mindwakers update (beds, live, cleanup, repetition fixes) [skip ci]" || { echo "nothing to commit"; exit 0; }
+          for i in 1 2 3 4 5; do
+            if git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"; then exit 0; fi
+            sleep $((i * 4))
+          done
+          exit 1

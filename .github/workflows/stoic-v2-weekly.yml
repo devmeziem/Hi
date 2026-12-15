@@ -29,6 +29,7 @@ concurrency:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   weekly:
@@ -40,6 +41,8 @@ jobs:
       DRY_RUN: ${{ github.event_name == 'push' || github.event.inputs.dry_run == 'true' }}
       TOPIC_ID: ${{ github.event.inputs.topic_id }}
       EXPECTED_YT_HANDLE: '@mindwakers'
+      UPSTREAM_API_KEY: ${{ secrets.UPSTREAM_API_KEY }}
+      DRY_RUN_FLAG: ${{ (github.event_name == 'push' || github.event.inputs.dry_run == 'true') && 'yes' || 'no' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -53,7 +56,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg fonts-dejavu-core fonts-liberation
       - name: Install Edge TTS (free voice-over)
-        run: pip install -q edge-tts
+        run: pip install -q edge-tts numpy
       - name: Generate and publish
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -68,17 +71,17 @@ jobs:
           YOUTUBE_CLIENT_SECRET_CH2: ${{ secrets.YOUTUBE_CLIENT_SECRET_CH2 || secrets.YOUTUBE_CLIENT_SECRET_STOIC }}
           YOUTUBE_REFRESH_TOKEN_CH2: ${{ secrets.YOUTUBE_REFRESH_TOKEN_CH2 || secrets.YOUTUBE_REFRESH_TOKEN_STOIC || secrets.YOUTUBE_REFRESH_TOKEN_2 }}
         run: node scripts/stoic_v2/run_weekly.cjs
-      - name: Keep the video and thumbnail (7 days)
+      - name: Add the video to the livestream queue
+        if: success() && env.UPSTREAM_API_KEY != '' && env.DRY_RUN_FLAG == 'no'
+        continue-on-error: true
+        run: |
+          f=$(ls rendered_videos/stoic_weekly_*.mp4 2>/dev/null | head -1)
+          if [ -n "$f" ]; then node scripts/live/live.cjs push stoic --file "$f" --max 20; else echo "no video to queue"; fi
+      - name: Keep files as a temporary release, or clean up after a verified upload
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: stoic-v2-weekly-${{ github.run_id }}
-          path: |
-            rendered_videos/stoic_weekly_*.mp4
-            rendered_videos/stoic_weekly_*_thumb.jpg
-            rendered_videos/stoic_v2_weekly_last.json
-          if-no-files-found: ignore
-          retention-days: 7
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci/keep_release.sh stoic-weekly stoic-v2-weekly.yml "rendered_videos/stoic_weekly_*.mp4" "rendered_videos/stoic_weekly_*_thumb.jpg" rendered_videos/stoic_v2_weekly_last.json
       - name: Save permanent history
         if: always() && env.DRY_RUN != 'true'
         run: |
