@@ -1,18 +1,23 @@
 'use strict';
 /**
- * Xenvest x LaneCash socials: Bluesky + Telegram.
+ * Xenvest x LaneCash socials: Bluesky + Telegram (Xenvest finance channel and the LaneCash + Xenvest blogs only; nothing from other projects).
  *   node scripts/social/social.cjs post     -> posts new YouTube videos and new blog posts (daily cap, no repeats)
  *   node scripts/social/social.cjs engage   -> Bluesky: follows 4-5 relevant accounts and likes a few posts (daily caps)
  *   node scripts/social/social.cjs check    -> logs in to Bluesky and Telegram, posts nothing
  * Secrets: BSKY_HANDLE, BSKY_APP_PASSWORD, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID (each part is skipped quietly when missing).
  * Optional env: SOCIAL_DAILY_MAX (default 6 items a day; one item = one link, sent to every network), SOCIAL_PER_RUN (default 2),
- *   BLOG_FEEDS (comma list of RSS urls, default https://lanecash.name.ng/rss.xml), SOCIAL_DRY=1 (log only), BSKY_FOLLOW_DAILY (20), BSKY_LIKE_DAILY (30).
+ *   BLOG_FEEDS (comma list of RSS urls, default: lanecash.name.ng and xenvest.name.ng rss.xml), SOCIAL_DRY=1 (log only), BSKY_FOLLOW_DAILY (20), BSKY_LIKE_DAILY (30).
  * State: data/social_state.json (committed by the workflow): what was posted, follows, likes.
  */
 const fs = require('fs');
 const path = require('path');
 const STATE = path.join(__dirname, '..', '..', 'data', 'social_state.json');
-const E = process.env;
+const E = Object.assign({}, process.env);
+// tidy the secrets: stray spaces, @ signs and missing @ signs must never break a login
+['BSKY_HANDLE', 'BSKY_APP_PASSWORD', 'TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID'].forEach((k) => { if (E[k]) E[k] = String(E[k]).trim(); });
+if (E.BSKY_HANDLE) { let h = E.BSKY_HANDLE.replace(/^@+/, '').replace(/^https?:\/\/bsky\.app\/profile\//, '').toLowerCase(); if (!h.includes('.')) h += '.bsky.social'; E.BSKY_HANDLE = h; } // Bluesky wants no @
+if (E.TELEGRAM_CHAT_ID) { let c = E.TELEGRAM_CHAT_ID.replace(/^https?:\/\/t\.me\//, '').replace(/^@+/, ''); E.TELEGRAM_CHAT_ID = /^-?\d+$/.test(c) ? c : '@' + c; } // Telegram wants @ on a channel name, none on a numeric id
+const noAt = (t) => String(t || '').replace(/(^|\s)@[\w.]+/g, '$1').replace(/\s+/g, ' ').trim(); // never @mention strangers from a title
 const DRY = E.SOCIAL_DRY === '1';
 const log = (m) => console.log(`[social] ${m}`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -90,13 +95,10 @@ async function tgPost(item) {
 
 // ------------------------------------------------------------------ sources
 const BAIT_VIDEO = ['Most beginners get this wrong. Watch before you try it:', 'Quick watch, could save you money:', 'Stop scrolling for 60 seconds:', 'Nobody explains this properly. We did:', 'Save this one for later:'];
-const BAIT_STOIC = ['One minute for a calmer mind:', 'Read this twice, then watch:', 'A lesson worth keeping:', 'For the hard days:'];
 const BAIT_BLOG = ['New guide on LaneCash:', 'Read this before you pay anyone:', 'Step by step, no jargon:', 'Short read, real help:', 'If you are a student, this is for you:'];
 
 async function ytToken(tag) {
-  const c = tag === 'stoic'
-    ? { id: E.YOUTUBE_CLIENT_ID_CH2 || E.YOUTUBE_CLIENT_ID, secret: E.YOUTUBE_CLIENT_SECRET_CH2 || E.YOUTUBE_CLIENT_SECRET, refresh: E.YOUTUBE_REFRESH_TOKEN_CH2 || E.YOUTUBE_REFRESH_TOKEN_STOIC }
-    : { id: E.YOUTUBE_CLIENT_ID_CH1, secret: E.YOUTUBE_CLIENT_SECRET_CH1, refresh: E.YOUTUBE_REFRESH_TOKEN_CH1 };
+  const c = { id: E.YOUTUBE_CLIENT_ID_CH1, secret: E.YOUTUBE_CLIENT_SECRET_CH1, refresh: E.YOUTUBE_REFRESH_TOKEN_CH1 }; // the Xenvest channel only
   if (!c.id || !c.secret || !c.refresh) return null;
   const r = await jf('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: c.id, client_secret: c.secret, refresh_token: c.refresh, grant_type: 'refresh_token' }).toString() });
   return r.access_token;
@@ -116,14 +118,14 @@ async function recentVideos(tag) {
       const id = it.contentDetails.videoId, sn = it.snippet || {};
       const when = Date.parse(it.contentDetails.videoPublishedAt || sn.publishedAt || '') || 0;
       if (!id || !when || Date.now() - when > 4 * 86400e3) continue; // only fresh videos
-      out.push({ key: 'yt:' + id, kind: 'video', tag, title: String(sn.title || '').replace(/\s+#\S+/g, '').trim(), url: 'https://youtu.be/' + id, image: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, desc: String(sn.description || '').split('\n')[0], when });
+      out.push({ key: 'yt:' + id, kind: 'video', tag, title: noAt(String(sn.title || '').replace(/\s+#\S+/g, '')), url: 'https://youtu.be/' + id, image: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, desc: String(sn.description || '').split('\n')[0], when });
     }
   } catch (e) { log(`videos (${tag}) skipped: ${e.message}`); }
   return out;
 }
 const unent = (s) => String(s || '').replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
 async function blogPosts() {
-  const feeds = String(E.BLOG_FEEDS || 'https://lanecash.name.ng/rss.xml').split(',').map((x) => x.trim()).filter(Boolean);
+  const feeds = String(E.BLOG_FEEDS || 'https://lanecash.name.ng/rss.xml,https://xenvest.name.ng/rss.xml').split(',').map((x) => x.trim()).filter(Boolean);
   const out = [];
   for (const f of feeds) {
     try {
@@ -133,11 +135,12 @@ async function blogPosts() {
         const url = g('link'), title = g('title');
         if (!url || !title) continue;
         const img = (b.match(/<enclosure[^>]+url="([^"]+)"/i) || b.match(/<media:content[^>]+url="([^"]+)"/i) || [])[1] || '';
-        out.push({ key: 'blog:' + url, kind: 'blog', title, url, image: img, desc: g('description').slice(0, 280), when: Date.parse(g('pubDate')) || 0 });
+        out.push({ key: 'blog:' + url, kind: 'blog', title: noAt(title), url, image: img, desc: g('description').slice(0, 280), when: Date.parse(g('pubDate')) || 0 });
       }
     } catch (e) { log(`blog feed ${f} skipped: ${e.message}`); }
   }
-  return out.sort((a, b) => b.when - a.when);
+  const seen = new Set();
+  return out.filter((x) => !seen.has(x.key) && seen.add(x.key)).sort((a, b) => b.when - a.when);
 }
 async function ogImage(url) {
   try { const h = String(await jf(url)); const m = h.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)/i) || h.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image/i); return m ? m[1] : ''; } catch (_) { return ''; }
@@ -147,10 +150,10 @@ async function cmdPost() {
   const s = load(), d = dayOf(s);
   const max = Number(E.SOCIAL_DAILY_MAX || 6), perRun = Number(E.SOCIAL_PER_RUN || 2);
   const have = new Set(s.posted.map((p) => p.key));
-  const [fin, sto, blog] = [await recentVideos('fin'), await recentVideos('stoic'), await blogPosts()];
+  const [fin, blog] = [await recentVideos('fin'), await blogPosts()];
   // first run: do not flood, mark everything but the newest 2 blog posts as already seen
   if (!s.started) { s.started = new Date().toISOString(); blog.slice(2).forEach((b) => { have.add(b.key); s.posted.push({ key: b.key, at: 'seed', chan: 'seed' }); }); }
-  const videos = fin.concat(sto).filter((v) => !have.has(v.key)).sort((a, b) => b.when - a.when);
+  const videos = fin.filter((v) => !have.has(v.key)).sort((a, b) => b.when - a.when);
   const blogs = blog.filter((b) => !have.has(b.key));
   const queue = [];
   while (queue.length < perRun && (videos.length || blogs.length)) {
@@ -162,7 +165,7 @@ async function cmdPost() {
   for (const it of queue) {
     if (d.items >= max) { log('daily cap reached, the rest waits for tomorrow'); break; }
     if (it.kind === 'blog' && !it.image) it.image = await ogImage(it.url);
-    const bait = it.kind === 'blog' ? pickOne(BAIT_BLOG) : pickOne(it.tag === 'stoic' ? BAIT_STOIC : BAIT_VIDEO);
+    const bait = it.kind === 'blog' ? pickOne(BAIT_BLOG) : pickOne(BAIT_VIDEO);
     it.text = `${bait} ${it.title}\n${it.url}`;
     if ([...it.text].length > 250) it.text = `${bait} ${it.title.slice(0, 120)}...\n${it.url}`;
     const res = {};
@@ -176,8 +179,8 @@ async function cmdPost() {
 }
 
 // ------------------------------------------------------------------ Bluesky engagement
-const FOLLOW_Q = ['personal finance', 'side hustle', 'budgeting tips', 'nigeria students', 'scam awareness', 'make money online', 'stoicism', 'financial literacy', 'small business', 'freelancing'];
-const LIKE_Q = ['side hustle', 'budgeting', 'scam alert', 'personal finance', 'stoic', 'financial literacy', 'freelance'];
+const FOLLOW_Q = ['personal finance', 'side hustle', 'budgeting tips', 'nigeria students', 'scam awareness', 'make money online', 'financial literacy', 'small business', 'freelancing'];
+const LIKE_Q = ['side hustle', 'budgeting', 'scam alert', 'personal finance', 'financial literacy', 'freelance'];
 async function cmdEngage() {
   const me = await bsLogin();
   if (!me) { log('engage skipped: no Bluesky secrets'); return; }
