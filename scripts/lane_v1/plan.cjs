@@ -26,13 +26,20 @@ const VERDICT_WORDS = /(legal|illegal|fraud|scam|risk|depends|varies|fine|safe|a
 const HUSTLE_SCENE =
   'Each hustle scene narration has 4 short punchy sentences in this order: (1) WHAT IT IS in plain words for a total beginner, as if they never heard the term (what the person does and who pays them); (2) a concrete mini-example showing how the money moves; (3) the verdict and WHY it is legal or illegal (the actual reason, e.g. "you sell a product and pay tax on it" or "you move stolen money for someone else"); (4) ONE SHOCKING fact or consequence that makes the viewer say "wow" (a surprising mechanism or consequence, never an invented statistic or number you cannot support).';
 // rotated per video so the hooks do not all sound alike (no extra AI call)
-const HOOK_STYLES = ['a bold claim, e.g. "This side hustle can get you arrested."', 'a direct question to the viewer', 'a "most people get this wrong" line', 'a warning that starts with Stop or Careful', 'a "nobody tells beginners this" line', 'an either-or challenge, e.g. "Legal or illegal? Guess before I tell you."', 'a surprising contrast, e.g. "It looks safe. It is not."'];
+const HOOK_STYLES = ['a bold claim, e.g. "This side hustle can get you arrested."', 'a direct question to the viewer', 'a "most people get this wrong" line', 'a warning that starts with Stop or Careful', 'a "nobody tells beginners this" line', 'an either-or challenge about the subject, e.g. "Is this hustle legal or illegal? Guess."', 'a surprising contrast, e.g. "It looks safe. It is not."'];
 HOOK_STYLES.push('a number hook, e.g. "3 side hustles that look legal but are not."', 'a how-to promise, e.g. "How people really earn from this, and the catch."');
 /** Hook style rotates per video; styles that match this week's research (data/lane_playbook.json hook_patterns) get picked twice as often. */
+const RES = { hook: '', topic: '' }; // what this week's research changed for the current video (logged and saved in plan.json)
 function pickHook() {
   const pool = HOOK_STYLES.slice();
+  RES.hook = '';
   try {
     const pb = U.readJson(path.join(U.DATA_DIR, 'lane_playbook.json'), null);
+    const pats = ((pb && pb.insights && pb.insights.hook_patterns) || []).map((x) => String(x).split(/\s[\u2013\u2014-]\s*e\.g\./i)[0].replace(/\u2011/g, '-').trim()).filter((x) => x.length > 8);
+    if (pats.length && Math.random() < 0.5) { // half of the hooks follow a pattern straight from the research
+      RES.hook = pats[Math.floor(Math.random() * pats.length)];
+      return 'built on this proven pattern from top Shorts: "' + RES.hook + '" (fill the blanks with THIS video\'s subject; keep it honest)';
+    }
     const txt = ((pb && pb.insights && pb.insights.hook_patterns) || []).join(' ').toLowerCase();
     const add = (re, idx) => { if (re.test(txt) && HOOK_STYLES[idx]) pool.push(HOOK_STYLES[idx]); };
     add(/question/, 1); add(/secret|proven|wrong|nobody|truth/, 2); add(/number|list|\d/, 7); add(/how[- ]?to|promise/, 8); add(/warn|stop|careful/, 3); add(/contrast|vs|versus|but/, 6);
@@ -141,6 +148,23 @@ function hookScore(h) {
   return sc + Math.random() * 0.5;
 }
 
+const STOPW = new Set('the a an of and or to for in on with how why what is are you your this that side hustle hustles lesson lessons online money make legal illegal about from into video'.split(' '));
+function topicWords(t) { return String(t || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !STOPW.has(w)); }
+function hitsTopic(h, topic) { const tw = topicWords(topic), hw = new Set(topicWords(h)); return tw.length === 0 || tw.some((w) => hw.has(w) || [...hw].some((x) => x.startsWith(w.slice(0, 5)) && w.length > 4)); }
+const HOOK_TPL = (T) => [`${T}: the part nobody tells you.`, `Stop ignoring ${T}. Here is why.`, `${T}. Most people get this wrong.`, `What ${T} really means for you.`];
+/** Scene 1 must be about THIS video's subject: pick a candidate that names it, else build one from the subject (no AI call). */
+function fixHook(j) {
+  const s0 = j.scenes && j.scenes[0];
+  if (!s0 || !j.topic) return;
+  if (hitsTopic(s0.narration, j.topic)) return;
+  const alt = (j._hooks || []).map((h) => [hookScore(h), h]).filter(([sc, h]) => sc > -50 && hitsTopic(h, j.topic)).sort((a, b) => b[0] - a[0])[0];
+  if (alt) { s0.narration = alt[1]; return; }
+  const T = String(j.topic).replace(/\s+/g, ' ').trim().split(' ').slice(0, 6).join(' ');
+  const tpl = HOOK_TPL(T.charAt(0).toUpperCase() + T.slice(1));
+  s0.narration = tpl[Math.floor(Math.random() * tpl.length)];
+  U.log('hook did not name the subject; replaced with a topic hook: ' + s0.narration);
+}
+
 function normalize(j, format) {
   if (!j || !Array.isArray(j.scenes)) return j;
   j.format = format;
@@ -169,7 +193,8 @@ function normalize(j, format) {
   // fixed things the model should not be rejected for: too long -> cut (never reject, rejecting wastes AI quota)
   // best of the hook candidates replaces scene 1 narration (no extra AI call)
   const cands = (Array.isArray(j.hooks) ? j.hooks : []).concat(j.scenes[0] ? [j.scenes[0].narration] : []).map((x) => String(x || '').replace(/\s+/g, ' ').trim()).filter(Boolean);
-  const best = cands.map((h) => [hookScore(h), h]).sort((a, b) => b[0] - a[0])[0];
+  j._hooks = cands;
+  const best = cands.map((h) => [hookScore(h), h]).sort((a, b) => (b[0] + (hitsTopic(b[1], j.topic) ? 4 : 0)) - (a[0] + (hitsTopic(a[1], j.topic) ? 4 : 0)))[0];
   if (best && best[0] > -50 && j.scenes[0]) j.scenes[0].narration = best[1];
   j.scenes.forEach((s, i) => fitScene(s, i === 0 ? 16 : 46));
   let guard = 12;
@@ -252,7 +277,7 @@ Allowed visuals per scene (the stickman is always on screen):
 - optional amount counter {"to": number, "prefix": "~$", "suffix": ""} ONLY approximate, narration must say roughly / around / about / varies.
 - verdict is always "none" for this format.
 Rules:
-- Spoken by a lively cartoon-style presenter: plain English, no emojis, hashtags or URLs. Hook (scene 1) must be ${pickHook()} (5-12 words). A great hook is specific, opens a question the viewer must see answered, speaks to "you", and never starts with "Did you know", "Hey guys", "Today" or "In this video". Write 3 different hook candidates in "hooks"; the best is used.
+- Spoken by a lively cartoon-style presenter: plain English, no emojis, hashtags or URLs. Hook (scene 1) must be ${pickHook()} (5-12 words) and MUST name the video's subject in its first 8 words. A great hook is specific, opens a question the viewer must see answered, speaks to "you", and never starts with "Did you know", "Hey guys", "Today" or "In this video". Write 3 different hook candidates in "hooks"; the best is used.
 - Each other scene: 3-5 SHORT punchy sentences, 28-44 words. Total about 120-160 words. Explain as if the viewer is a total beginner with little money; give a concrete mini example.
 - "heading" is the on-screen title (4-44 characters). "ranked" is false. "hustles": 1-3 short names (the person or the business).
 Avoid repeating these recent topics: ${recent.map((r) => r.t).slice(-12).join(' | ') || '(none yet)'}
@@ -264,6 +289,7 @@ Return JSON only:
     const j = normalize(await AI.llmJson(system, user, { maxTokens: 2400, prefer: ['groq', 'cloudflare', 'gemini'] }), format);
     if (!j || !j.scenes) { hint = 'Previous attempt was not valid JSON. '; continue; }
     j.topic = sub.topic; j.hustles = sub.hustles;
+    fixHook(j);
     if (sub.quote && j.scenes[1]) { // the quote is ours, never the AI's: make sure scene 2 says it word for word
       const key = (t) => String(t).toLowerCase().replace(/[^a-z0-9]/g, '');
       if (!key(j.scenes[1].narration).includes(key(sub.quote.quote))) j.scenes[1].narration = `${sub.quote.person} said: ${sub.quote.quote}`;
@@ -276,7 +302,7 @@ Return JSON only:
   throw new Error('Script writer failed after 2 attempts (new format). Nothing was posted.');
 }
 
-async function makePlan(format) {
+async function makePlan0(format) {
   const recent = U.readJson(path.join(U.DATA_DIR, 'lane_used.json'), { topics: [] }).topics.slice(-30);
   const sugg = await research();
   if (NewT.NEW_SHORT.includes(format)) return makeNew(format, recent, sugg);
@@ -299,7 +325,7 @@ Allowed visuals per scene (the stickman is always on screen):
 - verdict: ${VERDICTS.join(', ')}. When a scene has a verdict, one sentence states it in words ("That one is illegal in many places.") and the stamp lands there.
 
 Rules:
-- Narration is spoken aloud by a lively cartoon-style finance presenter: plain English, no emojis, hashtags or URLs. Hook (scene 1) for THIS video must be ${pickHook()} (5-12 words). A GREAT hook is specific (a concrete thing, person, amount or consequence, not "a side hustle"), opens a question the viewer must see answered, speaks to "you", and never starts with "Did you know", "Hey guys", "Today" or "In this video". Write 3 different hook candidates in the "hooks" field; the best one is used. Each hustle/explainer scene: 4-5 SHORT punchy sentences, 32-45 words. Total about 120-160 words (the video must stay about 45-60 seconds); longer text is cut automatically.
+- Narration is spoken aloud by a lively cartoon-style finance presenter: plain English, no emojis, hashtags or URLs. Hook (scene 1) for THIS video must be ${pickHook()} (5-12 words) and MUST name the video's subject in its first 8 words (never a generic line that could fit any video). A GREAT hook is specific (a concrete thing, person, amount or consequence, not "a side hustle"), opens a question the viewer must see answered, speaks to "you", and never starts with "Did you know", "Hey guys", "Today" or "In this video". Write 3 different hook candidates in the "hooks" field; the best one is used. Each hustle/explainer scene: 4-5 SHORT punchy sentences, 32-45 words. Total about 120-160 words (the video must stay about 45-60 seconds); longer text is cut automatically.
 - SUBJECT: ${subjectLine}
 - EXPLAIN IT PROPERLY: every hustle scene needs a concrete mini-example a beginner can picture ("Say someone buys a phone case for 2 dollars and lists it for 15..."), and says HOW the money actually moves: who pays whom, and for what. No vague filler like "it can be profitable".
 - ALWAYS explain the hustle itself first as if the viewer has never heard the word (e.g. "Freelancing means doing a job for a client online, like writing or design, and they pay you per project."), then WHY it is legal or illegal (the real reason), then ONE shocking fact or consequence.
@@ -333,4 +359,21 @@ Return JSON only:
   throw new Error('Script writer failed after 2 attempts (no valid, reviewed plan). Nothing was posted.');
 }
 
-module.exports = { makePlan, validate, normalize, pickFormat, FORMATS, POSES, PRIMARY, ALERTS, lastSentence };
+/** Wrapper: keeps the first scene about the subject and records what the weekly research changed. */
+async function makePlan(format) {
+  RES.hook = ''; RES.topic = ''; Topics.state.topic = '';
+  const j = await makePlan0(format);
+  if (j && j.scenes) {
+    fixHook(j);
+    if (j.scenes[0]) fitScene(j.scenes[0], 16);
+    delete j._hooks;
+    if (Topics.state.topic) RES.topic = Topics.state.topic;
+    else { try { const pb = U.readJson(path.join(U.DATA_DIR, 'lane_playbook.json'), null); const txt = ((pb && pb.insights && pb.insights.topics) || []).join(' ').toLowerCase(); const w = String(j.topic || '').toLowerCase().split(' ').filter((x) => x.length > 4).pop(); if (w && txt.includes(w)) RES.topic = 'subject named in research: ' + j.topic; } catch (_) { /* none */ } }
+    j.research = { hook_pattern: RES.hook || '(none: normal hook rotation)', topic_from_research: RES.topic || '(none: normal topic list)', playbook_updated: (() => { try { return (U.readJson(path.join(U.DATA_DIR, 'lane_playbook.json'), {}) || {}).updated || ''; } catch (_) { return ''; } })() };
+    U.log('RESEARCH EFFECT -> hook pattern: ' + j.research.hook_pattern + ' | topic: ' + j.research.topic_from_research + ' | playbook of ' + (j.research.playbook_updated || 'n/a'));
+    U.log('HOOK: ' + (j.scenes[0] && j.scenes[0].narration));
+  }
+  return j;
+}
+
+module.exports = { fixHook, makePlan, validate, normalize, pickFormat, FORMATS, POSES, PRIMARY, ALERTS, lastSentence };

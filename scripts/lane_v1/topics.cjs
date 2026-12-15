@@ -74,7 +74,26 @@ async function refresh(say) {
 }
 
 /** n topic ideas not used recently: curated file first (newest first), then the seed list. Returns [{topic, angle, kind}]. */
+const state = { topic: '' }; // set when a topic from the weekly research was used
+const PB_SKIP = /astrolog|fortune|ritual|prosperity|glitch|gta|salary reveal|hand-?wash|soap|mantra|lucky/i;
+function playbookIdea(recent) {
+  try {
+    const pb = U.readJson(path.join(U.DATA_DIR, 'lane_playbook.json'), null);
+    const list = ((pb && pb.insights && pb.insights.topics) || []).map((x) => String(x).replace(/\u2011/g, '-').replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim()).filter((x) => x.length >= 8 && x.length <= 80 && !PB_SKIP.test(x));
+    const seen = (recent || []).map((r) => String(r.t || r || ''));
+    return U.shuffle(list).find((x) => !seen.some((s) => U.jaccard(s, x) > 0.34)) || null;
+  } catch (_) { return null; }
+}
 function pick(n, recent) {
+  const out = pick0(n, recent);
+  state.topic = '';
+  if (Math.random() < 0.4) { // 2 videos in 5 start from a topic found by the weekly research
+    const t = playbookIdea(recent);
+    if (t) { out.unshift({ topic: t, angle: 'trending in this week\'s research of top finance Shorts', kind: 'depends' }); state.topic = t; return out.slice(0, n); }
+  }
+  return out;
+}
+function pick0(n, recent) {
   const seen = (recent || []).map((r) => String(r.t || r || ''));
   const isUsed = (t) => seen.some((s) => U.jaccard(s, t) > 0.34 || s.toLowerCase().includes(String(t).toLowerCase().split(' ')[0]));
   const curated = U.shuffle(load().ideas.slice(-60)).filter((x) => !isUsed(x.topic));
@@ -100,4 +119,4 @@ async function getFacts(topic) {
   return '';
 }
 
-module.exports = { refresh, pick, getFacts, load, SEED };
+module.exports = { refresh, pick, state, getFacts, load, SEED };

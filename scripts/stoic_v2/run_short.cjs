@@ -270,7 +270,7 @@ async function main() {
         rec.uploaded = false;
         if (!dry) failed = true;
       } else {
-        const up = await P.uploadVideo({ file: built.file, title: built.title, description: built.description, tags: built.tags });
+        const up = await P.uploadVideo({ file: built.file, title: built.title, description: built.description, tags: built.tags, kind: 'short', text: String(q.quote || '') + ' ' + String(q.authorName || '') });
         rec.uploaded = true;
         rec.videoId = up.id;
         Q.markUsed({ quote: q.quote, authorName: q.authorName });

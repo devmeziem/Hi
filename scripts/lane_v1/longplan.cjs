@@ -101,6 +101,7 @@ async function makeLongPlan(minutes) {
   const recent = U.readJson(path.join(U.DATA_DIR, 'lane_used.json'), { topics: [] }).topics.slice(-40);
   let idea = (process.env.LONG_TOPIC ? [{ topic: process.env.LONG_TOPIC, angle: '' }] : Topics.pick(1, recent))[0] || { topic: 'side hustles that look legal', angle: '' };
   if (NewT.NEW_LONG.includes(format) && !process.env.LONG_TOPIC) { const sub = await NewT.prepare(format === 'guru_lessons' ? 'guru_lesson' : 'start_small', recent); idea = { topic: sub.topic, angle: '' }; }
+  if (Topics.state && Topics.state.topic && idea.topic === Topics.state.topic) U.log('RESEARCH EFFECT -> topic taken from this week\'s research: ' + idea.topic);
   const nCh = minutes <= 12 ? 6 : Math.round(minutes / 4);
   const perCh = Math.round((minutes * WPM) / nCh);
   const mainFacts = await Topics.getFacts(idea.topic);
@@ -133,7 +134,7 @@ Return JSON only: {"title":"YouTube title, max 85 chars, curiosity but honest, n
       if (a > 0) await new Promise((r) => setTimeout(r, 25000)); // free-tier rate limits (Groq 429) clear after about 20 s: wait, then try the better model again
       const j = await AI.llmJson(system, `Write chapter ${i + 1} of ${outline.chapters.length} of the video "${outline.title}".
 CHAPTER: ${ch.title} - ${ch.brief || ''}
-${i === 0 ? 'This is the INTRO: open with a strong hook line, then say what the viewer will learn.' : ''}${i === outline.chapters.length - 1 ? 'This is the RECAP: summarise the main takeaways, remind that rules differ by country and to check local rules. Do not say goodbye; a follow line is added automatically.' : ''}
+${i === 0 ? 'This is the INTRO. Beat 1 is the HOOK: 12-22 words, it MUST name the subject "' + idea.topic + '" and open a specific question, surprising fact or bold claim about it (never a generic opener like "have you ever wondered"). Then say what the viewer will learn.' : ''}${i === outline.chapters.length - 1 ? 'This is the RECAP: summarise the main takeaways, remind that rules differ by country and to check local rules. Do not say goodbye; a follow line is added automatically.' : ''}
 Grounding facts (use for specifics; do not invent numbers, cases or studies beyond them): ${facts || '(none: stay general and explain the mechanism, no statistics)'}
 This chapter covers ONLY these points: ${(Array.isArray(ch.points) && ch.points.length ? ch.points.map((x) => clampStr(x, 90)).join(' | ') : ch.brief || ch.title)}.
 Already said earlier in this video (NEVER repeat, rephrase or give another example of these): ${covered.slice(-16).join(' | ') || '(nothing yet)'}.
@@ -155,6 +156,16 @@ Return JSON only: {"summary":"6 words","covered":["3 very short points this chap
       if (beats.length && avg < 18) beats = []; // thin fragments: try again
       if (j && j.summary) prevSummary = clampStr(j.summary, 60);
       if (beats.length && j && Array.isArray(j.covered)) j.covered.slice(0, 4).forEach((x) => covered.push(clampStr(x, 70)));
+    }
+    if (i === 0 && beats.length) { // the hook must be about THIS video's subject (no AI call)
+      const tw = String(idea.topic).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length > 3 && !['side', 'hustle', 'hustles', 'lessons', 'lesson', 'money', 'online', 'legal', 'illegal'].includes(w));
+      const hit = (s) => !tw.length || tw.some((w) => String(s).toLowerCase().includes(w.slice(0, 5)));
+      if (!hit(beats[0].narration)) {
+        const T = String(idea.topic).replace(/\s+/g, ' ').trim().split(' ').slice(0, 7).join(' ');
+        beats[0].narration = `${T.charAt(0).toUpperCase() + T.slice(1)}: here is what most people get wrong, and what nobody tells you. ` + beats[0].narration;
+        U.log('long hook did not name the subject; topic hook added');
+      }
+      U.log('HOOK: ' + beats[0].narration.slice(0, 140));
     }
     beats.forEach((b) => seenNarr.push(b.narration));
     if (beats.length >= 3) chapters.push({ title: clampStr(ch.title, 60), eyebrow: clampStr(ch.eyebrow, 30), beats });

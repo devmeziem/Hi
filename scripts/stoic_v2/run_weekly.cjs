@@ -237,7 +237,7 @@ async function main() {
   if (dry) U.log('DRY RUN: not uploading');
   else if (!P.haveCreds()) { U.log('No YouTube credentials in env: not uploading'); failed = true; }
   else {
-    const up = await P.uploadVideo({ file: finalFile, title: meta.title, description: meta.description, tags: meta.tags });
+    const up = await P.uploadVideo({ file: finalFile, title: meta.title, description: meta.description, tags: meta.tags, kind: 'long', text: String(meta.description || '').slice(0, 300) });
     rec.uploaded = true;
     rec.videoId = up.id;
     rec.thumbnailSet = await P.setThumbnail(up.token, up.id, thumb.path);

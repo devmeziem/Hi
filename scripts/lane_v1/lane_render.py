@@ -25,6 +25,10 @@ RIM = (255, 255, 255)
 TIE = (232, 40, 56)
 TIE_HI = (255, 96, 104)
 MOUTH_IN = (196, 36, 58)
+# pure black and white look (default). Set LANE_LOOK=color to get the old coloured look back.
+MONO = os.environ.get('LANE_LOOK', 'mono').lower() != 'color'
+if MONO:
+    TIE, TIE_HI, MOUTH_IN = (255, 255, 255), (255, 255, 255), (235, 235, 235)
 
 
 def _mid(a, b, t):
@@ -173,6 +177,8 @@ def theme_of(style):
 
 
 def background(style):
+    if MONO:
+        style = 'black'
     if style in _BG_CACHE:
         return _BG_CACHE[style]
     top, bot = theme_of(style)
@@ -188,7 +194,7 @@ def background(style):
     arr = np.broadcast_to(arr, (H, W, 3)).copy()
     # floor
     arr[GROUND_Y:, :, :] = (arr[GROUND_Y:, :, :] * 0.62).astype(np.uint8)
-    arr[GROUND_Y - 3:GROUND_Y + 3, :, :] = 255
+    arr[GROUND_Y - 3:GROUND_Y + 3, :, :] = 70 if MONO else 255  # grey floor line in mono so it never fights the captions
     im = Image.fromarray(arr).resize((W * SS, H * SS), Image.BILINEAR)
     _BG_CACHE[style] = im
     return im
@@ -235,12 +241,17 @@ CAP_Y, CAP_CX, CAP_MAXW = 1420, 480, 840  # centred left of the like/comment/sha
 
 
 def word_col(w, on):
+    if MONO:
+        return WHITE if on else (170, 170, 170)
     t = re.sub(r"[^\w$]", "", w)
     if KEY_BAD.match(t):
         return (255, 92, 92)
     if KEY_MONEY.match(t) or t.startswith('$') or re.match(r"^\d", t):
         return MONEY_G
     return YEL if on else WHITE
+
+
+HOOK_SCENE = [False]
 
 
 def draw_caption(d, chunks, tl):
@@ -251,22 +262,22 @@ def draw_caption(d, chunks, tl):
     if not active or tl > active[-1][2] + 0.4:
         return
     ws = [w[0].upper() for w in active]
-    px = 92
-    while px > 54 and twidth(' '.join(ws), px) + 8 * (len(ws) - 1) > CAP_MAXW:
+    px = 112 if HOOK_SCENE[0] else 96  # the hook (scene 1) is the biggest text of the video
+    GAP = 26
+    while px > 54 and twidth(' '.join(ws), px * 1.12) + GAP * (len(ws) - 1) > CAP_MAXW:
         px -= 4
     pop = 1 + 0.16 * (1 - ease_out((tl - active[0][1]) / 0.14))
-    sp = twidth(' ', px)
-    total = sum(twidth(w, px) for w in ws) + (sp + 8) * (len(ws) - 1)
+    wds = [twidth(w, px * 1.1) for w in ws]  # width reserved for the largest (active) size, so words never touch
+    total = sum(wds) + GAP * (len(ws) - 1)
     x = CAP_CX - total / 2
-    for w, tw in zip(active, ws):
-        wd = twidth(tw, px)
+    for w, tw, wd in zip(active, ws, wds):
         on = w[1] <= tl < w[2] + 0.04
         col = word_col(w[0], on)
         s_ = pop * (1.1 if on else 1.0)
         cx = x + wd / 2
-        dtext(d, cx, CAP_Y + 7, tw, px * s_, (0, 0, 0), stroke=13, stroke_fill=(0, 0, 0))
-        dtext(d, cx, CAP_Y, tw, px * s_, col, stroke=11, stroke_fill=(8, 8, 16))
-        x += wd + sp + 8
+        dtext(d, cx, CAP_Y + 8, tw, px * s_, (0, 0, 0), stroke=15, stroke_fill=(0, 0, 0))
+        dtext(d, cx, CAP_Y, tw, px * s_, col, stroke=13, stroke_fill=(0, 0, 0))
+        x += wd + GAP
 
 
 BUBBLES = [(110, 260, 46), (960, 170, 30), (900, 900, 22), (80, 1000, 28), (990, 560, 36), (500, 130, 24), (300, 620, 20)]
@@ -588,10 +599,10 @@ def render_scene_frame(sc, tl, gframe, sc_index):
     _TIE_STYLE[0] = sc.get('tie', 'tie')
     walk = sc.get('walk', 0)
     off = sc_index * 700 + 560 * walk * (ease_out(tl / walk) if tl < walk else 1.0)
-    if sc.get('bg') not in FLAT_THEMES:
+    if not MONO and sc.get('bg') not in FLAT_THEMES:
         decor(img, sc, tl, off)
     d = ImageDraw.Draw(img)
-    if sc.get('money'):
+    if sc.get('money') and not MONO:
         money_rain(d, tl)
     wide_now = cam_kind(sc, tl) == 'wide'
     if sc.get('num') is not None and wide_now:
@@ -690,8 +701,12 @@ def render_scene_frame(sc, tl, gframe, sc_index):
     y0 = clamp(cy * SS - ch / 2 + oy, 0, H * SS - ch)
     out = img.convert('RGB').resize((W * SS, H * SS), Image.BILINEAR, box=(x0, y0, x0 + cw, y0 + ch))
     out = apply_transition(out, sc, tl)
+    HOOK_SCENE[0] = (sc_index == 0)
     draw_caption(ImageDraw.Draw(out), sc['_chunks'], tl)  # captions stay fixed on screen whatever the camera does
-    return out.resize((W, H), Image.LANCZOS)
+    out = out.resize((W, H), Image.LANCZOS)
+    if MONO:  # safety net: any leftover colour (stamps, props, photos) becomes grey; pure black and white look
+        out = out.convert('L').point(lambda v: min(255, int(v * 1.08))).convert('RGB')
+    return out
 
 
 _orig_synth = S.synth

@@ -20,7 +20,7 @@ import lane_render as L
 import svgicon
 
 W, H, FPS = 1920, 1080, 24
-MONO = os.environ.get('LONG_LOOK', 'color').lower() == 'mono'  # pure black and white: black background, white lines, no colour at all
+MONO = os.environ.get('LANE_LOOK', 'mono').lower() != 'color'  # pure black and white is the default for all videos; only LANE_LOOK=color brings colour back (the old LONG_LOOK workflow input is ignored)
 K = 2  # supersampling for the stage and the presenter sprite
 YEL, WHITE, GREEN, RED, AMB = (255, 214, 10), (255, 255, 255), (70, 224, 120), (255, 92, 92), (255, 170, 40)
 PANEL = (18, 22, 58)
