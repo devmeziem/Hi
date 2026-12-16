@@ -1,6 +1,7 @@
 name: Driftreel Documentary (YouTube Ch 4 + Driftreel TikTok)
 
-# Every run: own AI retelling of a history story, myth or folk tale (grounded in Wikipedia) -> voice -> public-domain art -> mono video
+# Every run: own AI retelling of a history story, myth or folk tale (grounded in Wikipedia). The story decides the length: short story = one video,
+# long story = TWO parts in the same run (part 1 now, part 2 scheduled hours later). Voice -> public-domain art -> stickman presenter -> mono video
 # -> TikTok through Buffer. YouTube (Channel 4) is tried too but is SILENT when the credentials are missing: it only logs.
 # dry_run = renders the video and keeps it as a temporary release, posts nothing.
 on:
@@ -24,6 +25,16 @@ on:
         required: false
         default: true
         type: boolean
+      mode:
+        description: 'auto = the story decides (one video, or two parts when it is long) | single | two'
+        required: false
+        default: 'auto'
+        type: choice
+        options: [auto, single, two]
+      part2_hours:
+        description: 'Hours between part 1 and part 2 on TikTok'
+        required: false
+        default: '4'
 
 concurrency:
   group: driftreel
@@ -37,9 +48,11 @@ jobs:
   driftreel:
     name: Driftreel story video
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 75
     env:
       DRY_RUN: ${{ github.event.inputs.dry_run == 'true' && 'true' || 'false' }}
+      DRIFT_MODE: ${{ github.event.inputs.mode || 'auto' }}
+      DRIFT_PART2_HOURS: ${{ github.event.inputs.part2_hours || '4' }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
@@ -60,7 +73,7 @@ jobs:
           sudo apt-get update -qq || true
           sudo apt-get install -y -qq ffmpeg fonts-liberation fonts-dejavu-core || true
           sudo apt-get install -y -qq fonts-inter || echo "fonts-inter not available, Liberation Sans is used"
-          pip install -q edge-tts numpy || pip install -q --break-system-packages edge-tts numpy || true
+          pip install -q edge-tts numpy pillow || pip install -q --break-system-packages edge-tts numpy pillow || true
       - name: Make the video
         run: node scripts/driftreel/driftreel_make.cjs
       - name: YouTube Ch4 (silent when there are no credentials)
@@ -96,4 +109,4 @@ jobs:
           exit 1
       - name: Clean up (posted = delete temporary files and old logs, dry run or failure = keep one temporary release)
         if: always()
-        run: bash scripts/ci/keep_release.sh driftreel movie-brand-pipeline.yml "rendered_videos/driftreel_documentary_latest.mp4" "rendered_videos/driftreel_manifest.json"
+        run: bash scripts/ci/keep_release.sh driftreel movie-brand-pipeline.yml "rendered_videos/driftreel_part*.mp4" "rendered_videos/driftreel_manifest.json"
