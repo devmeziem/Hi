@@ -518,8 +518,9 @@ async function uploadToPublicRelay(videoPath) {
 /**
  * Dispatch video to TikTok via Buffer
  */
-async function postToTikTok(channelId, videoUrl, caption, fallbackChannelId = null) {
-  const mode = SHARE_NOW ? 'shareNow' : 'addToQueue';
+async function postToTikTok(channelId, videoUrl, caption, fallbackChannelId = null, opts = {}) {
+  // opts.dueAt (ISO time) = publish at that time instead of now (used for part 2 of a story)
+  const mode = opts.dueAt ? 'customScheduled' : (SHARE_NOW ? 'shareNow' : 'addToQueue');
   console.log(`[Buffer TikTok Dispatch] 🚀 Dispatching to TikTok Channel ID: ${channelId} (Mode: ${mode})...`);
 
   const mutation = `mutation CreateTikTokPost($input: CreatePostInput!) {
@@ -543,6 +544,7 @@ async function postToTikTok(channelId, videoUrl, caption, fallbackChannelId = nu
     channelId: channelId,
     schedulingType: 'automatic',
     mode: mode,
+    ...(opts.dueAt ? { dueAt: opts.dueAt } : {}),
     aiAssisted: true,
     assets: [
       {
@@ -606,7 +608,8 @@ async function postToTikTok(channelId, videoUrl, caption, fallbackChannelId = nu
     form.append('profile_ids[]', channelId);
     form.append('text', caption);
     form.append('media[video]', videoUrl);
-    form.append('now', SHARE_NOW ? 'true' : 'false');
+    form.append('now', !opts.dueAt && SHARE_NOW ? 'true' : 'false');
+    if (opts.dueAt) form.append('scheduled_at', String(Math.floor(Date.parse(opts.dueAt) / 1000)));
     form.append('is_ai_generated', 'true');
 
     const res = await fetch(`https://api.bufferapp.com/1/updates/create.json?access_token=${encodeURIComponent(BUFFER_API_KEY)}`, {
