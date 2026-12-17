@@ -11,6 +11,18 @@
       "outro": "f3",
       "parts": 2,
       "at": "2026-12-17"
+    },
+    {
+      "title": "Viracocha",
+      "subject": "The Myth of Viracocha",
+      "region": "South America",
+      "kind": "myth",
+      "wiki": "Viracocha",
+      "opening": "picture",
+      "ending": "today",
+      "outro": "f5",
+      "parts": 1,
+      "at": "2026-12-17"
     }
   ]
 }
