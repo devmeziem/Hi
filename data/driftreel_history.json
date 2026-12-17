@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "title": "Golden Fleece",
+      "subject": "The Quest for the Golden Fleece",
+      "region": "Ancient Greece",
+      "kind": "myth",
+      "wiki": "Golden Fleece",
+      "opening": "object",
+      "ending": "debate",
+      "outro": "f3",
+      "parts": 2,
+      "at": "2026-12-17"
+    }
+  ]
+}
