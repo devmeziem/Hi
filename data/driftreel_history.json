@@ -23,6 +23,18 @@
       "outro": "f5",
       "parts": 1,
       "at": "2026-12-17"
+    },
+    {
+      "title": "Maui",
+      "subject": "The Legend of Maui and the Sun",
+      "region": "Oceania",
+      "kind": "myth",
+      "wiki": "Māui",
+      "opening": "contradiction",
+      "ending": "quiet",
+      "outro": "f1",
+      "parts": 2,
+      "at": "2026-12-18"
     }
   ]
 }
