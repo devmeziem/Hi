@@ -1,0 +1,91 @@
+{
+  "topic": "start small: online tutoring in a subject you know",
+  "hooks": [
+    "Online tutoring can launch your first business today.",
+    "Online tutoring lets you earn cash from home fast.",
+    "Online tutoring turns your knowledge into quick cash."
+  ],
+  "ranked": false,
+  "hustles": [
+    "online tutoring in a subject you know"
+  ],
+  "scenes": [
+    {
+      "num": null,
+      "heading": "Start Online Tutoring",
+      "narration": "Online tutoring lets you earn cash from home fast.",
+      "verdict": "none",
+      "pose_a": "idle",
+      "pose_b": "point_up",
+      "mouth": "smile",
+      "props": [
+        {
+          "kind": "phone"
+        }
+      ],
+      "amount": null
+    },
+    {
+      "num": null,
+      "heading": "Who Pays You?",
+      "narration": "Your clients are students, parents, or professionals who need extra help. They pay per hour, usually $10‑$30 depending on the subject and level. You set the schedule, so it fits around your life.",
+      "verdict": "none",
+      "pose_a": "idle",
+      "pose_b": "think",
+      "mouth": "flat",
+      "props": [],
+      "amount": null
+    },
+    {
+      "num": null,
+      "heading": "Tools & Costs",
+      "narration": "All you need is a laptop, a webcam, and a stable internet connection. Free platforms like Zoom or Google Meet handle the video calls. Basic marketing costs about $50‑$150 for a simple website or ads.",
+      "verdict": "none",
+      "pose_a": "present",
+      "pose_b": "hold",
+      "mouth": "open",
+      "props": [
+        {
+          "kind": "laptop"
+        }
+      ],
+      "amount": {
+        "to": 150,
+        "prefix": "~$",
+        "suffix": ""
+      }
+    },
+    {
+      "num": null,
+      "heading": "First Steps This Week",
+      "narration": "Today, list the subject you’re strongest at and create a short intro video. Post it on free classifieds or social groups. Reach out to local schools or parents directly. Main mistake: overpricing before you have reviews.",
+      "verdict": "none",
+      "pose_a": "shrug",
+      "pose_b": "point",
+      "mouth": "flat",
+      "props": [
+        {
+          "kind": "phone"
+        }
+      ],
+      "amount": null
+    },
+    {
+      "num": null,
+      "heading": "Your Turn",
+      "narration": "Starting an online tutoring gig costs only a few dollars, but exact fees and tax rules vary worldwide. Keep your rates fair and track every payment. What subject would you teach first? Rules differ by country, so check your local rules.",
+      "verdict": "none",
+      "pose_a": "celebrate",
+      "pose_b": "think",
+      "mouth": "smile",
+      "props": [],
+      "amount": null
+    }
+  ],
+  "format": "start_small",
+  "research": {
+    "hook_pattern": "(none: normal hook rotation)",
+    "topic_from_research": "(none: normal topic list)",
+    "playbook_updated": "2026-12-15T01:57:03.738Z"
+  }
+}

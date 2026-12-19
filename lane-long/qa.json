@@ -1,0 +1,35 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "name": "size 1920x1080",
+      "ok": true,
+      "detail": "1920x1080"
+    },
+    {
+      "name": "length matches the script",
+      "ok": true,
+      "detail": "526s vs 526s"
+    },
+    {
+      "name": "has audio",
+      "ok": true,
+      "detail": "yes"
+    },
+    {
+      "name": "file size under 1.9 GB",
+      "ok": true,
+      "detail": "46 MB"
+    },
+    {
+      "name": "voice audible",
+      "ok": true,
+      "detail": "-15.8 dB"
+    },
+    {
+      "name": "no blank frames",
+      "ok": true,
+      "detail": "0 of 6"
+    }
+  ]
+}

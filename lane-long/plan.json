@@ -1,0 +1,931 @@
+{
+  "format": "start_small_guide",
+  "long": true,
+  "topic": "start small: a faceless YouTube or TikTok channel with free tools",
+  "title": "Start Faceless Channel",
+  "thumb_text": "Free Tools",
+  "description": "Learn how to start a faceless YouTube or TikTok channel with little money and simple tools. This video guide covers the basics of creating a successful channel without showing your face.",
+  "tags": [
+    "YouTube",
+    "TikTok",
+    "Faceless",
+    "Channel",
+    "Free Tools",
+    "Small Business"
+  ],
+  "ranked": false,
+  "chapters": [
+    {
+      "title": "What Is Faceless",
+      "eyebrow": "Intro",
+      "beats": [
+        {
+          "narration": "Want to start small: a faceless YouTube or TikTok channel with free tools and earn unseen? We'll reveal three essentials.",
+          "vis": {
+            "type": "icon",
+            "heading": "Faceless Start",
+            "caption": "Launch without showing up",
+            "kw": "video free",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Even without a face, creators can pull in steady ad revenue. A simple cooking tips channel using royalty‑free footage earned $200 in its first month, showing profit is possible with consistent uploads.",
+          "vis": {
+            "type": "stat",
+            "label": "Example earnings",
+            "value": 200,
+            "prefix": "$",
+            "suffix": "",
+            "note": "example",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "You never have to appear on camera. Screen recordings, slide decks, or simple animations convey ideas just as well. A free open‑source recorder lets you capture tutorials in minutes, keeping anonymity intact.",
+          "vis": {
+            "type": "icon",
+            "heading": "Stay Anonymous",
+            "caption": "no camera needed",
+            "kw": "camera off",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Success hinges on valuable content, not anonymity. Choose a narrow niche and solve a real problem. For instance, a channel reviewing vintage keyboard repairs draws dedicated hobbyists who stay subscribed.",
+          "vis": {
+            "type": "draw",
+            "title": "Niche Flow",
+            "shapes": [
+              {
+                "k": "circle",
+                "x": 20,
+                "y": 40,
+                "r": 10,
+                "t": "You"
+              },
+              {
+                "k": "arrow",
+                "x": 30,
+                "y": 40,
+                "x2": 45,
+                "y2": 40,
+                "t": "create"
+              },
+              {
+                "k": "box",
+                "x": 50,
+                "y": 35,
+                "w": 30,
+                "h": 15,
+                "t": "Content"
+              },
+              {
+                "k": "arrow",
+                "x": 80,
+                "y": 40,
+                "x2": 95,
+                "y2": 40,
+                "t": "attract"
+              },
+              {
+                "k": "box",
+                "x": 100,
+                "y": 35,
+                "w": 30,
+                "h": 15,
+                "t": "Fans"
+              },
+              {
+                "k": "text",
+                "x": 55,
+                "y": 55,
+                "t": "Niche = dedicated audience",
+                "s": 28
+              },
+              {
+                "k": "icon",
+                "x": 55,
+                "y": 70,
+                "n": "users",
+                "r": 8
+              }
+            ],
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Algorithms reward regular uploads, so schedule at least two videos each week. A predictable calendar signals reliability to the platform, increasing chances of being recommended to new viewers.",
+          "vis": {
+            "type": "bullets",
+            "heading": "Upload Schedule",
+            "items": [
+              "2 videos per week",
+              "Same day, same time",
+              "Plan ahead"
+            ],
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Low‑cost production is possible using entirely free tools. Open‑source editors handle cutting, while royalty‑free music libraries add polish. Pair them with free stock video sites to fill gaps without spending a dime.",
+          "vis": {
+            "type": "icon",
+            "heading": "Free Tools",
+            "caption": "edit, music, stock",
+            "kw": "edit music",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "To recap, faceless channels can earn money, never require a personal appearance, and succeed through strong, niche content delivered consistently. Grab a free tool today, outline your first video, and hit record.",
+          "vis": {
+            "type": "quote",
+            "text": "Start now, stay hidden, earn.",
+            "caption": "The pitch",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        }
+      ]
+    },
+    {
+      "title": "Low Cost Tools",
+      "eyebrow": "Start Up",
+      "beats": [
+        {
+          "narration": "Start with a free editor. Programs like DaVinci Resolve, Shotcut, or Lightworks let you cut, add titles, and balance audio without spending a cent. Download from the official website to avoid hidden fees.",
+          "vis": {
+            "type": "icon",
+            "heading": "Free Editors",
+            "caption": "No cost tools",
+            "kw": "video|edit",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Even the free versions cover the basics. You’ll find built‑in transitions, simple color grading, and timeline shortcuts. If you need premium effects, look for free plug‑ins or community presets that extend functionality.",
+          "vis": {
+            "type": "bullets",
+            "heading": "Built‑in Features",
+            "items": [
+              "Transitions",
+              "Color grading",
+              "Timeline shortcuts"
+            ],
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "A clear voice costs less than a fancy camera. USB‑mic models under $30, a lapel mic for $10, or even smartphone earbuds work surprisingly well for narration. Test levels before recording.",
+          "vis": {
+            "type": "compare",
+            "left": {
+              "title": "Budget Mic",
+              "items": [
+                "USB <$30",
+                "Lapel <$10",
+                "Earbuds"
+              ]
+            },
+            "right": {
+              "title": "Pro Mic",
+              "items": [
+                "XLR $100+",
+                "Studio $200+"
+              ]
+            },
+            "left_good": true,
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "DIY pop filters cut harsh s‑sounds cheaply. Stretch a piece of nylon stocking over a small wire hoop, attach it to your mic stand, and you’ll notice smoother speech in minutes.",
+          "vis": {
+            "type": "draw",
+            "title": "DIY Pop Filter",
+            "shapes": [
+              {
+                "k": "circle",
+                "x": 20,
+                "y": 50,
+                "r": 8,
+                "t": "Mic"
+              },
+              {
+                "k": "box",
+                "x": 50,
+                "y": 50,
+                "w": 24,
+                "h": 12,
+                "t": "Filter"
+              },
+              {
+                "k": "arrow",
+                "x": 38,
+                "y": 50,
+                "x2": 45,
+                "y2": 50,
+                "t": "air"
+              },
+              {
+                "k": "text",
+                "x": 35,
+                "y": 70,
+                "t": "Stretch stocking",
+                "s": 24
+              }
+            ],
+            "trans": "whip"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Your phone’s camera already records 1080p at 30 fps, which is more than enough for most faceless videos. Use natural daylight, a simple tripod, and lock focus before you hit record.",
+          "vis": {
+            "type": "icon",
+            "heading": "Phone Camera",
+            "caption": "1080p works",
+            "kw": "phone|camera",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Clean audio with a free editor like Audacity. Remove background hum, normalize volume, and export as an MP3 under 5 MB to keep upload times short. You can also add a light compression filter to keep voices consistent across clips.",
+          "vis": {
+            "type": "stat",
+            "label": "MP3 size",
+            "value": 5,
+            "prefix": "",
+            "suffix": "MB",
+            "note": "example",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "When you finish, export using the H.264 codec, 1080p resolution, and a bitrate around 8 Mbps. This balances quality and file size, ensuring YouTube processes the video quickly without sacrificing clarity.",
+          "vis": {
+            "type": "quote",
+            "text": "Export H.264, 1080p, ~8 Mbps for fast YouTube processing.",
+            "caption": "Export tip",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        }
+      ]
+    },
+    {
+      "title": "Finding Customers",
+      "eyebrow": "Marketing",
+      "beats": [
+        {
+          "narration": "Start with the words people actually type. Look up related queries, then place the strongest phrase at the beginning of your title. Same phrase goes into three to five tags.",
+          "vis": {
+            "type": "icon",
+            "heading": "Keyword focus",
+            "caption": "Put main phrase first",
+            "kw": "search",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "A clean title format helps both algorithms and viewers. Try: “How to ___ in 5 minutes | DIY ___”. Keep it under sixty characters and front‑load the main keyword.",
+          "vis": {
+            "type": "bullets",
+            "heading": "Title template",
+            "items": [
+              "How to ___ in 5 mins",
+              "DIY ___",
+              "Under 60 chars"
+            ],
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Tags act like extra clues. Use a broad tag for the overall niche, a specific tag for the exact tutorial, and a phrase tag that matches common search questions.",
+          "vis": {
+            "type": "compare",
+            "left": {
+              "title": "Broad",
+              "items": [
+                "DIY",
+                "Tutorial",
+                "Tips"
+              ]
+            },
+            "right": {
+              "title": "Specific",
+              "items": [
+                "Exact tool name",
+                "Step number",
+                "Problem"
+              ]
+            },
+            "left_good": true,
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Find creators whose audience overlaps but isn’t identical. Send a short message proposing a joint video, then split the script so each of you records a part.",
+          "vis": {
+            "type": "draw",
+            "title": "Collab flow",
+            "shapes": [
+              {
+                "k": "circle",
+                "x": 20,
+                "y": 40,
+                "r": 12,
+                "t": "You"
+              },
+              {
+                "k": "circle",
+                "x": 80,
+                "y": 40,
+                "r": 12,
+                "t": "Creator"
+              },
+              {
+                "k": "arrow",
+                "x": 32,
+                "y": 40,
+                "x2": 68,
+                "y2": 40,
+                "t": "script"
+              },
+              {
+                "k": "box",
+                "x": 50,
+                "y": 70,
+                "w": 30,
+                "h": 15,
+                "t": "Video"
+              },
+              {
+                "k": "arrow",
+                "x": 20,
+                "y": 52,
+                "x2": 50,
+                "y2": 70,
+                "t": "record"
+              },
+              {
+                "k": "arrow",
+                "x": 80,
+                "y": 52,
+                "x2": 50,
+                "y2": 70,
+                "t": "record"
+              }
+            ],
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Exchange voice‑overs instead of filming together. One creator records the intro, the other adds the main tutorial, and you edit both clips into a seamless episode.",
+          "vis": {
+            "type": "icon",
+            "heading": "Voice swap",
+            "caption": "Record separately",
+            "kw": "microphone",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Post a 15‑second teaser on the platforms where your viewers already hang out. A hook question and a bright thumbnail boost click‑through, especially during local peak hours.",
+          "vis": {
+            "type": "stat",
+            "label": "Monthly active users",
+            "value": 2700000000,
+            "prefix": "",
+            "suffix": "",
+            "note": "example",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Answer the first comments within a day and ask what tutorial they'd love next. Pinning that question turns the comment section into a free suggestion board.",
+          "vis": {
+            "type": "quote",
+            "text": "What should we cover next?",
+            "caption": "The pitch",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        }
+      ]
+    },
+    {
+      "title": "Pricing Example",
+      "eyebrow": "Monetization",
+      "beats": [
+        {
+          "narration": "Ad revenue is often the backbone of a faceless channel’s cash flow. You earn a share of the cost per mille (CPM) on each thousand ad impressions. For example, 100,000 views at a $2 CPM yields roughly $200 before taxes.",
+          "vis": {
+            "type": "stat",
+            "label": "estimated earnings",
+            "value": 200,
+            "prefix": "$",
+            "suffix": "",
+            "note": "example",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Because ad earnings swing with seasonality and advertiser demand, look at a rolling three‑month average instead of a single month. YouTube’s Analytics Revenue tab lets you download CSV files, making trend spotting simple.",
+          "vis": {
+            "type": "icon",
+            "heading": "Track trends",
+            "caption": "Use 3‑month average",
+            "kw": "chart",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Sponsorships add a predictable income line beyond ads. Brands may offer a flat fee or product swap for a brief on‑screen mention. A typical tech accessory sponsor might pay $150 for a 60‑second spot.",
+          "vis": {
+            "type": "bullets",
+            "heading": "Sponsorship options",
+            "items": [
+              "Flat fee",
+              "Product swap",
+              "Short mention"
+            ],
+            "trans": "smear"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Merchandise can turn viewer loyalty into cash without inventory risk. Print‑on‑demand services handle production and shipping, so you keep only the profit margin. Selling 20 shirts at $20 each, with an $12 cost, leaves $8 profit per shirt.",
+          "vis": {
+            "type": "draw",
+            "title": "Merch profit flow",
+            "shapes": [
+              {
+                "k": "circle",
+                "x": 15,
+                "y": 45,
+                "r": 10,
+                "t": "You"
+              },
+              {
+                "k": "box",
+                "x": 50,
+                "y": 45,
+                "w": 24,
+                "h": 14,
+                "t": "Platform"
+              },
+              {
+                "k": "arrow",
+                "x": 25,
+                "y": 45,
+                "x2": 38,
+                "y2": 45,
+                "t": "cost"
+              },
+              {
+                "k": "arrow",
+                "x": 62,
+                "y": 45,
+                "x2": 75,
+                "y2": 45,
+                "t": "profit"
+              },
+              {
+                "k": "circle",
+                "x": 90,
+                "y": 45,
+                "r": 10,
+                "t": "You"
+              },
+              {
+                "k": "text",
+                "x": 50,
+                "y": 90,
+                "t": "$8 profit per shirt",
+                "s": 36
+              }
+            ],
+            "trans": "whip"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Every outlay—microphone subscription, royalty‑free music library, graphic templates—must be logged to see true profitability. Create a simple spreadsheet with columns for date, item, amount, and category; attach digital receipts for future reference.",
+          "vis": {
+            "type": "icon",
+            "heading": "Log expenses",
+            "caption": "Spreadsheet helps",
+            "kw": "wallet",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Net profit equals total income minus tracked expenses, and it tells you whether the channel is sustainable. Aim for at least a 20 % margin so you can reinvest in better gear or ads.",
+          "vis": {
+            "type": "flow",
+            "heading": "Income vs Expenses",
+            "nodes": [
+              "Income",
+              "Expenses"
+            ],
+            "edges": [
+              "subtract"
+            ],
+            "caption": "Net profit",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Schedule a quarterly financial review. Compare the latest ad, sponsorship, and merch numbers against your expense log, then adjust pricing or drop low‑performing video series. Consistent reviews keep the channel on a growth path.",
+          "vis": {
+            "type": "quote",
+            "text": "Review, adjust, repeat – the growth loop.",
+            "caption": "Quarterly check",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        }
+      ]
+    },
+    {
+      "title": "Common Mistakes",
+      "eyebrow": "Pitfalls",
+      "beats": [
+        {
+          "narration": "When you upload on random days, the algorithm sees a chaotic signal. Viewers also lose trust because they don’t know when to expect new videos. Choose a realistic cadence and keep it consistent.",
+          "vis": {
+            "type": "icon",
+            "heading": "Schedule Consistency",
+            "caption": "Stick to a rhythm",
+            "kw": "calendar|clock",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "A simple content calendar prevents the guesswork. Write down topics, script dates, and publishing slots for the next month. Seeing it on paper makes it easier to honor your schedule.",
+          "vis": {
+            "type": "bullets",
+            "heading": "Content Calendar",
+            "items": [
+              "Topic list",
+              "Script date",
+              "Publish slot",
+              "Monthly view"
+            ],
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Audio glitches feel like static in a conversation; viewers switch off quickly. Test your microphone at the start of each session, adjust gain, and record a short sample to catch hiss.",
+          "vis": {
+            "type": "draw",
+            "title": "Audio Check Flow",
+            "shapes": [
+              {
+                "k": "circle",
+                "x": 15,
+                "y": 45,
+                "r": 12,
+                "t": "Mic"
+              },
+              {
+                "k": "box",
+                "x": 55,
+                "y": 45,
+                "w": 30,
+                "h": 20,
+                "t": "PC"
+              },
+              {
+                "k": "arrow",
+                "x": 27,
+                "y": 45,
+                "x2": 45,
+                "y2": 45,
+                "t": "signal"
+              },
+              {
+                "k": "icon",
+                "x": 55,
+                "y": 80,
+                "n": "check",
+                "r": 8
+              }
+            ],
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "A quick decibel check shows if your voice sits too low or peaks loudly. Aim for a steady 60‑70 dB range; anything above 80 dB often sounds distorted and may trigger automatic volume reduction.",
+          "vis": {
+            "type": "stat",
+            "label": "Target dB range",
+            "value": 65,
+            "prefix": "",
+            "suffix": "dB",
+            "note": "example",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Comments are free market research. Each week, scan the top five comment threads, write down recurring questions, then turn those into video topics. This loop keeps your content aligned with viewer needs.",
+          "vis": {
+            "type": "flow",
+            "heading": "Comment to Content",
+            "nodes": [
+              "You",
+              "Comments",
+              "Ideas"
+            ],
+            "edges": [
+              "read",
+              "extract"
+            ],
+            "caption": "Turn feedback into topics",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Skipping that feedback loop can be risky; the channel may stagnate while competitors adapt faster. Recognize the danger and schedule a monthly review to adjust your roadmap for growth.",
+          "vis": {
+            "type": "quote",
+            "text": "Ignoring viewers can stall growth.",
+            "caption": "Risk warning",
+            "trans": "fade"
+          },
+          "verdict": "risky",
+          "pose": null
+        },
+        {
+          "narration": "Finally, filter suggestions through your niche lens. Not every request fits your brand, and chasing every idea can dilute your identity. Keep a shortlist of ideas that match your core theme.",
+          "vis": {
+            "type": "icon",
+            "heading": "Filter Ideas",
+            "caption": "Stay on brand",
+            "kw": "filter|target",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        }
+      ]
+    },
+    {
+      "title": "7 Day Plan",
+      "eyebrow": "Recap",
+      "beats": [
+        {
+          "narration": "Start by digging into the niche you love and the people who watch it. Look at search trends, comment sections, and community forums to spot gaps. A quick tip: use a free keyword explorer to rank topics.",
+          "vis": {
+            "type": "icon",
+            "heading": "Niche research",
+            "caption": "Find gaps",
+            "kw": "search|magnify",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Before you lock in a schedule, drop a single test video on the chosen subject. Track likes, comments, and watch time for at least 48 hours. If the response is warm, move forward confidently.",
+          "vis": {
+            "type": "bullets",
+            "heading": "Test video steps",
+            "items": [
+              "Upload one clip",
+              "Monitor 48h",
+              "Read comments"
+            ],
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Outline three content pillars that will anchor your channel, such as tutorials, reviews, and audience Q&A. Keep each pillar under ten minutes to stay binge‑friendly. This structure guides both planning and viewer expectations.",
+          "vis": {
+            "type": "stat",
+            "label": "Pillars",
+            "value": 3,
+            "prefix": "",
+            "suffix": "",
+            "note": "example",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Sketch a seven‑day calendar that assigns a specific task to each day, from scripting on Monday to analytics on Sunday. Seeing the whole week at once removes guesswork and keeps momentum high.",
+          "vis": {
+            "type": "draw",
+            "title": "Weekly task map",
+            "shapes": [
+              {
+                "k": "box",
+                "x": 15,
+                "y": 30,
+                "w": 20,
+                "h": 12,
+                "t": "Mon"
+              },
+              {
+                "k": "arrow",
+                "x": 35,
+                "y": 36,
+                "x2": 45,
+                "y2": 36,
+                "t": ""
+              },
+              {
+                "k": "box",
+                "x": 45,
+                "y": 30,
+                "w": 20,
+                "h": 12,
+                "t": "Tue"
+              },
+              {
+                "k": "arrow",
+                "x": 65,
+                "y": 36,
+                "x2": 75,
+                "y2": 36,
+                "t": ""
+              },
+              {
+                "k": "box",
+                "x": 75,
+                "y": 30,
+                "w": 20,
+                "h": 12,
+                "t": "Wed"
+              },
+              {
+                "k": "arrow",
+                "x": 95,
+                "y": 36,
+                "x2": 100,
+                "y2": 36,
+                "t": ""
+              },
+              {
+                "k": "box",
+                "x": 100,
+                "y": 30,
+                "w": 20,
+                "h": 12,
+                "t": "Thu"
+              },
+              {
+                "k": "arrow",
+                "x": 100,
+                "y": 36,
+                "x2": 100,
+                "y2": 36,
+                "t": ""
+              },
+              {
+                "k": "box",
+                "x": 100,
+                "y": 30,
+                "w": 20,
+                "h": 12,
+                "t": "Fri"
+              },
+              {
+                "k": "arrow",
+                "x": 100,
+                "y": 36,
+                "x2": 100,
+                "y2": 36,
+                "t": ""
+              }
+            ],
+            "trans": "smear"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "When you record, batch multiple episodes in one session to cut setup time. Stick to original footage and royalty‑free music; using unlicensed clips can trigger takedowns in many territories. Verdict depends on local copyright rules.",
+          "vis": {
+            "type": "compare",
+            "left": {
+              "title": "Legal",
+              "items": [
+                "Original footage",
+                "Royalty‑free music"
+              ]
+            },
+            "right": {
+              "title": "Illegal",
+              "items": [
+                "Unlicensed clips",
+                "Copyrighted songs"
+              ]
+            },
+            "left_good": true,
+            "trans": "fade"
+          },
+          "verdict": "depends",
+          "pose": null
+        },
+        {
+          "narration": "Upload your video, then let the platform schedule it for the peak hour your analytics reveal. The system will push notifications to subscribers, driving the first surge of views that matters most.",
+          "vis": {
+            "type": "flow",
+            "heading": "Publish flow",
+            "nodes": [
+              "You",
+              "Platform",
+              "Audience"
+            ],
+            "edges": [
+              "upload",
+              "notify"
+            ],
+            "caption": "Video reaches viewers",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "After publishing, share a 15‑second teaser on a related forum or Discord server, linking back to the full video. A concise call‑to‑action, like “watch the full guide here,” boosts cross‑platform traffic.",
+          "vis": {
+            "type": "quote",
+            "text": "Watch the full guide here",
+            "caption": "The pitch",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        }
+      ]
+    }
+  ],
+  "words": 1328,
+  "minutes": 10
+}
