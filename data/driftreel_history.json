@@ -35,6 +35,18 @@
       "outro": "f1",
       "parts": 2,
       "at": "2026-12-18"
+    },
+    {
+      "title": "Mwindo",
+      "subject": "The Story of Mwindo",
+      "region": "Central Africa",
+      "kind": "myth",
+      "wiki": "Mwindo epic",
+      "opening": "consequence",
+      "ending": "echo",
+      "outro": "f4",
+      "parts": 2,
+      "at": "2026-12-19"
     }
   ]
 }
