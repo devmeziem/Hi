@@ -257,7 +257,145 @@
       "angle": "Provide narration for videos and ads using only a decent microphone.",
       "kind": "legal",
       "at": "2026-12-15T01:57:16.480Z"
+    },
+    {
+      "topic": "Print-on-demand T‑shirts",
+      "angle": "Design once, let a service print and ship each order automatically.",
+      "kind": "legal",
+      "at": "2026-12-21T15:34:26.269Z"
+    },
+    {
+      "topic": "Dropshipping without inventory",
+      "angle": "Sell products you never stock; the supplier ships directly to the buyer.",
+      "kind": "legal",
+      "at": "2026-12-21T15:34:26.269Z"
+    },
+    {
+      "topic": "YouTube Shorts ad revenue",
+      "angle": "Create bite‑size videos, enable Shorts Fund, and collect per‑view payments.",
+      "kind": "legal",
+      "at": "2026-12-21T15:34:26.269Z"
+    },
+    {
+      "topic": "Micro‑task crowdsourcing platforms",
+      "angle": "Complete tiny online jobs (data tagging, image labeling) for a few dollars each.",
+      "kind": "legal",
+      "at": "2026-12-21T15:34:26.269Z"
+    },
+    {
+      "topic": "Online ESL tutoring",
+      "angle": "Teach English to non‑native speakers via video calls and get paid per hour.",
+      "kind": "legal",
+      "at": "2026-12-21T15:34:26.269Z"
+    },
+    {
+      "topic": "Virtual bookkeeping for freelancers",
+      "angle": "Offer basic accounting services remotely to gig workers using free software.",
+      "kind": "legal",
+      "at": "2026-12-21T15:34:26.269Z"
+    },
+    {
+      "topic": "Reselling limited‑edition sneakers",
+      "angle": "Buy hype drops at retail and flip them on secondary marketplaces for profit.",
+      "kind": "legal",
+      "at": "2026-12-21T15:34:26.269Z"
+    },
+    {
+      "topic": "Social media meme page monetization",
+      "angle": "Grow a meme account, then sell shout‑outs or brand deals once you hit 100k followers.",
+      "kind": "legal",
+      "at": "2026-12-21T15:34:26.269Z"
+    },
+    {
+      "topic": "NFT flipping on secondary markets",
+      "angle": "Buy low‑priced NFTs and quickly resell them when hype spikes.",
+      "kind": "depends",
+      "at": "2026-12-21T15:34:26.269Z"
+    },
+    {
+      "topic": "Yield farming on DeFi platforms",
+      "angle": "Provide liquidity to decentralized exchanges and collect high‑yield interest tokens.",
+      "kind": "depends",
+      "at": "2026-12-21T15:34:26.269Z"
+    },
+    {
+      "topic": "Paid survey farms (scam)",
+      "angle": "Fake “high‑paying” surveys that never actually send money after you complete them.",
+      "kind": "scam",
+      "at": "2026-12-21T15:34:26.269Z"
+    },
+    {
+      "topic": "Online romance scam kit",
+      "angle": "Pretend to be a love interest, build trust, then request money for emergencies.",
+      "kind": "scam",
+      "at": "2026-12-21T15:34:26.269Z"
+    },
+    {
+      "topic": "Pig‑butchering investment scam",
+      "angle": "Lure victims with fake crypto returns, then drain their wallet after weeks of grooming.",
+      "kind": "scam",
+      "at": "2026-12-21T15:34:26.269Z"
+    },
+    {
+      "topic": "Fake buy‑now‑pay‑later arbitrage",
+      "angle": "Offer a non‑existent financing plan to sell cheap goods at premium prices.",
+      "kind": "scam",
+      "at": "2026-12-21T15:34:26.269Z"
+    },
+    {
+      "topic": "Unlicensed forex signal service",
+      "angle": "Sell “expert” trading tips without any regulatory approval, often leading to losses.",
+      "kind": "scam",
+      "at": "2026-12-21T15:34:26.269Z"
+    },
+    {
+      "topic": "Crowdfunded real‑estate platforms",
+      "angle": "Invest small amounts in property projects, but many lack proper licensing and transparency.",
+      "kind": "depends",
+      "at": "2026-12-21T15:34:26.269Z"
+    },
+    {
+      "topic": "Peer‑to‑peer lending via unregistered sites",
+      "angle": "Offer loans to strangers online; no consumer protection if borrowers default.",
+      "kind": "depends",
+      "at": "2026-12-21T15:34:26.269Z"
+    },
+    {
+      "topic": "Online cash‑app gift card flipping (scam)",
+      "angle": "Buy discounted gift cards with stolen credit, then resell them before detection.",
+      "kind": "scam",
+      "at": "2026-12-21T15:34:26.269Z"
+    },
+    {
+      "topic": "Digital art commission marketplace",
+      "angle": "Create custom illustrations for clients, using escrow to protect both sides.",
+      "kind": "legal",
+      "at": "2026-12-21T15:34:26.269Z"
+    },
+    {
+      "topic": "Print‑on‑demand phone cases",
+      "angle": "Upload designs, let a POD service print and ship custom phone cases per order.",
+      "kind": "legal",
+      "at": "2026-12-21T15:34:26.269Z"
+    },
+    {
+      "topic": "Voice‑over gigs on freelance sites",
+      "angle": "Record short audio clips for ads, podcasts, or audiobooks and get paid per project.",
+      "kind": "legal",
+      "at": "2026-12-21T15:34:26.269Z"
+    },
+    {
+      "topic": "Online arbitrage with clearance items",
+      "angle": "Buy deeply discounted products from one retailer and resell them higher on another.",
+      "kind": "legal",
+      "at": "2026-12-21T15:34:26.269Z"
+    },
+    {
+      "topic": "Subscription‑box curation service",
+      "angle": "Curate niche products and charge monthly fees for a surprise box delivered to subscribers.",
+      "kind": "legal",
+      "at": "2026-12-21T15:34:26.269Z"
     }
   ],
-  "updated": "2026-12-15T01:57:16.485Z"
+  "updated": "2026-12-21T15:34:26.275Z"
 }

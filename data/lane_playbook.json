@@ -1,111 +1,105 @@
 {
-  "updated": "2026-12-15T01:57:03.738Z",
+  "updated": "2026-12-21T15:34:17.845Z",
   "window_days": 7,
   "stats": {
     "count": 20,
-    "median_seconds": 28,
-    "median_views": 102615,
-    "median_title_words": 10,
-    "pct_question_titles": 10,
-    "pct_number_titles": 45,
+    "median_seconds": 25,
+    "median_views": 143026,
+    "median_title_words": 8,
+    "pct_question_titles": 5,
+    "pct_number_titles": 25,
     "top_words": [
-      "money(11)",
-      "shorts(6)",
-      "moneytips(4)",
-      "tips(4)",
-      "2026(3)",
-      "dinero(3)",
-      "jobs(3)",
-      "trending(3)",
-      "prosperity(2)",
-      "healthcare(2)",
-      "glitch(2)",
-      "funny(2)"
+      "income(5)",
+      "moneytips(5)",
+      "shorts(5)",
+      "savemoney(3)",
+      "lakh(3)",
+      "secret(3)",
+      "2026(2)",
+      "amazon(2)",
+      "discount(2)",
+      "hack(2)",
+      "passive(2)",
+      "scss(2)"
     ]
   },
-  "vision": {
-    "provider": "cloudflare",
-    "text": "The grid of thumbnails/first frames from the most-viewed finance and side-income YouTube Shorts this week share several common elements that make them stand out:\n\n*   **Colours:** A palette of bright and bold colours, including pink, yellow, green, blue, and red, dominates the thumbnails. These colours are often used to draw attention and create visual interest.\n*   **Big text style:** Large, bold text is frequently used in the thumbnails, often with a mix of fonts and sizes to create a dynamic look. The text is usually placed prominently at the top or centre of the thumbnail.\n*   **Faces or characters:** Many of the thumbnails feature faces or characters, which help to personalize the content and make it more relatable to viewers. The faces are often displayed in a way that makes them stand out, such as with a bold outline or a bright background.\n*   **Props:** Some thumbnails include p"
-  },
+  "vision": null,
   "insights": {
     "hook_patterns": [
-      "How to ___ in ___ seconds – e.g., \"How to earn $100 in 30 seconds\"",
-      "Earn ___ fast with ___ – e.g., \"Earn $500 fast with a soap trick\"",
-      "Secret ___ that ___ – e.g., \"Secret job that pays $40k without experience\"",
-      "Stop ___ and ___ – e.g., \"Stop wasting cash and start saving $200/month\""
+      "Emotional storytelling: 'He Stole From A Tip Jar…😳💵', Question-based: 'Need ₹10,000 Monthly Income?', Numerical promise: '$10000 por Lavarse las Manos 🤑🚨', Curiosity-driven: 'Chucky Put HIS OWN QR Code On Pennywise & Art… Instant Passive Income 💀📱😂'"
     ],
     "topics": [
-      "Astrology‑based prosperity rituals",
-      "Everyday‑item money hacks (soap, hand‑washing, etc.)",
-      "Remote customer‑support jobs for non‑experts",
-      "Gaming money glitches (GTA 6) as a side‑income angle",
-      "Government job salary reveals (12th‑pass, ANGRAU, etc.)",
-      "Warren Buffett life & money principles for young adults"
+      "passive income",
+      "money tips",
+      "side hustles",
+      "investment schemes",
+      "frugal living",
+      "online business ideas"
     ],
     "comment_themes": [
-      "Requests for proof or source of the money hack",
-      "Debates over legitimacy vs. scam of quick‑cash tricks",
-      "Cultural/religious praise and gratitude (e.g., “Jai Laxmi”)",
-      "Clarification questions about steps or required tools"
+      "requests for more information",
+      "skeptical opinions on video authenticity",
+      "appreciation for motivational content",
+      "comparisons with personal experiences"
     ],
     "avoid": [
-      "Over‑promising impossible earnings (e.g., \"1 M per minute\")",
-      "Repeated astrology/fortune‑telling hooks that dilute credibility",
-      "Generic \"money tips\" titles without a concrete hook or number"
+      "overusing sensational emojis",
+      "making unsubstantiated financial promises",
+      "using clickbait titles without delivering value"
     ],
-    "length_advice": "Keep titles under 60 characters and place the hook in the first 3‑4 words.",
-    "style_notes": "Use bright, contrasting colors, large bold text, and a close‑up face or prop with an emoji to capture attention instantly."
+    "length_advice": "Keep your Shorts concise, ideally between 15-30 seconds, to maximize viewer engagement.",
+    "style_notes": "Incorporate visually appealing captions, graphics, and emojis to make your Shorts more engaging and attention-grabbing."
   },
   "top": [
     {
-      "title": "Want to invite Prosperity #prosperity #remedies #astrologyremedies #astrologytips #moneytips #growth",
-      "sec": 28,
-      "perDay": 181086
+      "title": "He Stole From A Tip Jar…😳💵",
+      "sec": 55,
+      "perDay": 594364
     },
     {
-      "title": "ล้างมือแล้วได้ลุ้นเงิน!",
-      "sec": 27,
-      "perDay": 138293
-    },
-    {
-      "title": "¡Este JABÓN Esconde DINERO REAL! 😱🧼💵 #shorts",
-      "sec": 28,
-      "perDay": 102533
-    },
-    {
-      "title": "Remote Healthcare Customer Support Jobs | No Healthcare Experience Required",
-      "sec": 29,
-      "perDay": 99544
-    },
-    {
-      "title": "Lujos que traen dinero...#reflexion #consejos #mentalidad #riqueza #crecimientopersonal #dinero",
-      "sec": 58,
-      "perDay": 39602
-    },
-    {
-      "title": "Stop Leaving Money Behind in GTA 6 💰 #gta6 #shorts",
-      "sec": 26,
-      "perDay": 38487
-    },
-    {
-      "title": "*NEVER SEEN* NEW GTA 6 MONEY GLITCH! 1 MILLION PER MIN! GTA 6 MONEY GLITCH! GTA 6 GLITCHES!",
-      "sec": 64,
-      "perDay": 37279
-    },
-    {
-      "title": "10 Money Tips Every Young Adult Needs! #funny #comedy #jokes #fyp #shorts #memes #reels #trending",
-      "sec": 9,
-      "perDay": 33755
-    },
-    {
-      "title": "#govtjobs🔥12th పాసైతే చాలు ₹40,000/- జీతం | ఇంకా ఎవ్వరికీ తెలియదు |12th Pass Govt Jobs 2026",
-      "sec": 56,
-      "perDay": 31684
-    },
-    {
-      "title": "అరచేతిలో ఈ గుర్తు ఉందా! #trending #astrology #ytshorts #moneytips",
+      "title": "One Coin a Day Builds a Second Income",
       "sec": 17,
-      "perDay": 25494
+      "perDay": 385604
+    },
+    {
+      "title": "$10000 por Lavarse las Manos 🤑🚨",
+      "sec": 19,
+      "perDay": 230773
+    },
+    {
+      "title": "Ahorrar no es gastar menos",
+      "sec": 47,
+      "perDay": 187414
+    },
+    {
+      "title": "Amazon Holiday Discount Hack! 🤑💸 #amazon #moneytips #savemoney",
+      "sec": 27,
+      "perDay": 66466
+    },
+    {
+      "title": "Uang Kembali Berkat Kejujuran Warga #shorts",
+      "sec": 18,
+      "perDay": 53363
+    },
+    {
+      "title": "#motivation #vastuu #astrology #moneytips #moneymindset #shorts",
+      "sec": 63,
+      "perDay": 46036
+    },
+    {
+      "title": "Chucky Put HIS OWN QR Code On Pennywise & Art… Instant Passive Income 💀📱😂",
+      "sec": 21,
+      "perDay": 43099
+    },
+    {
+      "title": "ดินงอกแบบ passive income ขุดดินขายในบังกลาเทศ",
+      "sec": 26,
+      "perDay": 42941
+    },
+    {
+      "title": "SCSS 2026 👴 Even ₹5 Lakh → ₹3,417 Every Month! Senior Citizen Scheme #shorts",
+      "sec": 16,
+      "perDay": 41996
     }
   ]
 }
