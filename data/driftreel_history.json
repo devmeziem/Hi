@@ -59,6 +59,18 @@
       "outro": "f2",
       "parts": 2,
       "at": "2026-12-21"
+    },
+    {
+      "title": "Simurgh",
+      "subject": "The Myth of the Simurgh",
+      "region": "Middle East",
+      "kind": "myth",
+      "wiki": "Simurgh",
+      "opening": "cold_open",
+      "ending": "debate",
+      "outro": "f3",
+      "parts": 2,
+      "at": "2026-12-22"
     }
   ]
 }
