@@ -83,6 +83,18 @@
       "outro": "f5",
       "parts": 2,
       "at": "2026-12-22"
+    },
+    {
+      "title": "Sundiata",
+      "subject": "The Story of Sundiata",
+      "region": "West Africa",
+      "kind": "legend",
+      "wiki": "Sundiata Keita",
+      "opening": "contradiction",
+      "ending": "quiet",
+      "outro": "f1",
+      "parts": 2,
+      "at": "2026-12-22"
     }
   ]
 }
