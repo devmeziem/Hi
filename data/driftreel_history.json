@@ -71,6 +71,18 @@
       "outro": "f3",
       "parts": 2,
       "at": "2026-12-22"
+    },
+    {
+      "title": "El Cid",
+      "subject": "The Legend of the Cid",
+      "region": "Europe",
+      "kind": "legend",
+      "wiki": "El Cid",
+      "opening": "picture",
+      "ending": "today",
+      "outro": "f5",
+      "parts": 2,
+      "at": "2026-12-22"
     }
   ]
 }
