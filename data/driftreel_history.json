@@ -95,6 +95,18 @@
       "outro": "f1",
       "parts": 2,
       "at": "2026-12-22"
+    },
+    {
+      "title": "Orellana",
+      "subject": "The Expedition of Francisco de Orellana",
+      "region": "South America",
+      "kind": "history",
+      "wiki": "Francisco de Orellana",
+      "opening": "object",
+      "ending": "echo",
+      "outro": "f4",
+      "parts": 2,
+      "at": "2026-12-23"
     }
   ]
 }
