@@ -119,6 +119,18 @@
       "outro": "f2",
       "parts": 2,
       "at": "2026-12-24"
+    },
+    {
+      "title": "Taniwha",
+      "subject": "The Myth of the Taniwha",
+      "region": "Oceania",
+      "kind": "myth",
+      "wiki": "Taniwha",
+      "opening": "question",
+      "ending": "debate",
+      "outro": "f3",
+      "parts": 2,
+      "at": "2026-12-24"
     }
   ]
 }
