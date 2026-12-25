@@ -131,6 +131,18 @@
       "outro": "f3",
       "parts": 2,
       "at": "2026-12-24"
+    },
+    {
+      "title": "Rani Karnavati",
+      "subject": "The Story of Rani Karnavati's Defiance",
+      "region": "South Asia",
+      "kind": "history",
+      "wiki": "Rani Karnavati",
+      "opening": "cold_open",
+      "ending": "today",
+      "outro": "f5",
+      "parts": 1,
+      "at": "2026-12-25"
     }
   ]
 }
