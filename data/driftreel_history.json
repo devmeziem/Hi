@@ -143,6 +143,18 @@
       "outro": "f5",
       "parts": 1,
       "at": "2026-12-25"
+    },
+    {
+      "title": "White Snake",
+      "subject": "The Legend of the White Snake",
+      "region": "East Asia",
+      "kind": "legend",
+      "wiki": "Legend of the White Snake",
+      "opening": "picture",
+      "ending": "quiet",
+      "outro": "f1",
+      "parts": 2,
+      "at": "2026-12-26"
     }
   ]
 }
