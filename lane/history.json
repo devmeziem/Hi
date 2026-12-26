@@ -1,0 +1,531 @@
+[
+ {
+  "at": "2026-12-12T13:15:46.958Z",
+  "ok": true,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/48978301858",
+  "sec": 200,
+  "error": "",
+  "stats": {
+   "seconds": 36.8,
+   "format": "looks_legal",
+   "qa_ok": true,
+   "lip_corr": 0.933,
+   "voiced_open_ratio": 1,
+   "quiet_closed_ratio": 0.876,
+   "motion_deg_per_s": 107.1,
+   "longest_still_s": 1.07,
+   "title": "Online job that looks legal but isn't"
+  }
+ },
+ {
+  "at": "2026-12-13T06:58:10.585Z",
+  "ok": true,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/49079007714",
+  "sec": 206,
+  "error": "",
+  "stats": {
+   "seconds": 52.4,
+   "format": "verdict_list",
+   "qa_ok": true,
+   "lip_corr": 0.927,
+   "voiced_open_ratio": 1,
+   "quiet_closed_ratio": 0.848,
+   "motion_deg_per_s": 91.6,
+   "longest_still_s": 0.57,
+   "title": "Side hustles to avoid legally"
+  }
+ },
+ {
+  "at": "2026-12-13T18:48:17.768Z",
+  "ok": false,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/49148611150",
+  "sec": 257,
+  "error": "18:48:16 [lane] FAILED: Metadata generation failed after 3 attempts (no usable title/description). Nothing was posted.",
+  "stats": {
+   "seconds": 57.6,
+   "format": "verdict_list",
+   "qa_ok": true,
+   "lip_corr": 0.925,
+   "voiced_open_ratio": 1,
+   "quiet_closed_ratio": 0.869,
+   "motion_deg_per_s": 96.5,
+   "longest_still_s": 0.57
+  }
+ },
+ {
+  "at": "2026-12-13T23:57:27.037Z",
+  "ok": true,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/49181376140",
+  "sec": 255,
+  "error": "",
+  "stats": {
+   "seconds": 46.9,
+   "format": "money_quote",
+   "qa_ok": true,
+   "lip_corr": 0.925,
+   "voiced_open_ratio": 1,
+   "quiet_closed_ratio": 0.855,
+   "motion_deg_per_s": 81.3,
+   "longest_still_s": 0.57,
+   "title": "Andrew Carnegie on why wealth often returns to humble roots"
+  }
+ },
+ {
+  "at": "2026-12-14T07:09:55.086Z",
+  "ok": true,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/49232254489",
+  "sec": 254,
+  "error": "",
+  "stats": {
+   "seconds": 54.7,
+   "format": "verdict_list",
+   "qa_ok": true,
+   "lip_corr": 0.917,
+   "voiced_open_ratio": 1,
+   "quiet_closed_ratio": 0.874,
+   "motion_deg_per_s": 86.5,
+   "longest_still_s": 0.57,
+   "title": "Side hustle you haven't heard about: legal, regulated or risky"
+  }
+ },
+ {
+  "at": "2026-12-15T05:23:08.995Z",
+  "ok": true,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/49469749252",
+  "sec": 331,
+  "error": "",
+  "stats": {
+   "seconds": 58.4,
+   "format": "guru_lesson",
+   "qa_ok": true,
+   "lip_corr": 0.919,
+   "voiced_open_ratio": 1,
+   "quiet_closed_ratio": 0.861,
+   "motion_deg_per_s": 92.3,
+   "longest_still_s": 0.57,
+   "title": "Charlie Munger's 3‑question checklist for beginners"
+  }
+ },
+ {
+  "at": "2026-12-15T13:25:46.474Z",
+  "ok": true,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/49549820391",
+  "sec": 218,
+  "error": "",
+  "stats": {
+   "seconds": 39.1,
+   "format": "start_small",
+   "qa_ok": true,
+   "lip_corr": 0.931,
+   "voiced_open_ratio": 1,
+   "quiet_closed_ratio": 0.866,
+   "motion_deg_per_s": 117.4,
+   "longest_still_s": 1.07,
+   "title": "Laundry pickup service: how to start with $1k‑$3k"
+  }
+ },
+ {
+  "at": "2026-12-16T03:51:29.485Z",
+  "ok": true,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/49712768179",
+  "sec": 278,
+  "error": "",
+  "stats": {
+   "seconds": 58.6,
+   "format": "verdict_list",
+   "qa_ok": true,
+   "lip_corr": 0.918,
+   "voiced_open_ratio": 1,
+   "quiet_closed_ratio": 0.855,
+   "motion_deg_per_s": 82.6,
+   "longest_still_s": 0.77,
+   "title": "Side hustle secrets: Warren Buffett principles and legal risks"
+  }
+ },
+ {
+  "at": "2026-12-16T08:09:44.326Z",
+  "ok": true,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/49749785930",
+  "sec": 222,
+  "error": "",
+  "stats": {
+   "seconds": 38.4,
+   "format": "start_small",
+   "qa_ok": true,
+   "lip_corr": 0.924,
+   "voiced_open_ratio": 1,
+   "quiet_closed_ratio": 0.892,
+   "motion_deg_per_s": 104.4,
+   "longest_still_s": 0.77,
+   "title": "Selling snacks from home: low‑cost startup guide"
+  }
+ },
+ {
+  "at": "2026-12-16T18:59:35.750Z",
+  "ok": false,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/49878496235",
+  "sec": 14,
+  "error": "18:59:34 [lane] FAILED: Script writer failed after 2 attempts (no valid, reviewed plan). Nothing was posted.",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-16T23:33:02.947Z",
+  "ok": true,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/49931688793",
+  "sec": 299,
+  "error": "",
+  "stats": {
+   "seconds": 47,
+   "format": "looks_legal",
+   "qa_ok": true,
+   "lip_corr": 0.918,
+   "voiced_open_ratio": 1,
+   "quiet_closed_ratio": 0.859,
+   "motion_deg_per_s": 97.1,
+   "longest_still_s": 0.77,
+   "title": "Side income from virtual item reselling"
+  }
+ },
+ {
+  "at": "2026-12-17T15:10:24.897Z",
+  "ok": false,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50084598724",
+  "sec": 22,
+  "error": "15:10:23 [lane] FAILED: Script writer failed after 2 attempts (new format). Nothing was posted.",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-17T21:23:58.951Z",
+  "ok": true,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50160275796",
+  "sec": 200,
+  "error": "",
+  "stats": {
+   "seconds": 40.2,
+   "format": "money_quote",
+   "qa_ok": true,
+   "lip_corr": 0.922,
+   "voiced_open_ratio": 1,
+   "quiet_closed_ratio": 0.872,
+   "motion_deg_per_s": 91.1,
+   "longest_still_s": 1.07,
+   "title": "Henry Ford on work and thought: building success quickly"
+  }
+ },
+ {
+  "at": "2026-12-18T15:08:13.311Z",
+  "ok": true,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50322253975",
+  "sec": 185,
+  "error": "",
+  "stats": {
+   "seconds": 31.5,
+   "format": "guru_lesson",
+   "qa_ok": true,
+   "lip_corr": 0.934,
+   "voiced_open_ratio": 1,
+   "quiet_closed_ratio": 0.915,
+   "motion_deg_per_s": 93.1,
+   "longest_still_s": 1.07,
+   "title": "Aliko Dangote's simple team‑management lesson for beginners"
+  }
+ },
+ {
+  "at": "2026-12-18T21:16:51.941Z",
+  "ok": true,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50389614948",
+  "sec": 132,
+  "error": "",
+  "stats": {
+   "seconds": 28.3,
+   "format": "money_quote",
+   "qa_ok": true,
+   "lip_corr": 0.934,
+   "voiced_open_ratio": 1,
+   "quiet_closed_ratio": 0.931,
+   "motion_deg_per_s": 125,
+   "longest_still_s": 1.07,
+   "title": "Benjamin Graham on why you must run your own business"
+  }
+ },
+ {
+  "at": "2026-12-19T14:21:38.931Z",
+  "ok": true,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50497730880",
+  "sec": 301,
+  "error": "",
+  "stats": {
+   "seconds": 60.3,
+   "format": "start_small",
+   "qa_ok": true,
+   "lip_corr": 0.923,
+   "voiced_open_ratio": 1,
+   "quiet_closed_ratio": 0.84,
+   "motion_deg_per_s": 95.7,
+   "longest_still_s": 1.07,
+   "title": "Online tutoring startup: start with a laptop and $100 budget"
+  }
+ },
+ {
+  "at": "2026-12-19T20:26:05.204Z",
+  "ok": true,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50535108879",
+  "sec": 318,
+  "error": "",
+  "stats": {
+   "seconds": 56.6,
+   "format": "looks_legal",
+   "qa_ok": true,
+   "lip_corr": 0.932,
+   "voiced_open_ratio": 1,
+   "quiet_closed_ratio": 0.873,
+   "motion_deg_per_s": 97.2,
+   "longest_still_s": 1.07,
+   "title": "Side hustle risks using Warren Buffett principles"
+  }
+ },
+ {
+  "at": "2026-12-20T14:37:32.099Z",
+  "ok": false,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50638407811",
+  "sec": 12,
+  "error": "14:37:31 [lane] FAILED: Script writer failed after 2 attempts (no valid, reviewed plan). Nothing was posted.",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-20T20:40:31.161Z",
+  "ok": true,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50676771616",
+  "sec": 233,
+  "error": "",
+  "stats": {
+   "seconds": 47.6,
+   "format": "verdict_list",
+   "qa_ok": true,
+   "lip_corr": 0.928,
+   "voiced_open_ratio": 1,
+   "quiet_closed_ratio": 0.836,
+   "motion_deg_per_s": 98.4,
+   "longest_still_s": 1.07,
+   "title": "Side hustle guide: crypto staking, print‑on‑demand, airdrop risks"
+  }
+ },
+ {
+  "at": "2026-12-21T18:01:31.448Z",
+  "ok": true,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50863602540",
+  "sec": 214,
+  "error": "",
+  "stats": {
+   "seconds": 46.4,
+   "format": "legal_howto",
+   "qa_ok": true,
+   "lip_corr": 0.935,
+   "voiced_open_ratio": 1,
+   "quiet_closed_ratio": 0.87,
+   "motion_deg_per_s": 101.2,
+   "longest_still_s": 0.57,
+   "title": "Side hustle: sharing Wi‑Fi for cash explained"
+  }
+ },
+ {
+  "at": "2026-12-21T23:43:25.499Z",
+  "ok": true,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50927183974",
+  "sec": 208,
+  "error": "",
+  "stats": {
+   "seconds": 58.4,
+   "format": "start_small",
+   "qa_ok": true,
+   "lip_corr": 0.924,
+   "voiced_open_ratio": 1,
+   "quiet_closed_ratio": 0.824,
+   "motion_deg_per_s": 76.8,
+   "longest_still_s": 0.77,
+   "title": "Selling digital templates: start with $20 and simple tools"
+  }
+ },
+ {
+  "at": "2026-12-22T15:58:50.078Z",
+  "ok": true,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/51102225600",
+  "sec": 151,
+  "error": "",
+  "stats": {
+   "seconds": 29,
+   "format": "money_quote",
+   "qa_ok": true,
+   "lip_corr": 0.935,
+   "voiced_open_ratio": 1,
+   "quiet_closed_ratio": 0.898,
+   "motion_deg_per_s": 114.5,
+   "longest_still_s": 0.57,
+   "title": "Henry Ford on friendship: why a supportive friend fuels your savings"
+  }
+ },
+ {
+  "at": "2026-12-22T22:10:14.629Z",
+  "ok": false,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/51182704382",
+  "sec": 11,
+  "error": "22:10:13 [lane] FAILED: Script writer failed after 2 attempts (no valid, reviewed plan). Nothing was posted.",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-23T15:55:28.433Z",
+  "ok": true,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/51373799355",
+  "sec": 248,
+  "error": "",
+  "stats": {
+   "seconds": 54,
+   "format": "verdict_list",
+   "qa_ok": true,
+   "lip_corr": 0.923,
+   "voiced_open_ratio": 1,
+   "quiet_closed_ratio": 0.877,
+   "motion_deg_per_s": 91.7,
+   "longest_still_s": 0.77,
+   "title": "Side hustle roundup: 3 digital gigs and their legal status"
+  }
+ },
+ {
+  "at": "2026-12-23T22:02:30.463Z",
+  "ok": true,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/51447924275",
+  "sec": 170,
+  "error": "",
+  "stats": {
+   "seconds": 36.5,
+   "format": "start_small",
+   "qa_ok": true,
+   "lip_corr": 0.925,
+   "voiced_open_ratio": 1,
+   "quiet_closed_ratio": 0.854,
+   "motion_deg_per_s": 121,
+   "longest_still_s": 0.77,
+   "title": "Phone accessories and repair stand: low‑cost startup guide"
+  }
+ },
+ {
+  "at": "2026-12-24T15:47:56.032Z",
+  "ok": true,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/51617552417",
+  "sec": 176,
+  "error": "",
+  "stats": {
+   "seconds": 45.8,
+   "format": "looks_legal",
+   "qa_ok": true,
+   "lip_corr": 0.934,
+   "voiced_open_ratio": 1,
+   "quiet_closed_ratio": 0.836,
+   "motion_deg_per_s": 108.3,
+   "longest_still_s": 0.83,
+   "title": "Side hustle warning: frugal living scams that look legal"
+  }
+ },
+ {
+  "at": "2026-12-24T22:06:09.081Z",
+  "ok": true,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/51674733674",
+  "sec": 217,
+  "error": "",
+  "stats": {
+   "seconds": 40.9,
+   "format": "guru_lesson",
+   "qa_ok": true,
+   "lip_corr": 0.922,
+   "voiced_open_ratio": 1,
+   "quiet_closed_ratio": 0.927,
+   "motion_deg_per_s": 86,
+   "longest_still_s": 0.77,
+   "title": "Jim Simons lesson: using data and models to guide beginner investing"
+  }
+ },
+ {
+  "at": "2026-12-25T15:51:45.682Z",
+  "ok": true,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/51809472524",
+  "sec": 225,
+  "error": "",
+  "stats": {
+   "seconds": 54.7,
+   "format": "looks_legal",
+   "qa_ok": true,
+   "lip_corr": 0.927,
+   "voiced_open_ratio": 1,
+   "quiet_closed_ratio": 0.874,
+   "motion_deg_per_s": 109.3,
+   "longest_still_s": 1.07,
+   "title": "Side hustle: high‑yield investment clubs explained"
+  }
+ },
+ {
+  "at": "2026-12-25T22:04:42.611Z",
+  "ok": true,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/51854076925",
+  "sec": 311,
+  "error": "",
+  "stats": {
+   "seconds": 60.1,
+   "format": "verdict_list",
+   "qa_ok": true,
+   "lip_corr": 0.921,
+   "voiced_open_ratio": 1,
+   "quiet_closed_ratio": 0.863,
+   "motion_deg_per_s": 96.6,
+   "longest_still_s": 1.07,
+   "title": "Side hustle tips: legal money tips, mystery shopping and scams"
+  }
+ },
+ {
+  "at": "2026-12-26T14:59:07.070Z",
+  "ok": true,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/51964408693",
+  "sec": 141,
+  "error": "",
+  "stats": {
+   "seconds": 44.9,
+   "format": "money_quote",
+   "qa_ok": true,
+   "lip_corr": 0.935,
+   "voiced_open_ratio": 1,
+   "quiet_closed_ratio": 0.871,
+   "motion_deg_per_s": 96.3,
+   "longest_still_s": 1.07,
+   "title": "Benjamin Franklin on protecting ideas: keep them private"
+  }
+ }
+]

@@ -1,0 +1,218 @@
+[
+ {
+  "at": "2026-12-15T22:43:00.166Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/49665794003",
+  "sec": 66,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-16T11:17:27.331Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/49782479013",
+  "sec": 455,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-16T20:10:40.817Z",
+  "ok": false,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/49893371953",
+  "sec": 7,
+  "error": "20:10:40 [driftreel] FAILED: no AI provider returned story subjects",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-16T20:48:16.914Z",
+  "ok": false,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/49901126418",
+  "sec": 7,
+  "error": "20:48:16 [driftreel] FAILED: no AI provider returned story subjects",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-16T23:44:58.470Z",
+  "ok": false,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/49934482502",
+  "sec": 7,
+  "error": "23:44:57 [driftreel] FAILED: no AI provider returned story subjects",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-17T05:47:38.214Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/49985140744",
+  "sec": 589,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-17T17:04:58.913Z",
+  "ok": false,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50108826043",
+  "sec": 7,
+  "error": "17:04:58 [driftreel] FAILED: no AI provider returned story subjects",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-17T21:54:37.713Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50164901111",
+  "sec": 587,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-18T16:46:53.893Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50339904346",
+  "sec": 546,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-18T21:32:07.913Z",
+  "ok": false,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50392581311",
+  "sec": 6,
+  "error": "21:32:07 [driftreel] FAILED: no AI provider returned story subjects",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-19T15:59:05.475Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50506299729",
+  "sec": 1032,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-19T20:54:41.126Z",
+  "ok": false,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50538141973",
+  "sec": 215,
+  "error": "20:54:40 [driftreel] FAILED: the story came out too thin (2 chapters, 149 words)",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-20T15:57:41.830Z",
+  "ok": false,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50646981802",
+  "sec": 6,
+  "error": "15:57:41 [driftreel] FAILED: no AI provider returned story subjects",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-20T21:06:21.459Z",
+  "ok": false,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50679404027",
+  "sec": 254,
+  "error": "21:06:20 [driftreel] FAILED: the story came out too thin (2 chapters, 139 words)",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-21T20:20:22.469Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50887214031",
+  "sec": 973,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-22T00:11:53.383Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50930454431",
+  "sec": 737,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-22T18:03:43.869Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/51128010898",
+  "sec": 765,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-22T22:58:23.720Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/51189227147",
+  "sec": 911,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-23T17:45:58.321Z",
+  "ok": false,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/51397885096",
+  "sec": 55,
+  "error": "17:45:57 [driftreel] FAILED: the story came out too thin (0 chapters, 0 words)",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-23T22:46:17.505Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/51453721693",
+  "sec": 915,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-24T17:41:15.802Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/51635240978",
+  "sec": 471,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-24T22:36:57.766Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/51678186852",
+  "sec": 573,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-25T17:34:55.918Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/51822045464",
+  "sec": 306,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-25T22:28:32.967Z",
+  "ok": false,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/51857110577",
+  "sec": 182,
+  "error": "22:28:32 [driftreel] FAILED: the story came out too thin (0 chapters, 0 words)",
+  "stats": {}
+ }
+]

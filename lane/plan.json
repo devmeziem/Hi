@@ -1,0 +1,93 @@
+{
+  "topic": "Benjamin Franklin quote",
+  "hooks": [
+    "Benjamin Franklin secret tip: protect your ideas, here's how",
+    "Benjamin Franklin secret advice: keep your plans safe today",
+    "Benjamin Franklin secret method: guard your ideas with this trick"
+  ],
+  "ranked": false,
+  "hustles": [
+    "Benjamin Franklin",
+    "Three may keep a secret,"
+  ],
+  "scenes": [
+    {
+      "num": null,
+      "heading": "Protect Your Ideas",
+      "narration": "Benjamin Franklin secret tip: protect your ideas, here's how",
+      "verdict": "none",
+      "pose_a": "idle",
+      "pose_b": "think",
+      "mouth": "smile",
+      "props": [
+        {
+          "kind": "phone"
+        }
+      ],
+      "amount": null
+    },
+    {
+      "num": null,
+      "heading": "Franklin's Secret Quote",
+      "narration": "Benjamin Franklin, a Founding Father, writer, and inventor, once said: “Three may keep a secret, if two of them are dead.” His words still echo today.",
+      "verdict": "none",
+      "pose_a": "present",
+      "pose_b": "present",
+      "mouth": "flat",
+      "props": [
+        {
+          "kind": "bubble",
+          "text": "Three may keep a secret"
+        }
+      ],
+      "amount": null
+    },
+    {
+      "num": null,
+      "heading": "What It Really Means",
+      "narration": "He meant that secrecy works best with very few ears. Imagine planning a surprise birthday; tell only one close friend and the surprise stays hidden. Fewer listeners, lower risk.",
+      "verdict": "none",
+      "pose_a": "think",
+      "pose_b": "think",
+      "mouth": "flat",
+      "props": [],
+      "amount": null
+    },
+    {
+      "num": null,
+      "heading": "Your Action This Week",
+      "narration": "Try this this week: pick one person you trust, share your new side‑hustle idea, and ask them to keep it private. Write it down, then lock the note away.",
+      "verdict": "none",
+      "pose_a": "point",
+      "pose_b": "hold",
+      "mouth": "smile",
+      "props": [
+        {
+          "kind": "card"
+        }
+      ],
+      "amount": null
+    },
+    {
+      "num": null,
+      "heading": "Think About Trust",
+      "narration": "Now ask yourself: who really needs to hear your plans? Keep the circle tight and watch your ideas stay safe.",
+      "verdict": "none",
+      "pose_a": "shrug",
+      "pose_b": "idle",
+      "mouth": "smile",
+      "props": [],
+      "amount": null
+    }
+  ],
+  "format": "money_quote",
+  "quote": {
+    "person": "Benjamin Franklin",
+    "quote": "Three may keep a secret, if two of them are dead."
+  },
+  "research": {
+    "hook_pattern": "(none: normal hook rotation)",
+    "topic_from_research": "(none: normal topic list)",
+    "playbook_updated": "2026-12-21T15:34:17.845Z"
+  }
+}

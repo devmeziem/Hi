@@ -1,0 +1,102 @@
+[
+ {
+  "at": "2026-12-13T23:34:01.301Z",
+  "ok": true,
+  "mode": "dry_run",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/49177845755",
+  "sec": 925,
+  "error": "",
+  "stats": {
+   "minutes": 5.8,
+   "chapters": 5,
+   "qa_ok": true
+  }
+ },
+ {
+  "at": "2026-12-14T08:10:15.045Z",
+  "ok": true,
+  "mode": "dry_run",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/49240033323",
+  "sec": 572,
+  "error": "",
+  "stats": {
+   "minutes": 5.4,
+   "chapters": 4,
+   "qa_ok": true
+  }
+ },
+ {
+  "at": "2026-12-14T13:46:42.145Z",
+  "ok": true,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/49298437118",
+  "sec": 684,
+  "error": "",
+  "stats": {
+   "minutes": 4.3,
+   "chapters": 3,
+   "qa_ok": true
+  }
+ },
+ {
+  "at": "2026-12-16T07:19:41.440Z",
+  "ok": true,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/49739319370",
+  "sec": 1280,
+  "error": "",
+  "stats": {
+   "minutes": 8.1,
+   "chapters": 6,
+   "qa_ok": true
+  }
+ },
+ {
+  "at": "2026-12-17T19:22:50.707Z",
+  "ok": true,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50132373691",
+  "sec": 1436,
+  "error": "",
+  "stats": {
+   "minutes": 8,
+   "chapters": 6,
+   "qa_ok": true
+  }
+ },
+ {
+  "at": "2026-12-19T18:47:46.805Z",
+  "ok": true,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50522893762",
+  "sec": 1576,
+  "error": "",
+  "stats": {
+   "minutes": 8.8,
+   "chapters": 6,
+   "qa_ok": true
+  }
+ },
+ {
+  "at": "2026-12-22T20:53:56.381Z",
+  "ok": true,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/51160806237",
+  "sec": 1641,
+  "error": "",
+  "stats": {
+   "minutes": 8.5,
+   "chapters": 6,
+   "qa_ok": true
+  }
+ },
+ {
+  "at": "2026-12-24T19:57:00.351Z",
+  "ok": false,
+  "mode": "publish",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/51656949802",
+  "sec": 13,
+  "error": "19:56:59 [lane-long] FAILED: Long script: the outline could not be written. Nothing was posted.",
+  "stats": {}
+ }
+]

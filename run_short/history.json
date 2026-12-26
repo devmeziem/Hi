@@ -1,0 +1,272 @@
+[
+ {
+  "at": "2026-12-16T22:15:17.740Z",
+  "ok": false,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/49918216936",
+  "sec": 48,
+  "error": "22:15:17 [stoic-v2] FAILED: Could not write a coherent list for this quote after 3 attempts.",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-17T02:28:12.515Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/49959423525",
+  "sec": 23,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-17T12:57:23.685Z",
+  "ok": false,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50058016220",
+  "sec": 8,
+  "error": "12:57:22 [stoic-v2] FAILED: Could not choose art for the quote (AI unavailable).",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-17T19:07:30.237Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50133539261",
+  "sec": 161,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-18T01:30:19.708Z",
+  "ok": false,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50201527004",
+  "sec": 6,
+  "error": "01:30:18 [stoic-v2] FAILED: Could not choose art for the quote (AI unavailable).",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-18T12:38:51.170Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50296794176",
+  "sec": 40,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-18T18:59:41.374Z",
+  "ok": false,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50366257252",
+  "sec": 28,
+  "error": "18:59:40 [stoic-v2] FAILED: Could not write a coherent list for this quote after 3 attempts.",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-19T01:20:57.975Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50424405203",
+  "sec": 36,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-19T11:59:00.784Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50484437442",
+  "sec": 50,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-19T18:32:10.230Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50523788786",
+  "sec": 124,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-20T00:59:57.556Z",
+  "ok": false,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50562310368",
+  "sec": 16,
+  "error": "00:59:56 [stoic-v2] FAILED: Could not choose art for the quote (AI unavailable).",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-20T12:06:42.472Z",
+  "ok": false,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50622857020",
+  "sec": 5,
+  "error": "12:06:41 [stoic-v2] FAILED: Could not choose art for the quote (AI unavailable).",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-20T18:34:12.417Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50663547905",
+  "sec": 137,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-21T01:17:45.261Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50706405651",
+  "sec": 25,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-21T15:05:47.355Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50829393123",
+  "sec": 37,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-21T22:09:31.297Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50910516760",
+  "sec": 147,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-22T03:21:51.173Z",
+  "ok": false,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/50962194243",
+  "sec": 5,
+  "error": "03:21:50 [stoic-v2] FAILED: Could not choose art for the quote (AI unavailable).",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-22T13:55:57.263Z",
+  "ok": false,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/51075080453",
+  "sec": 5,
+  "error": "13:55:56 [stoic-v2] FAILED: Could not choose art for the quote (AI unavailable).",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-22T20:39:51.300Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/51161552565",
+  "sec": 246,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-23T02:23:40.213Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/51227399888",
+  "sec": 37,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-23T13:42:20.969Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/51346467438",
+  "sec": 33,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-23T20:02:46.781Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/51425114676",
+  "sec": 185,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-24T02:41:21.159Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/51493466310",
+  "sec": 43,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-24T13:46:50.168Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/51597683514",
+  "sec": 22,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-24T20:04:13.008Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/51657499172",
+  "sec": 216,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-25T02:36:54.500Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/51710479947",
+  "sec": 32,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-25T13:40:40.318Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/51793756315",
+  "sec": 33,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-25T19:57:17.220Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/51839586050",
+  "sec": 118,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-26T02:22:36.217Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/51883284881",
+  "sec": 28,
+  "error": "",
+  "stats": {}
+ },
+ {
+  "at": "2026-12-26T12:57:00.478Z",
+  "ok": true,
+  "mode": "",
+  "run": "https://github.com/devmeziem/Hi/actions/runs/51950762460",
+  "sec": 30,
+  "error": "",
+  "stats": {}
+ }
+]
