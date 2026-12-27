@@ -155,6 +155,18 @@
       "outro": "f1",
       "parts": 2,
       "at": "2026-12-26"
+    },
+    {
+      "title": "Hasan's Quest",
+      "subject": "The Expedition of Hasan al-Wazzan",
+      "region": "North Africa",
+      "kind": "history",
+      "wiki": "Leo Africanus",
+      "opening": "contradiction",
+      "ending": "echo",
+      "outro": "f4",
+      "parts": 2,
+      "at": "2026-12-27"
     }
   ]
 }
