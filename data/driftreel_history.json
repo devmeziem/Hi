@@ -167,6 +167,18 @@
       "outro": "f4",
       "parts": 2,
       "at": "2026-12-27"
+    },
+    {
+      "title": "Green Man",
+      "subject": "The Myth of the Green Man",
+      "region": "Western Europe",
+      "kind": "myth",
+      "wiki": "Green Man",
+      "opening": "object",
+      "ending": "irony",
+      "outro": "f2",
+      "parts": 2,
+      "at": "2026-12-27"
     }
   ]
 }
