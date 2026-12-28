@@ -395,7 +395,139 @@
       "angle": "Curate niche products and charge monthly fees for a surprise box delivered to subscribers.",
       "kind": "legal",
       "at": "2026-12-21T15:34:26.269Z"
+    },
+    {
+      "topic": "Paid to walk for research studies",
+      "angle": "Earn cash while getting your steps counted for health data",
+      "kind": "legal",
+      "at": "2026-12-28T16:48:51.699Z"
+    },
+    {
+      "topic": "Microtask video captioning platforms",
+      "angle": "Turn short video clips into subtitles and get paid per minute",
+      "kind": "legal",
+      "at": "2026-12-28T16:48:51.699Z"
+    },
+    {
+      "topic": "AI data labeling for startups",
+      "angle": "Label images or text to train models and earn per batch",
+      "kind": "legal",
+      "at": "2026-12-28T16:48:51.699Z"
+    },
+    {
+      "topic": "Crowd‑sourced survey panels",
+      "angle": "Complete market‑research surveys that actually pay, not just points",
+      "kind": "legal",
+      "at": "2026-12-28T16:48:51.699Z"
+    },
+    {
+      "topic": "Renting out cloud GPU time",
+      "angle": "Lease unused graphics processing power to AI hobbyists",
+      "kind": "legal",
+      "at": "2026-12-28T16:48:51.699Z"
+    },
+    {
+      "topic": "Website usability testing gigs",
+      "angle": "Get paid to browse a site, speak your mind, and record your screen",
+      "kind": "legal",
+      "at": "2026-12-28T16:48:51.699Z"
+    },
+    {
+      "topic": "Niche newsletter subscription service",
+      "angle": "Curate hyper‑specific content and charge a monthly fee",
+      "kind": "legal",
+      "at": "2026-12-28T16:48:51.699Z"
+    },
+    {
+      "topic": "Selling digital templates on marketplaces",
+      "angle": "Design resumes, planners, or social media kits once and sell endlessly",
+      "kind": "legal",
+      "at": "2026-12-28T16:48:51.699Z"
+    },
+    {
+      "topic": "Podcast transcription freelance work",
+      "angle": "Turn audio into searchable text for podcasters who need SEO boost",
+      "kind": "legal",
+      "at": "2026-12-28T16:48:51.699Z"
+    },
+    {
+      "topic": "Creating AI‑generated royalty‑free art",
+      "angle": "Use open‑source models to produce images and license them for commercial use",
+      "kind": "depends",
+      "at": "2026-12-28T16:48:51.699Z"
+    },
+    {
+      "topic": "TikTok brand‑deal micro‑influencing",
+      "angle": "Leverage a few thousand followers to secure short‑term brand contracts",
+      "kind": "legal",
+      "at": "2026-12-28T16:48:51.699Z"
+    },
+    {
+      "topic": "Subscription Discord community hosting",
+      "angle": "Charge members for exclusive chat rooms, events, and resources",
+      "kind": "legal",
+      "at": "2026-12-28T16:48:51.699Z"
+    },
+    {
+      "topic": "Domain name flipping for profit",
+      "angle": "Buy catchy .coms cheap, sell them to businesses at a markup",
+      "kind": "legal",
+      "at": "2026-12-28T16:48:51.699Z"
+    },
+    {
+      "topic": "Self‑publishing e‑books via KDP",
+      "angle": "Write short guides, upload, and earn royalties on every sale",
+      "kind": "legal",
+      "at": "2026-12-28T16:48:51.699Z"
+    },
+    {
+      "topic": "Getting paid to train AI chatbots",
+      "angle": "Converse with bots to improve their responses and receive per‑conversation fees",
+      "kind": "legal",
+      "at": "2026-12-28T16:48:51.699Z"
+    },
+    {
+      "topic": "App store listing review gigs",
+      "angle": "Download new apps, test them, and write short reviews for a fee",
+      "kind": "legal",
+      "at": "2026-12-28T16:48:51.699Z"
+    },
+    {
+      "topic": "Fraudulent 'watch Netflix for money' schemes",
+      "angle": "Scammers promise payment for streaming but steal your login credentials",
+      "kind": "scam",
+      "at": "2026-12-28T16:48:51.699Z"
+    },
+    {
+      "topic": "Fake survey apps that harvest data",
+      "angle": "They claim payouts but actually sell your personal info to third parties",
+      "kind": "scam",
+      "at": "2026-12-28T16:48:51.699Z"
+    },
+    {
+      "topic": "Under‑the‑table gig platforms avoiding taxes",
+      "angle": "Earn cash without reporting income, risking penalties and legal trouble",
+      "kind": "scam",
+      "at": "2026-12-28T16:48:51.699Z"
+    },
+    {
+      "topic": "Ponzi‑style crypto staking programs",
+      "angle": "Promises high returns for locking tokens, but payouts rely on new investors",
+      "kind": "scam",
+      "at": "2026-12-28T16:48:51.699Z"
+    },
+    {
+      "topic": "Unlicensed online raffles for cash",
+      "angle": "Appears like a giveaway but violates gambling laws in many jurisdictions",
+      "kind": "scam",
+      "at": "2026-12-28T16:48:51.699Z"
+    },
+    {
+      "topic": "Paid 'lonely companion' chat services",
+      "angle": "Looks like a harmless gig but can cross into escort‑type legal gray zones",
+      "kind": "depends",
+      "at": "2026-12-28T16:48:51.699Z"
     }
   ],
-  "updated": "2026-12-21T15:34:26.275Z"
+  "updated": "2026-12-28T16:48:51.709Z"
 }
