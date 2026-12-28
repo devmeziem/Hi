@@ -179,6 +179,18 @@
       "outro": "f2",
       "parts": 2,
       "at": "2026-12-27"
+    },
+    {
+      "title": "Queen Gudit",
+      "subject": "The Story of Queen Gudit",
+      "region": "Horn of Africa",
+      "kind": "history",
+      "wiki": "Gudit",
+      "opening": "consequence",
+      "ending": "debate",
+      "outro": "f3",
+      "parts": 1,
+      "at": "2026-12-28"
     }
   ]
 }
