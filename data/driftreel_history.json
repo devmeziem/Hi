@@ -191,6 +191,18 @@
       "outro": "f3",
       "parts": 1,
       "at": "2026-12-28"
+    },
+    {
+      "title": "Anansi's Wisdom",
+      "subject": "The Legend of Anansi and the Pot of Wisdom",
+      "region": "West Africa",
+      "kind": "folk_tale",
+      "wiki": "Anansi",
+      "opening": "question",
+      "ending": "today",
+      "outro": "f5",
+      "parts": 2,
+      "at": "2026-12-29"
     }
   ]
 }
