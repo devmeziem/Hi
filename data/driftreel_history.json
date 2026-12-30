@@ -239,6 +239,18 @@
       "outro": "f2",
       "parts": 2,
       "at": "2026-12-30"
+    },
+    {
+      "title": "Kayan Legend",
+      "subject": "The Legend of the Kayan People's Origins",
+      "region": "South Asia",
+      "kind": "legend",
+      "wiki": "Kayan people (Myanmar)",
+      "opening": "consequence",
+      "ending": "debate",
+      "outro": "f3",
+      "parts": 1,
+      "at": "2026-12-30"
     }
   ]
 }
