@@ -251,6 +251,18 @@
       "outro": "f3",
       "parts": 1,
       "at": "2026-12-30"
+    },
+    {
+      "title": "Gaugamela",
+      "subject": "The Story of the Battle of Gaugamela",
+      "region": "Middle East",
+      "kind": "history",
+      "wiki": "Battle of Gaugamela",
+      "opening": "object",
+      "ending": "today",
+      "outro": "f5",
+      "parts": 2,
+      "at": "2026-12-31"
     }
   ]
 }
