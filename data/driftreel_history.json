@@ -263,6 +263,18 @@
       "outro": "f5",
       "parts": 2,
       "at": "2026-12-31"
+    },
+    {
+      "title": "Great Zimbabwe",
+      "subject": "The Founding of Great Zimbabwe",
+      "region": "Southern Africa",
+      "kind": "history",
+      "wiki": "Great Zimbabwe",
+      "opening": "question",
+      "ending": "quiet",
+      "outro": "f1",
+      "parts": 2,
+      "at": "2026-12-31"
     }
   ]
 }
