@@ -275,6 +275,18 @@
       "outro": "f1",
       "parts": 2,
       "at": "2026-12-31"
+    },
+    {
+      "title": "Siege of 626",
+      "subject": "The Siege of Constantinople by the Avars",
+      "region": "Eastern Europe",
+      "kind": "history",
+      "wiki": "Siege of Constantinople (626)",
+      "opening": "cold_open",
+      "ending": "echo",
+      "outro": "f4",
+      "parts": 2,
+      "at": "2027-01-01"
     }
   ]
 }
