@@ -287,6 +287,18 @@
       "outro": "f4",
       "parts": 2,
       "at": "2027-01-01"
+    },
+    {
+      "title": "Moon Woman",
+      "subject": "The Tale of the Tlingit Moon Woman",
+      "region": "North America",
+      "kind": "myth",
+      "wiki": "Ravens in Native American mythology",
+      "opening": "contradiction",
+      "ending": "irony",
+      "outro": "f2",
+      "parts": 1,
+      "at": "2027-01-01"
     }
   ]
 }
