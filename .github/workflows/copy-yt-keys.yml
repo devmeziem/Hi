@@ -1,0 +1,50 @@
+name: Copy Archie keys to nimbus-props
+
+# Run once. It checks the CH3 login, then writes the three keys straight into the
+# nimbus-props secrets. No key is printed or saved in a file.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the channel, then copy the keys
+        env:
+          CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID_CH3 || secrets.YOUTUBE_CLIENT_ID_TECH }}
+          CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET_CH3 || secrets.YOUTUBE_CLIENT_SECRET_TECH }}
+          REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN_CH3 || secrets.YOUTUBE_REFRESH_TOKEN_TECH }}
+          GH_TOKEN: ${{ secrets.COPY_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess, sys, urllib.error, urllib.parse, urllib.request
+          names = ("CLIENT_ID", "CLIENT_SECRET", "REFRESH_TOKEN")
+          missing = [n for n in names if not os.environ.get(n)]
+          if missing: sys.exit("Missing CH3 secret(s): " + ", ".join(missing))
+          if not os.environ.get("GH_TOKEN"): sys.exit("Missing the COPY_TOKEN secret")
+
+          form = {n.lower(): os.environ[n] for n in names}; form["grant_type"] = "refresh_token"
+          try:
+              r = urllib.request.urlopen("https://oauth2.googleapis.com/token", urllib.parse.urlencode(form).encode(), timeout=60)
+              token = json.load(r)["access_token"]
+          except urllib.error.HTTPError as e:
+              try: why = json.load(e).get("error")
+              except Exception: why = None
+              sys.exit("The old login does not work any more (HTTP %s: %s). Nothing was copied." % (e.code, why))
+          print("Login works.")
+          try:
+              req = urllib.request.Request("https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true", headers={"Authorization": "Bearer " + token})
+              items = json.load(urllib.request.urlopen(req, timeout=60)).get("items") or []
+              print("Channel:", items[0]["snippet"]["title"] if items else "none found")
+          except urllib.error.HTTPError as e:
+              print("Could not read the channel name (HTTP %s)." % e.code)
+
+          for n in names:
+              secret = "YOUTUBE_%s_CH3" % n
+              subprocess.run(["gh", "secret", "set", secret, "-R", "devmeziem/nimbus-props"], input=os.environ[n], text=True, check=True)
+              print("Copied", secret)
+          PY
