@@ -1,0 +1,101 @@
+{
+  "topic": "Digital Side Hustles",
+  "hooks": [
+    "Make money online with zero investment?",
+    "High-paying online jobs for beginners",
+    "Earn money from home with print-on-demand"
+  ],
+  "ranked": false,
+  "hustles": [
+    "Print-on-demand",
+    "Virtual Bookkeeping",
+    "High-paying skill lists"
+  ],
+  "scenes": [
+    {
+      "num": null,
+      "heading": "Intro",
+      "narration": "Digital Side Hustles: the part nobody tells you.",
+      "verdict": "none",
+      "pose_a": "idle",
+      "pose_b": "think",
+      "mouth": "smile",
+      "props": [
+        {
+          "kind": "laptop"
+        }
+      ],
+      "amount": null
+    },
+    {
+      "num": null,
+      "heading": "Print-on-demand",
+      "narration": "Print-on-demand is when you design products, like phone cases, and a service prints and ships them per order. Say someone buys a phone case for $20 and you listed it for $25. That's legal because you're selling a product and paying tax on it.",
+      "verdict": "legal",
+      "pose_a": "present",
+      "pose_b": "hold",
+      "mouth": "flat",
+      "props": [
+        {
+          "kind": "phone"
+        }
+      ],
+      "amount": {
+        "to": 1000,
+        "prefix": "~$",
+        "suffix": "/mo"
+      }
+    },
+    {
+      "num": null,
+      "heading": "Virtual Bookkeeping",
+      "narration": "Virtual bookkeeping is when you help small businesses with their finances using cloud-based software. That's legal because you're providing a real service and paying tax on your income. But some people may try to fake invoices or hide income, which is illegal.",
+      "verdict": "legal",
+      "pose_a": "point",
+      "pose_b": "point_up",
+      "mouth": "smile",
+      "props": [
+        {
+          "kind": "chart"
+        }
+      ],
+      "amount": {
+        "to": 5000,
+        "prefix": "~$",
+        "suffix": "/mo"
+      }
+    },
+    {
+      "num": null,
+      "heading": "High-paying skill lists",
+      "narration": "Some websites promise high-paying jobs for beginners, but they may be scams. They might ask you to pay a fee or provide personal info. That's illegal because they're trying to steal your money or identity. Always research the company and read reviews before applying.",
+      "verdict": "scam",
+      "pose_a": "worry",
+      "pose_b": "recoil",
+      "mouth": "frown",
+      "props": [
+        {
+          "kind": "warning"
+        }
+      ],
+      "amount": null
+    },
+    {
+      "num": null,
+      "heading": "Conclusion",
+      "narration": "Remember, rules differ by country, so always check your local laws and regulations before starting any online job. Stay safe and happy earning!",
+      "verdict": "none",
+      "pose_a": "celebrate",
+      "pose_b": "idle",
+      "mouth": "smile",
+      "props": [],
+      "amount": null
+    }
+  ],
+  "format": "verdict_list",
+  "research": {
+    "hook_pattern": "Highlight a free hack: \"DIY hydraulic jack – no money needed!\"",
+    "topic_from_research": "High-paying skill lists for teens & beginners",
+    "playbook_updated": "2026-12-28T16:48:44.441Z"
+  }
+}

@@ -1,0 +1,907 @@
+{
+  "format": "deep_dive",
+  "long": true,
+  "topic": "Zero-cost DIY construction hacks",
+  "title": "DIY Construction Hacks",
+  "thumb_text": "Zero Cost",
+  "description": "Learn how to make money with zero-cost DIY construction hacks and understand the legal implications. This video will guide you through the process of getting started with DIY construction hacks and avoiding common mistakes.",
+  "tags": [
+    "DIY",
+    "Construction",
+    "Hacks",
+    "ZeroCost",
+    "SideHustle",
+    "Finance"
+  ],
+  "ranked": false,
+  "chapters": [
+    {
+      "title": "What Is DIY",
+      "eyebrow": "Intro",
+      "beats": [
+        {
+          "narration": "Zero-cost DIY construction hacks can turn a discarded pallet into a sturdy bookshelf—ready to learn three money‑saving, creative tricks?",
+          "vis": {
+            "type": "icon",
+            "heading": "Zero‑cost hacks",
+            "caption": "Turn trash into treasure",
+            "kw": "recycle",
+            "trans": "whip"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Recycling everyday trash becomes building material when you repurpose old pallets, glass bottles, or scrap metal. These items replace pricey store‑bought components, turning waste into functional structures for your home or garden projects.",
+          "vis": {
+            "type": "bullets",
+            "heading": "Materials to salvage",
+            "items": [
+              "Pallets",
+              "Glass bottles",
+              "Scrap metal"
+            ],
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "When you cut out contractors, the cost gap widens dramatically. A reclaimed‑wood coffee table can cost under $30 to assemble, versus a $180 retail price, leaving extra cash for future projects.",
+          "vis": {
+            "type": "stat",
+            "label": "Cost example",
+            "value": 30,
+            "prefix": "$",
+            "suffix": "",
+            "note": "example",
+            "trans": "smear"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "A broken bike frame isn’t junk; with a little imagination it transforms into a sturdy garden trellis. Such inventive repurposing unlocks design possibilities that store‑bought kits simply can’t match for you.",
+          "vis": {
+            "type": "draw",
+            "title": "Bike frame trellis",
+            "shapes": [
+              {
+                "k": "circle",
+                "x": 20,
+                "y": 40,
+                "r": 12,
+                "t": "Bike"
+              },
+              {
+                "k": "box",
+                "x": 55,
+                "y": 45,
+                "w": 30,
+                "h": 20,
+                "t": "Garden"
+              },
+              {
+                "k": "arrow",
+                "x": 32,
+                "y": 40,
+                "x2": 45,
+                "y2": 45,
+                "t": "connect"
+              },
+              {
+                "k": "icon",
+                "x": 55,
+                "y": 70,
+                "n": "tree",
+                "r": 8
+              }
+            ],
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Before any cut, sketch a simple layout and measure twice. Write down needed tools, material dimensions, and step order. This roadmap prevents costly mistakes and keeps the project moving smoothly.",
+          "vis": {
+            "type": "compare",
+            "left": {
+              "title": "Planned",
+              "items": [
+                "Clear steps",
+                "Accurate measures",
+                "Less waste"
+              ]
+            },
+            "right": {
+              "title": "Unplanned",
+              "items": [
+                "Mistakes",
+                "Extra cost",
+                "Frustration"
+              ]
+            },
+            "left_good": true,
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Even a tiny DIY build demands safety first: wear gloves, goggles, and a dust mask; keep a fire extinguisher nearby; and never force tools beyond their limits. Protection protects both you and your work.",
+          "vis": {
+            "type": "quote",
+            "text": "Safety first, always.",
+            "caption": "The safety rule",
+            "trans": "cut"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Now you see how recycled parts, cost savings, and creative thinking form the backbone of zero‑cost DIY construction. Pick one simple project this week, gather what you have, and start building.",
+          "vis": {
+            "type": "flow",
+            "heading": "Your DIY loop",
+            "nodes": [
+              "Idea",
+              "Gather",
+              "Build"
+            ],
+            "edges": [
+              "plan",
+              "execute"
+            ],
+            "caption": "Start simple",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        }
+      ]
+    },
+    {
+      "title": "Money Flow",
+      "eyebrow": "Finance",
+      "beats": [
+        {
+          "narration": "First, decide how much to charge for each DIY item. Add material costs, estimate your labor hours, and compare similar listings. A clear price protects your effort and keeps buyers informed.",
+          "vis": {
+            "type": "icon",
+            "heading": "Price your project",
+            "caption": "Cover costs, value time",
+            "kw": "price tag",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Next, list your finished piece on an online marketplace. Upload bright photos, write a concise description, set a realistic price, and outline shipping rules. Buyers see value, and you capture sales.",
+          "vis": {
+            "type": "bullets",
+            "heading": "Online listing steps",
+            "items": [
+              "Take photos",
+              "Write description",
+              "Set price",
+              "Ship after sale"
+            ],
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "When a client asks for a custom job, provide a written quote before any work starts. Include a deposit, timeline, and payment method. This structure reduces disputes and ensures cash arrives on schedule.",
+          "vis": {
+            "type": "flow",
+            "heading": "Who pays whom",
+            "nodes": [
+              "Client",
+              "You",
+              "Bank"
+            ],
+            "edges": [
+              "pays",
+              "receives"
+            ],
+            "caption": "Money moves after work",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Bartering swaps your DIY skill for another service, like exchanging cabinet building for garden landscaping. Assign a monetary equivalent to each trade, write it down, and treat it as income for tax purposes.",
+          "vis": {
+            "type": "draw",
+            "title": "Barter diagram",
+            "shapes": [
+              {
+                "k": "circle",
+                "x": 20,
+                "y": 30,
+                "r": 10,
+                "t": "You"
+              },
+              {
+                "k": "circle",
+                "x": 70,
+                "y": 30,
+                "r": 10,
+                "t": "Partner"
+              },
+              {
+                "k": "arrow",
+                "x": 30,
+                "y": 30,
+                "x2": 60,
+                "y2": 30,
+                "t": "skill"
+              },
+              {
+                "k": "arrow",
+                "x": 60,
+                "y": 30,
+                "x2": 30,
+                "y2": 30,
+                "t": "skill"
+              },
+              {
+                "k": "text",
+                "x": 45,
+                "y": 50,
+                "t": "Assign value",
+                "s": 30
+              }
+            ],
+            "trans": "whip"
+          },
+          "verdict": "depends",
+          "pose": null
+        },
+        {
+          "narration": "Reinvest a portion of each sale into better tools or higher‑quality materials. Upgrading equipment raises the value of future projects, creating a cycle where earnings boost production capacity and profit potential.",
+          "vis": {
+            "type": "stat",
+            "label": "Example profit",
+            "value": 120,
+            "prefix": "$",
+            "suffix": "",
+            "note": "say it is an example",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Mixing product sales, service contracts, and occasional barters smooths cash flow across the month. When one stream slows, another often picks up, helping you avoid long gaps without income.",
+          "vis": {
+            "type": "compare",
+            "left": {
+              "title": "Legal",
+              "items": [
+                "Written contract",
+                "Invoice",
+                "License if needed"
+              ]
+            },
+            "right": {
+              "title": "Illegal",
+              "items": [
+                "No permit",
+                "Verbal only",
+                "Uninsured"
+              ]
+            },
+            "left_good": true,
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Keep a simple spreadsheet that logs every incoming payment and every outlay, no matter how tiny. At month‑end, subtract expenses from revenue to see your true net cash flow.",
+          "vis": {
+            "type": "quote",
+            "text": "Track every dollar, even the small ones.",
+            "caption": "Cash‑flow tip",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        }
+      ]
+    },
+    {
+      "title": "Beginner Earnings",
+      "eyebrow": "Reality",
+      "beats": [
+        {
+          "narration": "You can launch a DIY service without buying any tools at first. Use the screwdriver, hammer, or ladder you already own, but plan to invest several hours learning each trade before taking jobs.",
+          "vis": {
+            "type": "icon",
+            "heading": "Zero Tool Spend",
+            "caption": "Start with what you have",
+            "kw": "hand tools",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Even when equipment costs are zero, most beginners allocate a small budget for promotion—printing a flyer, boosting a social post, or posting on a community board—to let neighbors know the service exists.",
+          "vis": {
+            "type": "bullets",
+            "heading": "Low‑Cost Promotion",
+            "items": [
+              "Local flyer",
+              "Social post",
+              "Word‑of‑mouth",
+              "Community board"
+            ],
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "A simple shelf you assemble for a client might bring about thirty dollars, while constructing a modest garden fence could net one hundred fifty dollars, illustrating how project size drives income.",
+          "vis": {
+            "type": "stat",
+            "label": "Potential fee",
+            "value": 150,
+            "prefix": "$",
+            "suffix": "",
+            "note": "example",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Think of cash flow as a short loop: you spend a few hours and maybe a tiny ad cost, deliver the finished work, receive payment, then reinvest part of it into better tools.",
+          "vis": {
+            "type": "draw",
+            "title": "Simple cash cycle",
+            "shapes": [
+              {
+                "k": "circle",
+                "x": 20,
+                "y": 30,
+                "r": 10,
+                "t": "You"
+              },
+              {
+                "k": "arrow",
+                "x": 30,
+                "y": 30,
+                "x2": 45,
+                "y2": 30,
+                "t": "work"
+              },
+              {
+                "k": "box",
+                "x": 55,
+                "y": 30,
+                "w": 30,
+                "h": 15,
+                "t": "Client"
+              },
+              {
+                "k": "arrow",
+                "x": 85,
+                "y": 30,
+                "x2": 100,
+                "y2": 30,
+                "t": "pay"
+              },
+              {
+                "k": "circle",
+                "x": 100,
+                "y": 30,
+                "r": 10,
+                "t": "You"
+              },
+              {
+                "k": "icon",
+                "x": 85,
+                "y": 20,
+                "n": "coin",
+                "r": 8
+              }
+            ],
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "When you write a brief note outlining the job, you stay on the legal side; skipping paperwork, ignoring tax rules, or claiming a trade you’re not certified for pushes the activity toward risky territory.",
+          "vis": {
+            "type": "compare",
+            "left": {
+              "title": "Legal",
+              "items": [
+                "Verbal agreement",
+                "Invoice optional",
+                "No license needed"
+              ]
+            },
+            "right": {
+              "title": "Illegal",
+              "items": [
+                "Unregistered business",
+                "No tax filing",
+                "Unlicensed work"
+              ]
+            },
+            "left_good": true,
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Direct payment means the client hands you cash or transfers funds right after completion, eliminating platform fees and extra steps, so you see the full amount earned instantly.",
+          "vis": {
+            "type": "flow",
+            "heading": "Direct payment path",
+            "nodes": [
+              "You",
+              "Client"
+            ],
+            "edges": [
+              "service",
+              "payment"
+            ],
+            "caption": "Money moves straight",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "I started with a weekend and a flyer; now I earn enough for a new drill, showing that modest beginnings can grow into a steady side income with consistency.",
+          "vis": {
+            "type": "quote",
+            "text": "I started with a weekend and a flyer; now I earn enough for a new drill.",
+            "caption": "The pitch",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        }
+      ]
+    },
+    {
+      "title": "Legal Considerations",
+      "eyebrow": "Law",
+      "beats": [
+        {
+          "narration": "First, find out which zoning district your property sits in. A suburban lot might be residential, which often limits the size of a shed or deck you can build without special approval.",
+          "vis": {
+            "type": "icon",
+            "heading": "Zoning matters",
+            "caption": "Check your area first",
+            "kw": "map",
+            "trans": "whip"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Most cities publish zoning maps and code summaries online. Look for the planning department page, then locate the building department site for permit forms, FAQs, and contact numbers for clarification.",
+          "vis": {
+            "type": "bullets",
+            "heading": "Where to look",
+            "items": [
+              "City planning site",
+              "Building department",
+              "Local ordinance PDF"
+            ]
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "If you plan to remove a load‑bearing wall or change roof pitch, a building permit is usually mandatory. Skipping that step can lead to fines, forced removal, or unsafe structures.",
+          "vis": {
+            "type": "compare",
+            "left": {
+              "title": "Legal",
+              "items": [
+                "Apply permit",
+                "Inspection approved",
+                "Document kept"
+              ]
+            },
+            "right": {
+              "title": "Illegal",
+              "items": [
+                "Skip permit",
+                "Risk fines",
+                "Possible demolition"
+              ]
+            },
+            "left_good": true
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "The typical permit workflow starts with you submitting an application, the city office reviewing it, then an inspector visiting once work begins. Only after approval can you safely proceed.",
+          "vis": {
+            "type": "flow",
+            "heading": "Permit Process",
+            "nodes": [
+              "You",
+              "City Office",
+              "Inspector"
+            ],
+            "edges": [
+              "application",
+              "approval"
+            ],
+            "caption": "Step‑by‑step flow"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Liability insurance can cover medical bills or property damage if a DIY structure fails and a neighbor is hurt. The policy acts as a financial safety net for accidental claims.",
+          "vis": {
+            "type": "draw",
+            "title": "Insurance protection",
+            "shapes": [
+              {
+                "k": "circle",
+                "x": 20,
+                "y": 40,
+                "r": 12,
+                "t": "You"
+              },
+              {
+                "k": "box",
+                "x": 50,
+                "y": 40,
+                "w": 20,
+                "h": 14,
+                "t": "Insurance"
+              },
+              {
+                "k": "arrow",
+                "x": 32,
+                "y": 40,
+                "x2": 45,
+                "y2": 40,
+                "t": "pay"
+              },
+              {
+                "k": "box",
+                "x": 80,
+                "y": 40,
+                "w": 20,
+                "h": 14,
+                "t": "Neighbor"
+              },
+              {
+                "k": "arrow",
+                "x": 70,
+                "y": 40,
+                "x2": 60,
+                "y2": 40,
+                "t": "claim"
+              }
+            ]
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "A basic general‑liability policy for small‑scale home projects often costs around two hundred dollars a year, though rates change with coverage limits and the risk profile of the work.",
+          "vis": {
+            "type": "stat",
+            "label": "Typical policy cost",
+            "value": 200,
+            "prefix": "$",
+            "suffix": "",
+            "note": "example"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "In the end, whether a DIY hack stays legal depends on three things: matching local zoning, obtaining any required permits, and holding appropriate liability insurance to cover accidents.",
+          "vis": {
+            "type": "icon",
+            "heading": "Legal outcome",
+            "caption": "Depends on three factors",
+            "kw": "balance"
+          },
+          "verdict": "depends",
+          "pose": null
+        }
+      ]
+    },
+    {
+      "title": "Risks And Catch",
+      "eyebrow": "Warning",
+      "beats": [
+        {
+          "narration": "When you design a backyard deck without any engineering background, you might ignore load‑bearing calculations. That can cause the deck to sag or even collapse under a few people, creating a serious safety hazard.",
+          "vis": {
+            "type": "icon",
+            "heading": "Structural Safety",
+            "caption": "Load miscalculations",
+            "kw": "danger|structure",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Reusing old flooring sounds cheap, but many vintage boards contain asbestos or lead‑based paint. Sanding or cutting them releases toxic dust that can linger in your home, endangering anyone who breathes it.",
+          "vis": {
+            "type": "bullets",
+            "heading": "Hidden Toxins",
+            "items": [
+              "asbestos",
+              "lead paint",
+              "dust exposure"
+            ],
+            "trans": "whip"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Every square foot of untreated concrete you dump in a garden adds to landfill mass. For example, a small 1‑meter‑by‑2‑meter slab can weigh around two tons, which is a significant environmental load.",
+          "vis": {
+            "type": "stat",
+            "label": "Concrete weight",
+            "value": 2,
+            "prefix": "",
+            "suffix": "tons",
+            "note": "example slab",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Many low‑cost sealants release volatile organic compounds that seep into indoor air. Over time, these VOCs accumulate, causing headaches and reducing overall air quality, especially in poorly ventilated rooms.",
+          "vis": {
+            "type": "draw",
+            "title": "VOC Release",
+            "shapes": [
+              {
+                "k": "box",
+                "x": 30,
+                "y": 30,
+                "w": 40,
+                "h": 30,
+                "t": "House"
+              },
+              {
+                "k": "arrow",
+                "x": 70,
+                "y": 45,
+                "x2": 85,
+                "y2": 45,
+                "t": "VOC"
+              },
+              {
+                "k": "icon",
+                "x": 90,
+                "y": 45,
+                "n": "alert",
+                "r": 8
+              }
+            ],
+            "trans": "smear"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "If you cut framing lumber without a calibrated square, the joints may be off by a few millimeters. That small error can leave a door frame misaligned, letting cold drafts in and reducing energy efficiency.",
+          "vis": {
+            "type": "compare",
+            "left": {
+              "title": "Accurate Cut",
+              "items": [
+                "square",
+                "tight joint"
+              ]
+            },
+            "right": {
+              "title": "Misaligned",
+              "items": [
+                "gap",
+                "draft"
+              ]
+            },
+            "left_good": true,
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Skipping the recommended 24‑hour cure for a poured concrete patio means the surface never reaches full strength. Later, foot traffic creates cracks that spread, forcing you to redo the work you tried to save.",
+          "vis": {
+            "type": "icon",
+            "heading": "Cure Time",
+            "caption": "Weak surface",
+            "kw": "clock|warning",
+            "trans": "whip"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Putting together a whole room yourself without professional checks is a high‑stakes gamble. The chance of hidden flaws, safety hazards, and environmental harm makes DIY construction a risky endeavor overall.",
+          "vis": {
+            "type": "quote",
+            "text": "DIY construction is a risky gamble without professional oversight.",
+            "caption": "The verdict",
+            "trans": "fade"
+          },
+          "verdict": "risky",
+          "pose": null
+        }
+      ]
+    },
+    {
+      "title": "Verdict And Recap",
+      "eyebrow": "Conclusion",
+      "beats": [
+        {
+          "narration": "Homeowners constantly search for low‑cost upgrades, from fresh paint to built‑in shelves. That demand creates a ready market for anyone who can deliver solid DIY projects on time and within budget.",
+          "vis": {
+            "type": "icon",
+            "heading": "Demand for upgrades",
+            "caption": "Homeowners want affordable fixes",
+            "kw": "demand house",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Before you start selling, write a one‑page business outline. List the services you’ll offer, price ranges, material costs, and a simple timeline for each job. This roadmap keeps projects profitable and organized.",
+          "vis": {
+            "type": "bullets",
+            "heading": "Simple business plan",
+            "items": [
+              "Services list",
+              "Price ranges",
+              "Material costs",
+              "Timeline"
+            ],
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Different municipalities treat DIY alterations differently. Some allow minor wall changes without a permit, while others require a licensed contractor for any structural modification. Knowing these nuances avoids costly re‑work.",
+          "vis": {
+            "type": "compare",
+            "left": {
+              "title": "Permitted",
+              "items": [
+                "Minor wall changes",
+                "Cosmetic fixes"
+              ]
+            },
+            "right": {
+              "title": "Restricted",
+              "items": [
+                "Structural changes",
+                "Load‑bearing work"
+              ]
+            },
+            "left_good": true,
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "If you build a freestanding bookshelf and it later supports heavy equipment, the line between furniture and a load‑bearing structure blurs. In many places that shift can trigger licensing rules, so the risk level depends on local definitions.",
+          "vis": {
+            "type": "draw",
+            "title": "Risk depends on use",
+            "shapes": [
+              {
+                "k": "box",
+                "x": 20,
+                "y": 40,
+                "w": 20,
+                "h": 20,
+                "t": "Bookshelf"
+              },
+              {
+                "k": "box",
+                "x": 60,
+                "y": 40,
+                "w": 20,
+                "h": 20,
+                "t": "Heavy load"
+              },
+              {
+                "k": "arrow",
+                "x": 40,
+                "y": 50,
+                "x2": 55,
+                "y2": 50,
+                "t": "adds weight"
+              },
+              {
+                "k": "text",
+                "x": 30,
+                "y": 70,
+                "t": "Risk varies",
+                "s": 24
+              }
+            ],
+            "trans": "whip"
+          },
+          "verdict": "depends",
+          "pose": null
+        },
+        {
+          "narration": "A small starter project, like installing a set of floating shelves, can net a few hundred dollars after material costs. That example shows how even modest jobs contribute to a growing side income.",
+          "vis": {
+            "type": "stat",
+            "label": "Potential earnings",
+            "value": 300,
+            "prefix": "$",
+            "suffix": "",
+            "note": "example",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Your research loop looks like this: you spot a client need, check local codes, adjust your plan, then present the revised quote. Each step feeds the next, keeping compliance front‑and‑center.",
+          "vis": {
+            "type": "flow",
+            "heading": "Research loop",
+            "nodes": [
+              "You",
+              "Codes",
+              "Quote"
+            ],
+            "edges": [
+              "check",
+              "adjust"
+            ],
+            "caption": "Compliance steps",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        },
+        {
+          "narration": "Combine market demand, a clear plan, and solid code knowledge, and DIY hacks become more than a hobby—they turn into a reliable side hustle. Always double‑check local rules before you begin.",
+          "vis": {
+            "type": "quote",
+            "text": "Combine demand, planning, and code knowledge to turn hobby into side hustle",
+            "caption": "The pitch",
+            "trans": "fade"
+          },
+          "verdict": "none",
+          "pose": null
+        }
+      ]
+    }
+  ],
+  "words": 1305,
+  "minutes": 10
+}
